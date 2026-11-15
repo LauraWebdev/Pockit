@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Pockit.App/Pockit.App.csproj" />
+    <Project Path="src/Pockit.Core/Pockit.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Pockit.Core.Tests/Pockit.Core.Tests.csproj" />
+  </Folder>
+</Solution>
