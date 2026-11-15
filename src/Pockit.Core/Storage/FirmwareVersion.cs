@@ -1,0 +1,98 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace Pockit.Core.Storage;
+
+/// <summary>
+/// An Analogue Pocket firmware version
+/// </summary>
+public readonly partial record struct FirmwareVersion(int Major, int Minor, int? Beta = null)
+{
+    /// <summary>High nibble of the runtime byte that marks a 1.1 beta build.</summary>
+    private const int BetaMarker = 0xB;
+
+    public bool IsBeta => Beta is not null;
+
+    /// <summary>
+    /// Decodes <c>firmware.runtime.byte</c>
+    /// Examples: 0x25 -> 2.5, 0x13 -> 1.3.
+    /// Beta versions have a leading B.
+    /// Example: 0xB7 -> Beta 7
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a byte (0–255).</exception>
+    public static FirmwareVersion FromRuntimeByte(int runtimeByte)
+    {
+        if (runtimeByte is < 0 or > 0xFF)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(runtimeByte), runtimeByte, "The firmware runtime byte must be between 0 and 255.");
+        }
+        
+        var high = runtimeByte >> 4; // First 4 bytes are the major version
+        var low = runtimeByte & 0xF; // Lowers are the minor version
+
+        return high == BetaMarker ? new FirmwareVersion(1, 1, low) : new FirmwareVersion(high, low);
+    }
+
+    /// <summary>
+    /// Parses a version string as used by <c>core.json</c> and <c>Analogue_Pocket.json</c>
+    /// </summary>
+    public static bool TryParse([NotNullWhen(true)] string? text, out FirmwareVersion version)
+    {
+        version = default;
+        if (text is null)
+        {
+            return false;
+        }
+
+        var match = VersionPattern().Match(text.Trim());
+        if (!match.Success
+            || !TryParseNumber(match.Groups["major"].Value, out var major)
+            || !TryParseNumber(match.Groups["minor"].Value, out var minor))
+        {
+            return false;
+        }
+
+        int? beta = null;
+        if (match.Groups["beta"].Success)
+        {
+            if (!TryParseNumber(match.Groups["beta"].Value, out var betaNumber))
+            {
+                return false;
+            }
+
+            beta = betaNumber;
+        }
+
+        version = new FirmwareVersion(major, minor, beta);
+        return true;
+    }
+
+    /// <exception cref="FormatException">The text is not a firmware version</exception>
+    public static FirmwareVersion Parse(string text) =>
+        TryParse(text, out var version)
+            ? version
+            : throw new FormatException($"'{text}' is not a firmware version (expected e.g. '2.5' or '1.1-beta-7')");
+
+    /// <summary>
+    /// True if this (device) firmware is new enough for a core that requires <paramref name="required"/>
+    /// </summary>
+    public bool MeetsRequirement(FirmwareVersion required) {
+        return Major > required.Major || (Major == required.Major && Minor >= required.Minor);
+    }
+
+    public override string ToString()
+    {
+        return Beta is { } beta
+            ? string.Create(CultureInfo.InvariantCulture, $"{Major}.{Minor}-beta-{beta}")
+            : string.Create(CultureInfo.InvariantCulture, $"{Major}.{Minor}");
+    }
+
+    private static bool TryParseNumber(string digits, out int value) {
+        return int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out value);
+    }
+
+    [GeneratedRegex(@"^(?<major>\d+)\.(?<minor>\d+)(?:-beta-(?<beta>\d+))?$", RegexOptions.CultureInvariant)]
+    private static partial Regex VersionPattern();
+}
