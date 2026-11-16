@@ -3,6 +3,7 @@
         xmlns:vm="using:Pockit.App.ViewModels"
         xmlns:ui="using:FluentAvalonia.UI.Controls"
         xmlns:ic="using:FluentIcons.Avalonia"
+        xmlns:icf="using:FluentIcons.Avalonia.Fluent.Markup"
         xmlns:svg="using:Avalonia.Svg.Skia"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -155,23 +156,19 @@
                                 <Grid Classes="row" Classes.unavailable="{Binding !IsAvailable}"
                                       ColumnDefinitions="Auto,*,Auto" Height="56" Background="Transparent"
                                       AutomationProperties.Name="{Binding Name}">
-                                    <Grid.ContextMenu>
-                                        <ContextMenu>
-                                            <MenuItem Header="Open" InputGesture="Enter"
-                                                      Command="{Binding OpenCommand}" CommandParameter="{Binding}">
-                                                <MenuItem.Icon>
-                                                    <ic:SymbolIcon Symbol="FolderOpen" FontSize="16" />
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-                                            <Separator />
-                                            <MenuItem Header="Remove from list" InputGesture="Delete"
-                                                      Command="{Binding RemoveCommand}" CommandParameter="{Binding}">
-                                                <MenuItem.Icon>
-                                                    <ic:SymbolIcon Symbol="Dismiss" FontSize="16" />
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-                                        </ContextMenu>
-                                    </Grid.ContextMenu>
+                                    <!-- FluentAvaloniaTheme has no template for Avalonia's ContextMenu (it opens as an
+                                         invisible 0 x 0 popup), so the menu is FA's own flyout -->
+                                    <Grid.ContextFlyout>
+                                        <ui:FAMenuFlyout>
+                                            <ui:FAMenuFlyoutItem Text="Open" InputGesture="Enter"
+                                                                 IconSource="{icf:SymbolIconSource Symbol=FolderOpen}"
+                                                                 Command="{Binding OpenCommand}" CommandParameter="{Binding}" />
+                                            <ui:FAMenuFlyoutSeparator />
+                                            <ui:FAMenuFlyoutItem Text="Remove from list" InputGesture="Delete"
+                                                                 IconSource="{icf:SymbolIconSource Symbol=Dismiss}"
+                                                                 Command="{Binding RemoveCommand}" CommandParameter="{Binding}" />
+                                        </ui:FAMenuFlyout>
+                                    </Grid.ContextFlyout>
 
                                     <Panel Grid.Column="0" Width="24" Height="24" Margin="12,0">
                                         <ic:SymbolIcon Classes="rowIcon" Symbol="Storage" FontSize="24" IsVisible="{Binding IsDrive}" />
