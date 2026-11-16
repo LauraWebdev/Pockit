@@ -29,6 +29,7 @@ public sealed partial class StartViewModel : ViewModelBase
             new RecentFolder(@"D:\Dev\Pocket\Core testing", now.AddDays(-20)),
         ]);
         Rebuild();
+        UpdateConnectedDevices([new ConnectedPocket(@"E:\", StorageKind.UsbDevice, null)]);
     }
 
     public StartViewModel(RecentFolderStore store, TimeProvider time)
@@ -46,6 +47,10 @@ public sealed partial class StartViewModel : ViewModelBase
 
     public ObservableCollection<RecentFolderItemViewModel> Items { get; } = [];
 
+    public ObservableCollection<ConnectedDeviceViewModel> ConnectedDevices { get; } = [];
+
+    public bool HasConnectedDevices => ConnectedDevices.Count > 0;
+
     [ObservableProperty]
     public partial string Query { get; set; } = string.Empty;
 
@@ -53,7 +58,7 @@ public sealed partial class StartViewModel : ViewModelBase
     public partial RecentFolderItemViewModel? SelectedItem { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(BrowseCommand), nameof(OpenRecentCommand), nameof(OpenSelectedCommand))]
+    [NotifyCanExecuteChangedFor(nameof(BrowseCommand), nameof(OpenRecentCommand), nameof(OpenSelectedCommand), nameof(OpenDeviceCommand))]
     public partial bool IsBusy { get; set; }
 
     [ObservableProperty]
@@ -62,7 +67,6 @@ public sealed partial class StartViewModel : ViewModelBase
     [ObservableProperty]
     public partial string? ErrorMessage { get; set; }
 
-    /// <summary>The error bar is open. The bar's close button sets it to false.</summary>
     [ObservableProperty]
     public partial bool HasError { get; set; }
 
@@ -89,6 +93,18 @@ public sealed partial class StartViewModel : ViewModelBase
         }
     }
 
+    public void UpdateConnectedDevices(IReadOnlyList<ConnectedPocket> pockets)
+    {
+        ConnectedDevices.Clear();
+        foreach (var pocket in pockets)
+        {
+            ConnectedDevices.Add(new ConnectedDeviceViewModel(pocket, OpenDeviceCommand));
+        }
+
+        OnPropertyChanged(nameof(HasConnectedDevices));
+        RefreshAvailability();
+    }
+
     partial void OnQueryChanged(string value) => ApplyFilter();
 
     [RelayCommand]
@@ -111,6 +127,9 @@ public sealed partial class StartViewModel : ViewModelBase
 
     [RelayCommand(CanExecute = nameof(CanOpen))]
     private Task OpenRecentAsync(RecentFolderItemViewModel? item) => item is null ? Task.CompletedTask : OpenAsync(item.Path);
+
+    [RelayCommand(CanExecute = nameof(CanOpen))]
+    private Task OpenDeviceAsync(ConnectedDeviceViewModel? device) => device is null ? Task.CompletedTask : OpenAsync(device.RootPath);
 
     [RelayCommand(CanExecute = nameof(CanOpen))]
     private Task OpenSelectedAsync() => OpenRecentAsync(SelectedItem);

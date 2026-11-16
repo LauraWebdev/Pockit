@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using Pockit.App.ViewModels;
 using Pockit.App.Views;
 using Pockit.Core.Recents;
@@ -40,6 +41,12 @@ public partial class App : Application
 
         start.FolderOpened += (_, folder) => SwitchTo(startWindow, CreateMainWindow(folder));
         startWindow.Opened += async (_, _) => await start.LoadAsync();
+
+        // Check removable devices every 2 seconds
+        var watcher = new ConnectedPocketWatcher(TimeSpan.FromSeconds(2));
+        watcher.Changed += (_, pockets) => Dispatcher.UIThread.Post(() => start.UpdateConnectedDevices(pockets));
+        startWindow.Opened += (_, _) => watcher.Start();
+        startWindow.Closed += (_, _) => watcher.Dispose();
 
         return startWindow;
     }

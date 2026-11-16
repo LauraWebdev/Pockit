@@ -61,7 +61,7 @@
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1,1,0,0"
                 CornerRadius="8,0,0,0">
-            <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="24,24,24,0">
+            <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Margin="24,24,24,0">
 
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
                     <TextBox x:Name="SearchBox" Grid.Column="0"
@@ -97,9 +97,47 @@
                               Title="{Binding ErrorTitle}"
                               Message="{Binding ErrorMessage}" />
 
-                <TextBlock Grid.Row="2" Margin="0,16,0,8" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Recent" />
+                <!-- Connected devices -->
+                <StackPanel Grid.Row="2" Margin="0,16,0,0" Spacing="8" IsVisible="{Binding HasConnectedDevices}">
+                    <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Connected" />
+                    <ItemsControl ItemsSource="{Binding ConnectedDevices}" AutomationProperties.Name="Connected devices">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="8" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ConnectedDeviceViewModel">
+                                <Border Padding="12,8" MinHeight="56"
+                                        CornerRadius="{DynamicResource ControlCornerRadius}"
+                                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="1">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <ic:SymbolIcon Grid.Column="0" Symbol="{Binding Symbol}" FontSize="24" Margin="0,0,12,0"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Name}"
+                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary"
+                                                       Text="{Binding Description}"
+                                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                Content="Open"
+                                                Command="{Binding OpenCommand}" CommandParameter="{Binding}"
+                                                AutomationProperties.Name="{Binding Name, StringFormat='Open {0}'}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
 
-                <Panel Grid.Row="3">
+                <TextBlock Grid.Row="3" Margin="0,16,0,8" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Recent" />
+
+                <Panel Grid.Row="4">
                     <ListBox x:Name="RecentList"
                              Margin="-8,0" Padding="8,0,8,16"
                              Background="Transparent"
