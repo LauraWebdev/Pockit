@@ -10,7 +10,7 @@
         mc:Ignorable="d" d:DesignWidth="960" d:DesignHeight="600"
         x:Class="Pockit.App.Views.StartWindow"
         x:DataType="vm:StartViewModel"
-        Icon="/Assets/avalonia-logo.ico"
+        Icon="/Assets/pockit.ico"
         Title="Pockit"
         Width="960" Height="600"
         CanResize="False"
@@ -47,11 +47,9 @@
             <TextBlock DockPanel.Dock="Bottom" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Version}" />
             <StackPanel Spacing="8">
                 <!-- Branding -->
-                <StackPanel Orientation="Horizontal" Spacing="12">
-                    <svg:Svg Path="avares://Pockit.App/Assets/pockit-logo.svg" Width="40" Height="40"
-                             AutomationProperties.AccessibilityView="Raw" />
-                    <TextBlock Theme="{StaticResource TitleTextBlockStyle}" Text="Pockit" VerticalAlignment="Center" />
-                </StackPanel>
+                <svg:Svg Path="{DynamicResource PockitLogoPath}" Height="48" Stretch="Uniform"
+                         HorizontalAlignment="Left" Margin="0,0,0,4"
+                         AutomationProperties.Name="Pockit" />
                 <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Open your Analogue Pocket SD card or a folder to get started." />
             </StackPanel>
         </DockPanel>

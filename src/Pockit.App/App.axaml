@@ -5,12 +5,28 @@
              xmlns:local="using:Pockit.App"
              RequestedThemeVariant="Default">
 
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <x:String x:Key="PockitLogoPath">avares://Pockit.App/Assets/pockit-logo-on-light.svg</x:String>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <x:String x:Key="PockitLogoPath">avares://Pockit.App/Assets/pockit-logo-on-dark.svg</x:String>
+                    <Color x:Key="SystemAccentColorLight1">#F25356</Color>
+                    <Color x:Key="SystemAccentColorLight2">#F25356</Color>
+                    <Color x:Key="SystemAccentColorLight3">#F66466</Color>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
     <Application.DataTemplates>
         <local:ViewLocator />
     </Application.DataTemplates>
 
     <Application.Styles>
-        <sty:FluentAvaloniaTheme PreferSystemTheme="False" PreferUserAccentColor="True" />
+        <sty:FluentAvaloniaTheme PreferSystemTheme="False" PreferUserAccentColor="False" CustomAccentColor="#EC3C45" />
 
         <Style Selector=":is(TextBlock).secondary">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
