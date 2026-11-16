@@ -110,4 +110,17 @@ public class FirmwareVersionTests
     {
         Assert.Equal(expected, FirmwareVersion.Parse(device).MeetsRequirement(FirmwareVersion.Parse(required)));
     }
+
+    [Theory]
+    [InlineData("2.5", "2.5", 0)]
+    [InlineData("2.6", "2.5", 1)]
+    [InlineData("2.10", "2.9", 1)]
+    [InlineData("3.0", "2.9", 1)]
+    [InlineData("1.1", "1.1-beta-7", 1)]  // the release comes after its betas
+    [InlineData("1.1-beta-6", "1.1-beta-7", -1)]
+    public void CompareTo_OrdersVersions(string left, string right, int expected)
+    {
+        Assert.Equal(expected, Math.Sign(FirmwareVersion.Parse(left).CompareTo(FirmwareVersion.Parse(right))));
+        Assert.Equal(-expected, Math.Sign(FirmwareVersion.Parse(right).CompareTo(FirmwareVersion.Parse(left))));
+    }
 }

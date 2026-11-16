@@ -7,7 +7,7 @@ namespace Pockit.Core.Storage;
 /// <summary>
 /// An Analogue Pocket firmware version
 /// </summary>
-public readonly partial record struct FirmwareVersion(int Major, int Minor, int? Beta = null)
+public readonly partial record struct FirmwareVersion(int Major, int Minor, int? Beta = null) : IComparable<FirmwareVersion>
 {
     /// <summary>High nibble of the runtime byte that marks a 1.1 beta build.</summary>
     private const int BetaMarker = 0xB;
@@ -77,6 +77,31 @@ public readonly partial record struct FirmwareVersion(int Major, int Minor, int?
     /// </summary>
     public bool MeetsRequirement(FirmwareVersion required) {
         return Major > required.Major || (Major == required.Major && Minor >= required.Minor);
+    }
+
+    /// <summary>
+    /// Orders by major and minor. A beta comes before the release with the same number, and betas are ordered by their number
+    /// </summary>
+    public int CompareTo(FirmwareVersion other)
+    {
+        var majorComparison = Major.CompareTo(other.Major);
+        if (majorComparison != 0)
+        {
+            return majorComparison;
+        }
+
+        var minorComparison = Minor.CompareTo(other.Minor);
+        if (minorComparison != 0)
+        {
+            return minorComparison;
+        }
+
+        if (Beta is null)
+        {
+            return other.Beta is null ? 0 : 1;
+        }
+
+        return other.Beta is { } otherBeta ? Beta.Value.CompareTo(otherBeta) : -1;
     }
 
     public override string ToString()

@@ -29,15 +29,20 @@ public sealed partial record FirmwareUpdate(string FilePath, FirmwareVersion? Ve
     /// <returns><see langword="true"/> when newer, <see langword="false"/> when not newer, or <see langword="null"/> when the version is unknown</returns>
     public bool? IsNewerThan(FirmwareVersion installedVersion)
     {
-        return Version is { } version ? Compare(version, installedVersion) > 0 : null;
+        return Version is { } version ? version.CompareTo(installedVersion) > 0 : null;
     }
 
-    private static bool IsCandidateFile(string path)
+    /// <summary>Checks if a fileName is a valid firmware name</summary>
+    public static bool IsFirmwareFileName(string? fileName)
     {
-        var fileName = Path.GetFileName(path);
-        return fileName.StartsWith(FileNamePrefix, StringComparison.OrdinalIgnoreCase)
+        return !string.IsNullOrEmpty(fileName)
+            && Path.GetFileName(fileName) == fileName
+            && fileName.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
+            && fileName.StartsWith(FileNamePrefix, StringComparison.OrdinalIgnoreCase)
             && fileName.EndsWith(".bin", StringComparison.OrdinalIgnoreCase);
     }
+
+    private static bool IsCandidateFile(string path) => IsFirmwareFileName(Path.GetFileName(path));
 
     private static FirmwareUpdate Create(string path)
     {
@@ -74,30 +79,6 @@ public sealed partial record FirmwareUpdate(string FilePath, FirmwareVersion? Ve
 
         version = new FirmwareVersion(major, minor, beta);
         return true;
-    }
-
-    private static int Compare(FirmwareVersion candidate, FirmwareVersion installed)
-    {
-        var majorComparison = candidate.Major.CompareTo(installed.Major);
-        if (majorComparison != 0)
-        {
-            return majorComparison;
-        }
-
-        var minorComparison = candidate.Minor.CompareTo(installed.Minor);
-        if (minorComparison != 0)
-        {
-            return minorComparison;
-        }
-
-        if (candidate.Beta is null)
-        {
-            return installed.Beta is null ? 0 : 1;
-        }
-
-        return installed.Beta is { } installedBeta
-            ? candidate.Beta.Value.CompareTo(installedBeta)
-            : -1;
     }
 
     private static bool TryParseNumber(string digits, out int value)
