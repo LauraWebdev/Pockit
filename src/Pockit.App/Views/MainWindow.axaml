@@ -24,8 +24,7 @@
                          IsPaneToggleButtonVisible="False"
                          IsBackButtonVisible="False"
                          IsSettingsVisible="False"
-                         AlwaysShowHeader="True"
-                         Header="Games">
+                         AlwaysShowHeader="False">
 
         <!-- Device -->
         <ui:FANavigationView.PaneCustomContent>
@@ -77,10 +76,13 @@
                                      IconSource="{icf:SymbolIconSource Symbol=ArrowLeft}" />
         </ui:FANavigationView.FooterMenuItems>
 
-        <Panel Margin="24,0,24,24">
-            <TextBlock Classes="secondary" Text="Nothing here yet."
+        <Grid RowDefinitions="Auto,*">
+            <TextBlock Theme="{StaticResource TitleTextBlockStyle}" Text="{Binding Header}"
+                       Margin="36,28,36,16" />
+            <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" IsVisible="{Binding HasPage}" />
+            <TextBlock Grid.Row="1" Classes="secondary" Text="Nothing here yet." IsVisible="{Binding !HasPage}"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
-        </Panel>
+        </Grid>
     </ui:FANavigationView>
 
 </Window>

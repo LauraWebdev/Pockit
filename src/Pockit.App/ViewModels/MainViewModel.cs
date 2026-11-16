@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FluentIcons.Common;
 using Pockit.Core.Storage;
@@ -11,15 +12,16 @@ namespace Pockit.App.ViewModels;
 public sealed partial class MainViewModel : ViewModelBase
 {
     public MainViewModel() : this(new PocketFolderCheck(@"E:\", PocketFolderProblem.None,
-        new DeviceInfo("Analogue Pocket", "2.5", new FirmwareVersion(2, 5), null)))
+        new DeviceInfo("Analogue Pocket", "2.5", new FirmwareVersion(2, 5), null)), new SettingsViewModel())
     {
         Kind = StorageKind.SdCard;
         TotalBytes = 128L * 1000 * 1000 * 1000;
         FreeBytes = 41_300_000_000;
     }
 
-    public MainViewModel(PocketFolderCheck folder)
+    public MainViewModel(PocketFolderCheck folder, SettingsViewModel settings)
     {
+        Settings = settings;
         RootPath = folder.Path;
         Device = folder.Device!;
 
@@ -31,6 +33,19 @@ public sealed partial class MainViewModel : ViewModelBase
     }
 
     public event EventHandler? BackToStartRequested;
+
+    public SettingsViewModel Settings { get; }
+
+    /// <summary>The page or <see langword="null"/></summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPage))]
+    public partial ViewModelBase? CurrentPage { get; set; }
+
+    public bool HasPage => CurrentPage is not null;
+
+    /// <summary>The header above the page</summary>
+    [ObservableProperty]
+    public partial string Header { get; set; } = "Games";
 
     public string RootPath { get; }
 
@@ -59,6 +74,13 @@ public sealed partial class MainViewModel : ViewModelBase
     public double UsedPercent => HasStorageInfo ? 100.0 * (TotalBytes!.Value - FreeBytes!.Value) / TotalBytes.Value : 0;
 
     public string StorageText => HasStorageInfo ? $"{FormatBytes(FreeBytes!.Value)} of {FormatBytes(TotalBytes!.Value)}" : string.Empty;
+
+    /// <summary>Shows the section with a navigation tag like "Cores"</summary>
+    public void Navigate(string section)
+    {
+        Header = section;
+        CurrentPage = section == "Settings" ? Settings : null; // TODO: Prepare the other pages
+    }
 
     [RelayCommand]
     private void BackToStart() => BackToStartRequested?.Invoke(this, EventArgs.Empty);

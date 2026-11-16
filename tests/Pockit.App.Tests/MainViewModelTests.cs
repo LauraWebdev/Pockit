@@ -6,7 +6,8 @@ namespace Pockit.App.Tests;
 public class MainViewModelTests
 {
     private static MainViewModel Create() => new(
-        new PocketFolderCheck(Path.GetTempPath(), PocketFolderProblem.None, new DeviceInfo(null, null, new FirmwareVersion(2, 5), null)));
+        new PocketFolderCheck(Path.GetTempPath(), PocketFolderProblem.None, new DeviceInfo(null, null, new FirmwareVersion(2, 5), null)),
+        new SettingsViewModel());
 
     [Fact]
     public void BackToStart_RaisesBackToStartRequested()
@@ -18,5 +19,37 @@ public class MainViewModelTests
         vm.BackToStartCommand.Execute(null);
 
         Assert.Equal(1, raised);
+    }
+
+    [Fact]
+    public void StartsOnGamesWithoutAPage()
+    {
+        var vm = Create();
+
+        Assert.Equal("Games", vm.Header);
+        Assert.False(vm.HasPage);
+    }
+
+    [Fact]
+    public void Navigate_ToSettings_ShowsTheSharedSettingsPage()
+    {
+        var vm = Create();
+
+        vm.Navigate("Settings");
+
+        Assert.Equal("Settings", vm.Header);
+        Assert.Same(vm.Settings, vm.CurrentPage);
+    }
+
+    [Fact]
+    public void Navigate_ToASectionWithoutAPage_ShowsThePlaceholder()
+    {
+        var vm = Create();
+        vm.Navigate("Settings");
+
+        vm.Navigate("Cores");
+
+        Assert.Equal("Cores", vm.Header);
+        Assert.Null(vm.CurrentPage);
     }
 }

@@ -14,9 +14,18 @@ public partial class MainWindow : Window
 
     private void OnNavigationItemInvoked(object? sender, FANavigationViewItemInvokedEventArgs e)
     {
-        if (e.InvokedItemContainer?.Tag is "BackToStart" && DataContext is MainViewModel vm)
+        if (DataContext is not MainViewModel vm || e.InvokedItemContainer?.Tag is not string tag)
+        {
+            return;
+        }
+
+        if (tag == "BackToStart")
         {
             vm.BackToStartCommand.Execute(null);
+        }
+        else
+        {
+            vm.Navigate(tag);
         }
     }
 }

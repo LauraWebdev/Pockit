@@ -10,10 +10,8 @@
     </Application.DataTemplates>
 
     <Application.Styles>
-        <!-- Follows the system light/dark setting and the Windows accent colour -->
-        <sty:FluentAvaloniaTheme PreferSystemTheme="True" PreferUserAccentColor="True" />
+        <sty:FluentAvaloniaTheme PreferSystemTheme="False" PreferUserAccentColor="True" />
 
-        <!-- Secondary text colour; sizes come from FluentAvalonia's *TextBlockStyle themes -->
         <Style Selector=":is(TextBlock).secondary">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
         </Style>

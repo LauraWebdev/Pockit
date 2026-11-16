@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:icf="using:FluentIcons.Avalonia.Fluent.Markup"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="500"
+             x:Class="Pockit.App.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+
+    <Design.DataContext>
+        <vm:SettingsViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.group">
+            <Setter Property="Margin" Value="1,30,0,6" />
+        </Style>
+        <Style Selector="TextBlock.group.first">
+            <Setter Property="Margin" Value="1,0,0,6" />
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="36,0,36,36">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="1000" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="4">
+
+                <TextBlock Classes="group first" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Interface" />
+
+                <ui:FASettingsExpander Header="App theme"
+                                       Description="Choose whether Pockit looks light or dark"
+                                       IconSource="{icf:SymbolIconSource Symbol=DarkTheme}">
+                    <ui:FASettingsExpander.Footer>
+                        <ComboBox MinWidth="200"
+                                  ItemsSource="{Binding ThemeOptions}"
+                                  SelectedItem="{Binding SelectedTheme}"
+                                  AutomationProperties.Name="App theme">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ThemeOption">
+                                    <TextBlock Text="{Binding Name}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </ui:FASettingsExpander.Footer>
+                </ui:FASettingsExpander>
+
+                <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Data" />
+
+                <ui:FASettingsExpander Header="App data folder"
+                                       Description="{Binding DataFolder}"
+                                       IconSource="{icf:SymbolIconSource Symbol=Folder}"
+                                       IsClickEnabled="True"
+                                       Command="{Binding OpenDataFolderCommand}"
+                                       ActionIconSource="{icf:SymbolIconSource Symbol=Open}"
+                                       ToolTip.Tip="Open in your file manager"
+                                       AutomationProperties.Name="Open app data folder" />
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,13 @@
+using System;
+using System.IO;
+
+namespace Pockit.App.Services;
+
+public static class AppPaths
+{
+    public static string DataFolder { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Pockit");
+
+    public static string RecentFoldersFile => Path.Combine(DataFolder, "recent-folders.json");
+
+    public static string SettingsFile => Path.Combine(DataFolder, "settings.json");
+}
