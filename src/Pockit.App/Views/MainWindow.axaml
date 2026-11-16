@@ -1,13 +1,16 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Pockit.App.ViewModels"
+        xmlns:ui="using:FluentAvalonia.UI.Controls"
+        xmlns:ic="using:FluentIcons.Avalonia"
+        xmlns:icf="using:FluentIcons.Avalonia.Fluent.Markup"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
         x:Class="Pockit.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Assets/avalonia-logo.ico"
-        Width="1100" Height="700" MinWidth="640" MinHeight="400"
+        Width="1100" Height="700" MinWidth="800" MinHeight="500"
         WindowStartupLocation="CenterScreen"
         Title="{Binding Title}">
 
@@ -15,10 +18,69 @@
         <vm:MainViewModel />
     </Design.DataContext>
 
-    <StackPanel Margin="32" Spacing="4">
-        <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="{Binding Device.Product, FallbackValue='Analogue Pocket', TargetNullValue='Analogue Pocket'}" />
-        <SelectableTextBlock Classes="secondary" Text="{Binding RootPath}" />
-        <TextBlock Classes="secondary" Text="{Binding FirmwareText}" />
-    </StackPanel>
+    <ui:FANavigationView x:Name="Navigation"
+                         PaneDisplayMode="Left"
+                         OpenPaneLength="296"
+                         IsPaneToggleButtonVisible="False"
+                         IsBackButtonVisible="False"
+                         IsSettingsVisible="False"
+                         AlwaysShowHeader="True"
+                         Header="Games">
+
+        <!-- Device -->
+        <ui:FANavigationView.PaneCustomContent>
+            <Border Margin="12,12,12,8" Padding="16"
+                    CornerRadius="{DynamicResource OverlayCornerRadius}"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="Auto,*">
+                        <ic:SymbolIcon Grid.Column="0" Symbol="{Binding KindSymbol}" FontSize="32" Margin="0,0,12,0"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding DeviceName}"
+                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary"
+                                       Text="{Binding RootPath}" ToolTip.Tip="{Binding RootPath}"
+                                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Spacing="6" IsVisible="{Binding HasStorageInfo}">
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding UsedPercent}"
+                                     AutomationProperties.Name="Storage used" />
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary"
+                                   Text="{Binding StorageText}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </ui:FANavigationView.PaneCustomContent>
+
+        <!-- Navigation -->
+        <ui:FANavigationView.MenuItems>
+            <ui:FANavigationViewItem Content="Games" Tag="Games" IsSelected="True" IconSource="{icf:SymbolIconSource Symbol=Games}" />
+            <ui:FANavigationViewItem Content="Cores" Tag="Cores" IconSource="{icf:SymbolIconSource Symbol=DeveloperBoard}" />
+            <ui:FANavigationViewItem Content="Screenshots" Tag="Screenshots" IconSource="{icf:SymbolIconSource Symbol=Screenshot}" />
+            <ui:FANavigationViewItem Content="Memories" Tag="Memories" IconSource="{icf:SymbolIconSource Symbol=History}" />
+            <ui:FANavigationViewItem Content="Saves" Tag="Saves" IconSource="{icf:SymbolIconSource Symbol=Save}" />
+            <ui:FANavigationViewItem Content="Platforms" Tag="Platforms" IconSource="{icf:SymbolIconSource Symbol=Library}" />
+            <ui:FANavigationViewItem Content="Palettes" Tag="Palettes" IconSource="{icf:SymbolIconSource Symbol=Color}" />
+            <ui:FANavigationViewItem Content="Firmware" Tag="Firmware" IconSource="{icf:SymbolIconSource Symbol=ArrowSync}" />
+        </ui:FANavigationView.MenuItems>
+
+        <!-- Settings and Back -->
+        <ui:FANavigationView.FooterMenuItems>
+            <ui:FANavigationViewItem Content="Settings" Tag="Settings" IconSource="{icf:SymbolIconSource Symbol=Settings}" />
+            <ui:FANavigationViewItem Content="Back to start" Tag="BackToStart" SelectsOnInvoked="False"
+                                     IconSource="{icf:SymbolIconSource Symbol=ArrowLeft}" />
+        </ui:FANavigationView.FooterMenuItems>
+
+        <Panel Margin="24,0,24,24">
+            <TextBlock Classes="secondary" Text="Nothing here yet."
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Panel>
+    </ui:FANavigationView>
 
 </Window>

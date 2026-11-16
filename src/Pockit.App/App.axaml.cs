@@ -1,16 +1,21 @@
 using System;
 using System.IO;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Pockit.App.ViewModels;
 using Pockit.App.Views;
 using Pockit.Core.Recents;
+using Pockit.Core.Storage;
 
 namespace Pockit.App;
 
 public partial class App : Application
 {
+    private IClassicDesktopStyleApplicationLifetime? _desktop;
+    private RecentFolderStore? _store;
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -20,22 +25,37 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var store = new RecentFolderStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Pockit", "recent-folders.json"));
-            var start = new StartViewModel(store, TimeProvider.System);
-            var startWindow = new StartWindow { DataContext = start };
-
-            start.FolderOpened += (_, folder) =>
-            {
-                var main = new MainWindow { DataContext = new MainViewModel(folder) };
-                desktop.MainWindow = main;
-                main.Show();
-                startWindow.Close();
-            };
-            startWindow.Opened += async (_, _) => await start.LoadAsync();
-
-            desktop.MainWindow = startWindow;
+            _desktop = desktop;
+            _store = new RecentFolderStore(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Pockit", "recent-folders.json"));
+            desktop.MainWindow = CreateStartWindow();
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private StartWindow CreateStartWindow()
+    {
+        var start = new StartViewModel(_store!, TimeProvider.System);
+        var startWindow = new StartWindow { DataContext = start };
+
+        start.FolderOpened += (_, folder) => SwitchTo(startWindow, CreateMainWindow(folder));
+        startWindow.Opened += async (_, _) => await start.LoadAsync();
+
+        return startWindow;
+    }
+
+    private MainWindow CreateMainWindow(PocketFolderCheck folder)
+    {
+        var main = new MainViewModel(folder);
+        var mainWindow = new MainWindow { DataContext = main };
+        main.BackToStartRequested += (_, _) => SwitchTo(mainWindow, CreateStartWindow());
+        return mainWindow;
+    }
+
+    private void SwitchTo(Window current, Window next)
+    {
+        _desktop!.MainWindow = next;
+        next.Show();
+        current.Close();
     }
 }
