@@ -1,0 +1,172 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Pockit.App.ViewModels"
+        xmlns:ui="using:FluentAvalonia.UI.Controls"
+        xmlns:ic="using:FluentIcons.Avalonia"
+        xmlns:svg="using:Avalonia.Svg.Skia"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="960" d:DesignHeight="600"
+        x:Class="Pockit.App.Views.StartWindow"
+        x:DataType="vm:StartViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="Pockit"
+        Width="960" Height="600"
+        CanResize="False"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+
+    <Design.DataContext>
+        <vm:StartViewModel />
+    </Design.DataContext>
+
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Ctrl+O" Command="{Binding BrowseCommand}" />
+    </Window.KeyBindings>
+
+    <Window.Styles>
+        <Style Selector="ListBox#RecentList > ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="MinHeight" Value="56" />
+            <Setter Property="Margin" Value="0,0,0,2" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        </Style>
+        <Style Selector="Grid.row ic|SymbolIcon.rowIcon">
+            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+        </Style>
+        <Style Selector="Grid.row.unavailable ic|SymbolIcon.rowIcon">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+        </Style>
+    </Window.Styles>
+
+    <Grid ColumnDefinitions="280,*">
+        <!-- Left side -->
+        <DockPanel Grid.Column="0" Margin="32,32,32,28">
+            <TextBlock DockPanel.Dock="Bottom" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Version}" />
+            <StackPanel Spacing="8">
+                <!-- Branding -->
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <svg:Svg Path="avares://Pockit.App/Assets/pockit-logo.svg" Width="40" Height="40"
+                             AutomationProperties.AccessibilityView="Raw" />
+                    <TextBlock Theme="{StaticResource TitleTextBlockStyle}" Text="Pockit" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Open your Analogue Pocket SD card or a folder to get started." />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Right side -->
+        <Border Grid.Column="1"
+                Background="{DynamicResource LayerFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1,1,0,0"
+                CornerRadius="8,0,0,0">
+            <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="24,24,24,0">
+
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                    <TextBox x:Name="SearchBox" Grid.Column="0"
+                             Classes="clearButton"
+                             Text="{Binding Query}"
+                             PlaceholderText="Search recent folders"
+                             AutomationProperties.Name="Search recent folders">
+                        <TextBox.InnerLeftContent>
+                            <ic:SymbolIcon Symbol="Search" FontSize="16" Margin="10,0,0,0"
+                                             Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </TextBox.InnerLeftContent>
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Escape" Command="{Binding ClearQueryCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                    <Button Grid.Column="1" Margin="8,0,0,0"
+                            Classes="accent"
+                            Command="{Binding BrowseCommand}"
+                            ToolTip.Tip="Choose a folder (Ctrl+O)"
+                            AutomationProperties.Name="Open folder">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ic:SymbolIcon Symbol="FolderOpen" FontSize="16" />
+                            <TextBlock Text="Open" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <!-- Error bar: why the last folder couldn't be opened -->
+                <ui:FAInfoBar Grid.Row="1" Margin="0,16,0,0"
+                              Severity="Error"
+                              IsClosable="True"
+                              IsOpen="{Binding HasError, Mode=TwoWay}"
+                              Title="{Binding ErrorTitle}"
+                              Message="{Binding ErrorMessage}" />
+
+                <TextBlock Grid.Row="2" Margin="0,16,0,8" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Recent" />
+
+                <Panel Grid.Row="3">
+                    <ListBox x:Name="RecentList"
+                             Margin="-8,0" Padding="8,0,8,16"
+                             Background="Transparent"
+                             IsVisible="{Binding ShowList}"
+                             ItemsSource="{Binding Items}"
+                             SelectedItem="{Binding SelectedItem}"
+                             SelectionMode="Single"
+                             AutomationProperties.Name="Recent folders">
+                        <ListBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding OpenSelectedCommand}" />
+                            <KeyBinding Gesture="Delete" Command="{Binding RemoveSelectedCommand}" />
+                        </ListBox.KeyBindings>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:RecentFolderItemViewModel">
+                                <Grid Classes="row" Classes.unavailable="{Binding !IsAvailable}"
+                                      ColumnDefinitions="Auto,*,Auto" Height="56" Background="Transparent"
+                                      AutomationProperties.Name="{Binding Name}">
+                                    <Grid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Open" InputGesture="Enter"
+                                                      Command="{Binding OpenCommand}" CommandParameter="{Binding}">
+                                                <MenuItem.Icon>
+                                                    <ic:SymbolIcon Symbol="FolderOpen" FontSize="16" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <Separator />
+                                            <MenuItem Header="Remove from list" InputGesture="Delete"
+                                                      Command="{Binding RemoveCommand}" CommandParameter="{Binding}">
+                                                <MenuItem.Icon>
+                                                    <ic:SymbolIcon Symbol="Dismiss" FontSize="16" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                        </ContextMenu>
+                                    </Grid.ContextMenu>
+
+                                    <Panel Grid.Column="0" Width="24" Height="24" Margin="12,0">
+                                        <ic:SymbolIcon Classes="rowIcon" Symbol="Storage" FontSize="24" IsVisible="{Binding IsDrive}" />
+                                        <ic:SymbolIcon Classes="rowIcon" Symbol="Folder" FontSize="24" IsVisible="{Binding IsFolder}" />
+                                    </Panel>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Name}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Path}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Margin="16,0,12,0" VerticalAlignment="Center"
+                                               Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding StatusText}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <StackPanel IsVisible="{Binding ShowNoResults}" Margin="12,32" Spacing="4"
+                                HorizontalAlignment="Center" VerticalAlignment="Top">
+                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="No results" HorizontalAlignment="Center" />
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding NoResultsText}"
+                                   TextWrapping="Wrap" TextAlignment="Center" MaxWidth="400" />
+                    </StackPanel>
+
+                    <StackPanel IsVisible="{Binding ShowEmpty}" Margin="24,48" Spacing="8"
+                                HorizontalAlignment="Center" VerticalAlignment="Top">
+                        <ic:SymbolIcon Symbol="Folder" FontSize="48" HorizontalAlignment="Center"
+                                         Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                        <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="No recent folders" HorizontalAlignment="Center" />
+                        <TextBlock Classes="secondary" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="360"
+                                   Text="Choose 'Open' and select your Pocket's SD card or a backup folder. It will show up here next time." />
+                    </StackPanel>
+                </Panel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

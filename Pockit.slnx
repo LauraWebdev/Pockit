@@ -4,6 +4,7 @@
     <Project Path="src/Pockit.Core/Pockit.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Pockit.App.Tests/Pockit.App.Tests.csproj" />
     <Project Path="tests/Pockit.Core.Tests/Pockit.Core.Tests.csproj" />
   </Folder>
 </Solution>

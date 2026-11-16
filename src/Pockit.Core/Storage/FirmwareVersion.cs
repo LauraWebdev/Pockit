@@ -15,18 +15,15 @@ public readonly partial record struct FirmwareVersion(int Major, int Minor, int?
     public bool IsBeta => Beta is not null;
 
     /// <summary>
-    /// Decodes <c>firmware.runtime.byte</c>
-    /// Examples: 0x25 -> 2.5, 0x13 -> 1.3.
-    /// Beta versions have a leading B.
-    /// Example: 0xB7 -> Beta 7
+    /// Decodes <c>firmware.runtime.byte</c>: Examples: 0x25 -> 2.5, 0x13 -> 1.3;
+    /// Beta versions have a leading 0xB: Example: 0xB7 -> Beta 7
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The value is not a byte (0–255).</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a valid byte</exception>
     public static FirmwareVersion FromRuntimeByte(int runtimeByte)
     {
         if (runtimeByte is < 0 or > 0xFF)
         {
-            throw new ArgumentOutOfRangeException(
-                nameof(runtimeByte), runtimeByte, "The firmware runtime byte must be between 0 and 255.");
+            throw new ArgumentOutOfRangeException(nameof(runtimeByte), runtimeByte, "The firmware runtime byte must be between 0 and 255.");
         }
         
         var high = runtimeByte >> 4; // First 4 bytes are the major version

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AvaloniaProject">
+    <option name="projectPerEditor">
+      <map>
+        <entry key="src/Pockit.App/App.axaml" value="src/Pockit.App/Pockit.App.csproj" />
+        <entry key="src/Pockit.App/Views/MainWindow.axaml" value="src/Pockit.App/Pockit.App.csproj" />
+        <entry key="src/Pockit.App/Views/StartWindow.axaml" value="src/Pockit.App/Pockit.App.csproj" />
+      </map>
+    </option>
+  </component>
+</project>
