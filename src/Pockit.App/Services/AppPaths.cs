@@ -10,4 +10,6 @@ public static class AppPaths
     public static string RecentFoldersFile => Path.Combine(DataFolder, "recent-folders.json");
 
     public static string SettingsFile => Path.Combine(DataFolder, "settings.json");
+
+    public static string CacheFolder => Path.Combine(DataFolder, "cache");
 }
