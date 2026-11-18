@@ -15,6 +15,7 @@ using Pockit.App.ViewModels;
 using Pockit.App.Views;
 using Pockit.Core.Api;
 using Pockit.Core.Firmware;
+using Pockit.Core.Net;
 using Pockit.Core.Recents;
 using Pockit.Core.Settings;
 using Pockit.Core.Storage;
@@ -49,7 +50,7 @@ public partial class App : Application
             // Reusable Http client for all APIs
             var http = CreateHttpClient();
             _firmwareClient = new AnalogueFirmwareClient(new CachedApiClient(http, new ApiCache(AppPaths.CacheFolder), TimeProvider.System));
-            _firmwareDownloader = new FirmwareDownloader(http);
+            _firmwareDownloader = new FirmwareDownloader(new FileDownloader(http));
 
             desktop.MainWindow = CreateStartWindow();
         }

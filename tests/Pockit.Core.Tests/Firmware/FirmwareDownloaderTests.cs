@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using Pockit.Core.Firmware;
+using Pockit.Core.Net;
 
 namespace Pockit.Core.Tests.Firmware;
 
@@ -16,8 +17,7 @@ public sealed class FirmwareDownloaderTests : IDisposable
         "3.0", new Uri("https://assets.analogue.co/firmware/pocket_firmware_3_0.bin"),
         md5 ?? Convert.ToHexStringLower(MD5.HashData(Firmware)), fileName, "0.2MB", string.Empty);
 
-    private static FirmwareDownloader Downloader(Func<HttpRequestMessage, HttpResponseMessage>? respond = null) =>
-        new(new StubHttpHandler(respond ?? (_ => StubHttpHandler.Bytes(Firmware))).CreateClient());
+    private static FirmwareDownloader Downloader(Func<HttpRequestMessage, HttpResponseMessage>? respond = null) => new(new FileDownloader(new StubHttpHandler(respond ?? (_ => StubHttpHandler.Bytes(Firmware))).CreateClient()));
 
     [Fact]
     public async Task Download_WritesTheCheckedFileIntoTheRoot()
@@ -46,8 +46,7 @@ public sealed class FirmwareDownloaderTests : IDisposable
     [Fact]
     public async Task WrongChecksum_LeavesNothingOnTheCard()
     {
-        await Assert.ThrowsAsync<FirmwareChecksumException>(() =>
-            Downloader().DownloadAsync(Details(md5: new string('0', 32)), _temp.Path));
+        await Assert.ThrowsAsync<ChecksumMismatchException>(() => Downloader().DownloadAsync(Details(md5: new string('0', 32)), _temp.Path));
 
         Assert.Empty(Directory.GetFileSystemEntries(_temp.Path));
     }
@@ -58,8 +57,7 @@ public sealed class FirmwareDownloaderTests : IDisposable
         var existing = Path.Combine(_temp.Path, "pocket_firmware_3_0.bin");
         await File.WriteAllTextAsync(existing, "older");
 
-        await Assert.ThrowsAsync<FirmwareChecksumException>(() =>
-            Downloader().DownloadAsync(Details(md5: new string('0', 32)), _temp.Path));
+        await Assert.ThrowsAsync<ChecksumMismatchException>(() => Downloader().DownloadAsync(Details(md5: new string('0', 32)), _temp.Path));
 
         Assert.Equal("older", await File.ReadAllTextAsync(existing));
     }
@@ -67,8 +65,7 @@ public sealed class FirmwareDownloaderTests : IDisposable
     [Fact]
     public async Task ServerError_ThrowsAndLeavesNothing()
     {
-        await Assert.ThrowsAsync<HttpRequestException>(() =>
-            Downloader(_ => StubHttpHandler.Status(HttpStatusCode.NotFound)).DownloadAsync(Details(), _temp.Path));
+        await Assert.ThrowsAsync<HttpRequestException>(() => Downloader(_ => StubHttpHandler.Status(HttpStatusCode.NotFound)).DownloadAsync(Details(), _temp.Path));
 
         Assert.Empty(Directory.GetFileSystemEntries(_temp.Path));
     }
@@ -85,8 +82,7 @@ public sealed class FirmwareDownloaderTests : IDisposable
             }
         });
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            Downloader().DownloadAsync(Details(), _temp.Path, progress, cancel.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Downloader().DownloadAsync(Details(), _temp.Path, progress, cancel.Token));
 
         Assert.Empty(Directory.GetFileSystemEntries(_temp.Path));
     }
@@ -98,8 +94,7 @@ public sealed class FirmwareDownloaderTests : IDisposable
     {
         var handler = new StubHttpHandler(_ => StubHttpHandler.Bytes(Firmware));
 
-        await Assert.ThrowsAsync<ArgumentException>(() =>
-            new FirmwareDownloader(handler.CreateClient()).DownloadAsync(Details(fileName: fileName), _temp.Path));
+        await Assert.ThrowsAsync<ArgumentException>(() => new FirmwareDownloader(new FileDownloader(handler.CreateClient())).DownloadAsync(Details(fileName: fileName), _temp.Path));
 
         Assert.Equal(0, handler.TotalRequests);
     }

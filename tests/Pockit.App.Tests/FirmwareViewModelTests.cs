@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Pockit.App.ViewModels;
 using Pockit.Core.Api;
 using Pockit.Core.Firmware;
+using Pockit.Core.Net;
 using Pockit.Core.Storage;
 using Pockit.Core.Tests;
 
@@ -76,7 +77,7 @@ public sealed class FirmwareViewModelTests : IDisposable
         var http = Handler.CreateClient();
         var client = new AnalogueFirmwareClient(new CachedApiClient(http, new ApiCache(Path.Combine(_temp.Path, "cache")), TimeProvider.System));
         var device = new DeviceInfo("Analogue Pocket", null, installed ?? new FirmwareVersion(2, 5), new DateOnly(2025, 3, 18));
-        return new FirmwareViewModel(Root, device, client, new FirmwareDownloader(http), uri =>
+        return new FirmwareViewModel(Root, device, client, new FirmwareDownloader(new FileDownloader(http)), uri =>
         {
             _opened.Add(uri);
             return Task.CompletedTask;

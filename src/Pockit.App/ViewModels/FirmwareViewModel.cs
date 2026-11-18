@@ -11,6 +11,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Pockit.Core.Api;
 using Pockit.Core.Firmware;
+using Pockit.Core.Net;
 using Pockit.Core.Text;
 using Pockit.Core.Storage;
 
@@ -31,7 +32,7 @@ public sealed partial class FirmwareViewModel : ViewModelBase
 
     public FirmwareViewModel() : this(@"E:\", new DeviceInfo("Analogue Pocket", "2.5", new FirmwareVersion(2, 5), new DateOnly(2025, 3, 18)),
         new AnalogueFirmwareClient(new CachedApiClient(new HttpClient(), new ApiCache(Path.GetTempPath()), TimeProvider.System)),
-        new FirmwareDownloader(new HttpClient()), _ => Task.CompletedTask)
+        new FirmwareDownloader(new FileDownloader(new HttpClient())), _ => Task.CompletedTask)
     {
         _firstLoad = Task.CompletedTask;
 
@@ -295,7 +296,7 @@ public sealed partial class FirmwareViewModel : ViewModelBase
         {
             // Cancelled by the user; the downloader left nothing on the card
         }
-        catch (FirmwareChecksumException)
+        catch (ChecksumMismatchException)
         {
             ShowError("The file is damaged", "Its checksum doesn't match Analogue's.", "Download again", () => DownloadAsync(release));
         }
