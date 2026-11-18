@@ -4,6 +4,7 @@
     <option name="projectPerEditor">
       <map>
         <entry key="src/Pockit.App/App.axaml" value="src/Pockit.App/Pockit.App.csproj" />
+        <entry key="src/Pockit.App/Views/FirmwareView.axaml" value="src/Pockit.App/Pockit.App.csproj" />
         <entry key="src/Pockit.App/Views/MainWindow.axaml" value="src/Pockit.App/Pockit.App.csproj" />
         <entry key="src/Pockit.App/Views/SettingsView.axaml" value="src/Pockit.App/Pockit.App.csproj" />
         <entry key="src/Pockit.App/Views/StartWindow.axaml" value="src/Pockit.App/Pockit.App.csproj" />

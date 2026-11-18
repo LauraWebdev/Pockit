@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -11,6 +13,8 @@ using Avalonia.Threading;
 using Pockit.App.Services;
 using Pockit.App.ViewModels;
 using Pockit.App.Views;
+using Pockit.Core.Api;
+using Pockit.Core.Firmware;
 using Pockit.Core.Recents;
 using Pockit.Core.Settings;
 using Pockit.Core.Storage;
@@ -22,6 +26,8 @@ public partial class App : Application
     private IClassicDesktopStyleApplicationLifetime? _desktop;
     private RecentFolderStore? _store;
     private SettingsViewModel? _settings;
+    private AnalogueFirmwareClient? _firmwareClient;
+    private FirmwareDownloader? _firmwareDownloader;
 
     public override void Initialize()
     {
@@ -39,6 +45,11 @@ public partial class App : Application
             var settings = settingsStore.Load();
             ApplyTheme(settings.Theme);
             _settings = new SettingsViewModel(settingsStore, settings, ApplyTheme, AppPaths.DataFolder, OpenFolderAsync);
+
+            // Reusable Http client for all APIs
+            var http = CreateHttpClient();
+            _firmwareClient = new AnalogueFirmwareClient(new CachedApiClient(http, new ApiCache(AppPaths.CacheFolder), TimeProvider.System));
+            _firmwareDownloader = new FirmwareDownloader(http);
 
             desktop.MainWindow = CreateStartWindow();
         }
@@ -65,7 +76,8 @@ public partial class App : Application
 
     private MainWindow CreateMainWindow(PocketFolderCheck folder)
     {
-        var main = new MainViewModel(folder, _settings!);
+        var firmware = new FirmwareViewModel(folder.Path, folder.Device!, _firmwareClient!, _firmwareDownloader!, OpenUriAsync);
+        var main = new MainViewModel(folder, _settings!, firmware);
         var mainWindow = new MainWindow { DataContext = main };
         main.BackToStartRequested += (_, _) => SwitchTo(mainWindow, CreateStartWindow());
         return mainWindow;
@@ -85,6 +97,23 @@ public partial class App : Application
         {
             await window.Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(path));
         }
+    }
+
+    /// <summary>Opens a web page in the browser</summary>
+    private async Task OpenUriAsync(Uri uri)
+    {
+        if (_desktop?.MainWindow is { } window)
+        {
+            await window.Launcher.LaunchUriAsync(uri);
+        }
+    }
+
+    private static HttpClient CreateHttpClient()
+    {
+        var version = typeof(App).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Pockit", version));
+        return http;
     }
 
     private void SwitchTo(Window current, Window next)

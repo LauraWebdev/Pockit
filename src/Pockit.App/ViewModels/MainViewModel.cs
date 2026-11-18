@@ -12,16 +12,17 @@ namespace Pockit.App.ViewModels;
 public sealed partial class MainViewModel : ViewModelBase
 {
     public MainViewModel() : this(new PocketFolderCheck(@"E:\", PocketFolderProblem.None,
-        new DeviceInfo("Analogue Pocket", "2.5", new FirmwareVersion(2, 5), null)), new SettingsViewModel())
+        new DeviceInfo("Analogue Pocket", "2.5", new FirmwareVersion(2, 5), null)), new SettingsViewModel(), new FirmwareViewModel())
     {
         Kind = StorageKind.SdCard;
         TotalBytes = 128L * 1000 * 1000 * 1000;
         FreeBytes = 41_300_000_000;
     }
 
-    public MainViewModel(PocketFolderCheck folder, SettingsViewModel settings)
+    public MainViewModel(PocketFolderCheck folder, SettingsViewModel settings, FirmwareViewModel firmware)
     {
         Settings = settings;
+        Firmware = firmware;
         RootPath = folder.Path;
         Device = folder.Device!;
 
@@ -35,6 +36,8 @@ public sealed partial class MainViewModel : ViewModelBase
     public event EventHandler? BackToStartRequested;
 
     public SettingsViewModel Settings { get; }
+
+    public FirmwareViewModel Firmware { get; }
 
     /// <summary>The page or <see langword="null"/></summary>
     [ObservableProperty]
@@ -79,7 +82,18 @@ public sealed partial class MainViewModel : ViewModelBase
     public void Navigate(string section)
     {
         Header = section;
-        CurrentPage = section == "Settings" ? Settings : null; // TODO: Prepare the other pages
+        CurrentPage = section switch
+        {
+            "Settings" => Settings,
+            "Firmware" => Firmware,
+            _ => null, // TODO: Prepare the other pages
+        };
+
+        // Lazily load firmware page data
+        if (CurrentPage == Firmware)
+        {
+            _ = Firmware.EnsureLoadedAsync();
+        }
     }
 
     [RelayCommand]

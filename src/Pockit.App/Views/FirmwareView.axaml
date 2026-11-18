@@ -1,0 +1,194 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:icf="using:FluentIcons.Avalonia.Fluent.Markup"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="900"
+             x:Class="Pockit.App.Views.FirmwareView"
+             x:DataType="vm:FirmwareViewModel">
+
+    <Design.DataContext>
+        <vm:FirmwareViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.group">
+            <Setter Property="Margin" Value="1,30,0,6" />
+        </Style>
+        <Style Selector="TextBlock.heading">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:ReleaseNoteViewModel">
+            <Grid ColumnDefinitions="Auto,*" Margin="{Binding Margin}">
+                <TextBlock Grid.Column="0" Text="•" Width="16" IsVisible="{Binding IsBullet}" />
+                <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" Classes.heading="{Binding IsHeading}" />
+            </Grid>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="36,0,36,36">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="1000" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="4">
+
+                <!-- Status -->
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,0">
+                    <Border Grid.Column="0" Width="64" Height="64" CornerRadius="32" VerticalAlignment="Center"
+                            Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                        <Panel>
+                            <ic:SymbolIcon Symbol="ArrowSync" FontSize="32" IsVisible="{Binding IsUpdateIcon}"
+                                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                            <ic:SymbolIcon Symbol="CheckmarkCircle" FontSize="32" IsVisible="{Binding IsCheckIcon}"
+                                           Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
+                        </Panel>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="20,0" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="{Binding Headline}" TextWrapping="Wrap"
+                                   AutomationProperties.LiveSetting="Polite" />
+                        <TextBlock Classes="secondary" Text="{Binding InstalledText}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Panel Grid.Column="2" VerticalAlignment="Center">
+                        <Button Classes="accent" Content="Download to card" Command="{Binding DownloadLatestCommand}"
+                                IsVisible="{Binding ShowDownloadLatest}" />
+                        <Button Content="Check again" Command="{Binding CheckAgainCommand}" IsVisible="{Binding ShowCheckAgain}"
+                                ToolTip.Tip="Ask Analogue for new releases" />
+                        <ui:FAProgressRing Width="24" Height="24" IsIndeterminate="True" IsVisible="{Binding IsLoading}"
+                                           AutomationProperties.Name="Checking for updates" />
+                    </Panel>
+                </Grid>
+
+                <!-- Message bars -->
+                <ui:FAInfoBar Severity="Error" Title="{Binding ErrorTitle}" Message="{Binding ErrorMessage}"
+                              IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                              AutomationProperties.LiveSetting="Assertive">
+                    <ui:FAInfoBar.ActionButton>
+                        <Button Content="{Binding RetryText}" Command="{Binding RetryCommand}" IsVisible="{Binding CanRetry}" />
+                    </ui:FAInfoBar.ActionButton>
+                </ui:FAInfoBar>
+                <ui:FAInfoBar Severity="Success" Title="Ready to install" Message="{Binding ReadyMessage}"
+                              IsOpen="{Binding IsReadyOpen, Mode=TwoWay}" IsClosable="True"
+                              AutomationProperties.LiveSetting="Polite" />
+                <ui:FAInfoBar Severity="Informational" Title="Showing an older list" Message="{Binding StaleMessage}"
+                              IsOpen="{Binding IsStaleOpen, Mode=TwoWay}" IsClosable="True">
+                    <ui:FAInfoBar.ActionButton>
+                        <Button Content="Try again" Command="{Binding CheckAgainCommand}" />
+                    </ui:FAInfoBar.ActionButton>
+                </ui:FAInfoBar>
+
+                <!-- Download progress -->
+                <ui:FASettingsExpander Header="{Binding DownloadTitle}" Description="{Binding DownloadStatus}"
+                                       IconSource="{icf:SymbolIconSource Symbol=ArrowDownload}"
+                                       IsVisible="{Binding IsDownloading}">
+                    <ui:FASettingsExpander.Footer>
+                        <StackPanel Orientation="Horizontal" Spacing="16">
+                            <StackPanel Width="240" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary"
+                                           Text="{Binding DownloadSizeText}" HorizontalAlignment="Right" />
+                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding DownloadProgress}"
+                                             IsIndeterminate="{Binding IsProgressIndeterminate}"
+                                             AutomationProperties.Name="Download progress" />
+                            </StackPanel>
+                            <Button Content="Cancel" Command="{Binding CancelDownloadCommand}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ui:FASettingsExpander.Footer>
+                </ui:FASettingsExpander>
+
+                <!-- On the card -->
+                <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="On the card" IsVisible="{Binding HasFiles}" />
+
+                <ItemsControl ItemsSource="{Binding Files}" IsVisible="{Binding HasFiles}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="4" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FirmwareFileViewModel">
+                            <ui:FASettingsExpander Header="{Binding FileName}" Description="{Binding Description}"
+                                                   IconSource="{icf:SymbolIconSource Symbol=Document}">
+                                <ui:FASettingsExpander.Footer>
+                                    <Button Content="Delete" Command="{Binding DeleteCommand}" CommandParameter="{Binding}"
+                                            AutomationProperties.Name="{Binding FileName, StringFormat='Delete {0}'}" />
+                                </ui:FASettingsExpander.Footer>
+                            </ui:FASettingsExpander>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Releases -->
+                <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Releases from Analogue"
+                           IsVisible="{Binding HasLatest}" />
+
+                <ui:FASettingsExpander Header="{Binding LatestTitle}" Description="{Binding LatestDescription}"
+                                       IconSource="{icf:SymbolIconSource Symbol=Sparkle}"
+                                       IsExpanded="True" IsVisible="{Binding HasLatest}">
+                    <ui:FASettingsExpanderItem>
+                        <StackPanel Spacing="4">
+                            <TextBlock Classes="secondary" Text="{Binding LatestNotesStatus}" TextWrapping="Wrap"
+                                       IsVisible="{Binding HasLatestNotesStatus}" />
+                            <ItemsControl ItemsSource="{Binding LatestNotes}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="4" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ui:FASettingsExpanderItem>
+                </ui:FASettingsExpander>
+
+                <ui:FASettingsExpander Header="Release history" Description="{Binding HistoryDescription}"
+                                       IconSource="{icf:SymbolIconSource Symbol=History}"
+                                       IsVisible="{Binding HasLatest}"
+                                       ItemsSource="{Binding Releases}">
+                    <ui:FASettingsExpander.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FirmwareReleaseViewModel">
+                            <StackPanel Spacing="8" Margin="0,4">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" />
+                                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding DateText}" />
+                                    </StackPanel>
+                                    <HyperlinkButton Grid.Column="1" Content="{Binding NotesButtonText}" Command="{Binding ToggleNotesCommand}"
+                                                     VerticalAlignment="Center"
+                                                     AutomationProperties.Name="{Binding Title, StringFormat='Release notes of {0}'}" />
+                                    <Panel Grid.Column="2" MinWidth="96" VerticalAlignment="Center">
+                                        <Button Content="Download" HorizontalAlignment="Stretch"
+                                                Command="{Binding DownloadCommand}" CommandParameter="{Binding}"
+                                                IsVisible="{Binding CanDownload}"
+                                                AutomationProperties.Name="{Binding Title, StringFormat='Download {0} to card'}" />
+                                        <TextBlock Classes="secondary" Text="Installed" HorizontalAlignment="Center"
+                                                   IsVisible="{Binding IsInstalled}" />
+                                    </Panel>
+                                </Grid>
+                                <StackPanel Spacing="4" IsVisible="{Binding IsNotesOpen}">
+                                    <TextBlock Classes="secondary" Text="{Binding NotesStatus}" TextWrapping="Wrap"
+                                               IsVisible="{Binding HasNotesStatus}" />
+                                    <ItemsControl ItemsSource="{Binding Notes}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="4" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ui:FASettingsExpander.ItemTemplate>
+                </ui:FASettingsExpander>
+
+                <!-- Related -->
+                <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Related" />
+                <HyperlinkButton Content="Open Analogue's firmware page" Command="{Binding OpenAnaloguePageCommand}" Margin="-12,0,0,0" />
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

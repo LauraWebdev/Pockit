@@ -7,7 +7,7 @@ public class MainViewModelTests
 {
     private static MainViewModel Create() => new(
         new PocketFolderCheck(Path.GetTempPath(), PocketFolderProblem.None, new DeviceInfo(null, null, new FirmwareVersion(2, 5), null)),
-        new SettingsViewModel());
+        new SettingsViewModel(), new FirmwareViewModel());
 
     [Fact]
     public void BackToStart_RaisesBackToStartRequested()
@@ -51,5 +51,16 @@ public class MainViewModelTests
 
         Assert.Equal("Cores", vm.Header);
         Assert.Null(vm.CurrentPage);
+    }
+
+    [Fact]
+    public void Navigate_ToFirmware_ShowsTheFirmwarePage()
+    {
+        var vm = Create();
+
+        vm.Navigate("Firmware");
+
+        Assert.Equal("Firmware", vm.Header);
+        Assert.Same(vm.Firmware, vm.CurrentPage);
     }
 }
