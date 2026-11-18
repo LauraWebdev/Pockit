@@ -8,6 +8,7 @@ using Avalonia;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Pockit.Core.Firmware;
+using Pockit.Core.Text;
 using Pockit.Core.Storage;
 
 namespace Pockit.App.ViewModels;
@@ -25,17 +26,17 @@ public sealed class FirmwareFileViewModel(FirmwareUpdate file, ICommand delete) 
 }
 
 /// <summary>One heading, bullet or paragraph of release notes</summary>
-public sealed class ReleaseNoteViewModel(ReleaseNoteBlock block) : ViewModelBase
+public sealed class ReleaseNoteViewModel(MarkdownBlock block) : ViewModelBase
 {
     private const double IndentPerLevel = 16;
 
     public string Text { get; } = block.Text;
 
-    public bool IsHeading { get; } = block.Kind == ReleaseNoteKind.Heading;
+    public bool IsHeading { get; } = block.Kind == MarkdownBlockKind.Heading;
 
-    public bool IsBullet { get; } = block.Kind == ReleaseNoteKind.Bullet;
+    public bool IsBullet { get; } = block.Kind == MarkdownBlockKind.Bullet;
 
-    public Thickness Margin { get; } = new(block.Level * IndentPerLevel, block.Kind == ReleaseNoteKind.Heading ? 8 : 0, 0, 0);
+    public Thickness Margin { get; } = new(block.Level * IndentPerLevel, block.Kind == MarkdownBlockKind.Heading ? 8 : 0, 0, 0);
 }
 
 /// <summary>One row of the release history</summary>

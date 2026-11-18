@@ -4,32 +4,32 @@ using Markdig;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
-namespace Pockit.Core.Firmware;
+namespace Pockit.Core.Text;
 
-public enum ReleaseNoteKind
+public enum MarkdownBlockKind
 {
     Heading,
     Bullet,
     Paragraph,
 }
 
-/// <summary>One line or paragraph of release notes</summary>
+/// <summary>One heading, bullet or paragraph of Markdown text</summary>
 /// <param name="Level">How deep it's nested: 0 for the top level, 1 under a bullet</param>
-public sealed record ReleaseNoteBlock(ReleaseNoteKind Kind, string Text, int Level = 0);
+public sealed record MarkdownBlock(MarkdownBlockKind Kind, string Text, int Level = 0);
 
 /// <summary>
-/// Turns Analogue's release notes (Markdown with headings, nested bullets and paragraphs) into plain blocks the UI can show
+/// Turns Markdown (release notes, READMEs) with headings, nested bullets and paragraphs into plain blocks the UI can show
 /// </summary>
-public static partial class ReleaseNotes
+public static partial class MarkdownBlocks
 {
     private const int MaxLevel = 3;
 
     // GitHub flavored
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().Build();
 
-    public static IReadOnlyList<ReleaseNoteBlock> Parse(string? markdown)
+    public static IReadOnlyList<MarkdownBlock> Parse(string? markdown)
     {
-        var blocks = new List<ReleaseNoteBlock>();
+        var blocks = new List<MarkdownBlock>();
         if (string.IsNullOrWhiteSpace(markdown))
         {
             return blocks;
@@ -43,12 +43,12 @@ public static partial class ReleaseNotes
         return blocks;
     }
 
-    private static void AddBlock(Block block, int level, List<ReleaseNoteBlock> blocks)
+    private static void AddBlock(Block block, int level, List<MarkdownBlock> blocks)
     {
         switch (block)
         {
             case HeadingBlock heading:
-                Add(blocks, ReleaseNoteKind.Heading, heading.Inline, 0);
+                Add(blocks, MarkdownBlockKind.Heading, heading.Inline, 0);
                 break;
 
             case ListBlock list:
@@ -59,11 +59,11 @@ public static partial class ReleaseNotes
                 break;
 
             case ParagraphBlock paragraph:
-                Add(blocks, ReleaseNoteKind.Paragraph, paragraph.Inline, level);
+                Add(blocks, MarkdownBlockKind.Paragraph, paragraph.Inline, level);
                 break;
 
             case CodeBlock code:
-                Add(blocks, ReleaseNoteKind.Paragraph, code.Lines.ToString(), level);
+                Add(blocks, MarkdownBlockKind.Paragraph, code.Lines.ToString(), level);
                 break;
 
             case ContainerBlock container:
@@ -75,7 +75,7 @@ public static partial class ReleaseNotes
         }
     }
 
-    private static void AddListItem(ListItemBlock item, int level, List<ReleaseNoteBlock> blocks)
+    private static void AddListItem(ListItemBlock item, int level, List<MarkdownBlock> blocks)
     {
         var inner = Math.Min(level + 1, MaxLevel);
 
@@ -84,7 +84,7 @@ public static partial class ReleaseNotes
             // The first paragraph is the bullet, anything after it belongs under the bullet
             if (i == 0 && item[i] is ParagraphBlock paragraph)
             {
-                Add(blocks, ReleaseNoteKind.Bullet, paragraph.Inline, level);
+                Add(blocks, MarkdownBlockKind.Bullet, paragraph.Inline, level);
             }
             else
             {
@@ -93,19 +93,19 @@ public static partial class ReleaseNotes
         }
     }
 
-    private static void Add(List<ReleaseNoteBlock> blocks, ReleaseNoteKind kind, ContainerInline? inline, int level)
+    private static void Add(List<MarkdownBlock> blocks, MarkdownBlockKind kind, ContainerInline? inline, int level)
     {
         var text = new StringBuilder();
         AppendText(inline, text);
         Add(blocks, kind, text.ToString(), level);
     }
 
-    private static void Add(List<ReleaseNoteBlock> blocks, ReleaseNoteKind kind, string text, int level)
+    private static void Add(List<MarkdownBlock> blocks, MarkdownBlockKind kind, string text, int level)
     {
         var plain = WhitespacePattern().Replace(text, " ").Trim();
         if (plain.Length > 0)
         {
-            blocks.Add(new ReleaseNoteBlock(kind, plain, level));
+            blocks.Add(new MarkdownBlock(kind, plain, level));
         }
     }
 

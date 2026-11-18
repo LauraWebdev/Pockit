@@ -11,6 +11,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Pockit.Core.Api;
 using Pockit.Core.Firmware;
+using Pockit.Core.Text;
 using Pockit.Core.Storage;
 
 namespace Pockit.App.ViewModels;
@@ -395,7 +396,7 @@ public sealed partial class FirmwareViewModel : ViewModelBase
     private void ShowLatestNotes(FirmwareDetails details)
     {
         LatestNotes.Clear();
-        foreach (var block in ReleaseNotes.Parse(details.ReleaseNotes))
+        foreach (var block in MarkdownBlocks.Parse(details.ReleaseNotes))
         {
             LatestNotes.Add(new ReleaseNoteViewModel(block));
         }
@@ -412,7 +413,7 @@ public sealed partial class FirmwareViewModel : ViewModelBase
         {
             var details = await GetDetailsAsync(release.Name, CancellationToken.None);
             release.Notes.Clear();
-            foreach (var block in ReleaseNotes.Parse(details.ReleaseNotes))
+            foreach (var block in MarkdownBlocks.Parse(details.ReleaseNotes))
             {
                 release.Notes.Add(new ReleaseNoteViewModel(block));
             }
