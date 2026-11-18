@@ -24,7 +24,10 @@ public sealed record ApiResult<T>(T Value, DateTimeOffset FetchedAt, ApiSource S
 }
 
 /// <summary>The server couldn't be reached or sent something unreadable and nothing is cached</summary>
-public sealed class ApiException(string message, Exception? innerException = null) : Exception(message, innerException);
+public sealed class ApiException(string message, Exception? innerException = null) : Exception(message, innerException)
+{
+    public System.Net.HttpStatusCode? StatusCode => (InnerException as HttpRequestException)?.StatusCode;
+}
 
 /// <summary>
 /// Gets JSON from web APIs and keeps every response in an <see cref="ApiCache"/>.
@@ -40,18 +43,35 @@ public sealed class CachedApiClient(HttpClient http, ApiCache cache, TimeProvide
     /// <param name="maxAge">How long a cached response is used without asking the server</param>
     /// <param name="options">JSON options, default <see cref="JsonSerializerOptions.Web"/></param>
     /// <param name="refresh">Ask the server even when the cached response is fresh</param>
+    /// <param name="prepare">Changes the request before sending</param>
     /// <exception cref="ApiException">The request failed and nothing is cached</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled</exception>
-    public async Task<ApiResult<T>> GetJsonAsync<T>(string url, TimeSpan maxAge, JsonSerializerOptions? options = null, bool refresh = false,
-        CancellationToken cancellationToken = default)
+    public Task<ApiResult<T>> GetJsonAsync<T>(string url, TimeSpan maxAge, JsonSerializerOptions? options = null, bool refresh = false,
+        Action<HttpRequestMessage>? prepare = null, CancellationToken cancellationToken = default)
     {
         options ??= JsonSerializerOptions.Web;
+        return GetAsync(url, maxAge, refresh, prepare, async content => await content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false), body => Parse<T>(body, options), cancellationToken);
+    }
 
+    /// <summary>Gets <paramref name="url"/> as bytes</summary>
+    /// <exception cref="ApiException">The request failed and nothing is cached</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled</exception>
+    public Task<ApiResult<byte[]>> GetBytesAsync(string url, TimeSpan maxAge, bool refresh = false, Action<HttpRequestMessage>? prepare = null,
+        CancellationToken cancellationToken = default)
+    {
+        return GetAsync(url, maxAge, refresh, prepare, async content => Convert.ToBase64String(await content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false)), Convert.FromBase64String, cancellationToken);
+    }
+
+    /// <param name="read">Turns the response into the text that is cached</param>
+    /// <param name="parse">Turns the cached text into the value, throws <see cref="JsonException"/> or <see cref="FormatException"/> when it can't</param>
+    private async Task<ApiResult<T>> GetAsync<T>(string url, TimeSpan maxAge, bool refresh, Action<HttpRequestMessage>? prepare,
+        Func<HttpContent, Task<string>> read, Func<string, T> parse, CancellationToken cancellationToken)
+    {
         var cached = await Cache.ReadAsync(url, cancellationToken).ConfigureAwait(false);
         var now = time.GetUtcNow();
 
         // An entry from the future counts as expired
-        if (!refresh && cached is not null && cached.FetchedAt <= now && now - cached.FetchedAt < maxAge && TryParse(cached.Body, options, out T? fresh))
+        if (!refresh && cached is not null && cached.FetchedAt <= now && now - cached.FetchedAt < maxAge && TryParse(cached.Body, parse, out var fresh))
         {
             return new ApiResult<T>(fresh, cached.FetchedAt, ApiSource.Cache);
         }
@@ -60,12 +80,16 @@ public sealed class CachedApiClient(HttpClient http, ApiCache cache, TimeProvide
         T value;
         try
         {
-            body = await http.GetStringAsync(url, cancellationToken).ConfigureAwait(false);
-            value = Parse<T>(body, options);
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            prepare?.Invoke(request);
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseContentRead, cancellationToken).ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+            body = await read(response.Content).ConfigureAwait(false);
+            value = parse(body);
         }
-        catch (Exception e) when (e is HttpRequestException or JsonException || (e is OperationCanceledException && !cancellationToken.IsCancellationRequested)) // timeout
+        catch (Exception e) when (e is HttpRequestException or JsonException or FormatException || (e is OperationCanceledException && !cancellationToken.IsCancellationRequested)) // timeout
         {
-            if (cached is not null && TryParse(cached.Body, options, out T? stale))
+            if (cached is not null && TryParse(cached.Body, parse, out var stale))
             {
                 Trace.TraceWarning($"Using the cached response for {url}: {e.Message}");
                 return new ApiResult<T>(stale, cached.FetchedAt, ApiSource.StaleCache);
@@ -92,14 +116,14 @@ public sealed class CachedApiClient(HttpClient http, ApiCache cache, TimeProvide
         return JsonSerializer.Deserialize<T>(body, options) ?? throw new JsonException("The response is empty.");
     }
 
-    private static bool TryParse<T>(string body, JsonSerializerOptions options, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out T? value)
+    private static bool TryParse<T>(string body, Func<string, T> parse, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out T? value)
     {
         try
         {
-            value = Parse<T>(body, options)!;
+            value = parse(body)!;
             return true;
         }
-        catch (JsonException)
+        catch (Exception e) when (e is JsonException or FormatException)
         {
             value = default;
             return false;
