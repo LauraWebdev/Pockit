@@ -38,6 +38,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _openFolder = openFolder;
         DataFolder = dataFolder;
         SelectedTheme = ThemeOptions.First(o => o.Value == settings.Theme);
+        HasGitHubToken = SecretProtector.Unprotect(settings.GitHubToken) is not null;
         _ready = true;
     }
 
@@ -56,6 +57,40 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public AppSettings Settings => _settings;
 
     public Task LastSave { get; private set; } = Task.CompletedTask;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveGitHubTokenCommand))]
+    public partial string? GitHubTokenInput { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GitHubTokenDescription))]
+    [NotifyCanExecuteChangedFor(nameof(RemoveGitHubTokenCommand))]
+    public partial bool HasGitHubToken { get; private set; }
+
+    public string GitHubTokenDescription => HasGitHubToken
+        ? "A token is saved. GitHub allows more requests for READMEs and release notes"
+        : "Optional. Without a token GitHub allows 60 requests per hour for READMEs and release notes";
+
+    public string? GetGitHubToken() => SecretProtector.Unprotect(_settings.GitHubToken);
+
+    [RelayCommand(CanExecute = nameof(CanSaveGitHubToken))]
+    private void SaveGitHubToken()
+    {
+        _settings = _settings with { GitHubToken = SecretProtector.Protect(GitHubTokenInput) };
+        GitHubTokenInput = null;
+        HasGitHubToken = _settings.GitHubToken is not null;
+        LastSave = SaveAsync();
+    }
+
+    private bool CanSaveGitHubToken() => !string.IsNullOrWhiteSpace(GitHubTokenInput);
+
+    [RelayCommand(CanExecute = nameof(HasGitHubToken))]
+    private void RemoveGitHubToken()
+    {
+        _settings = _settings with { GitHubToken = null };
+        HasGitHubToken = false;
+        LastSave = SaveAsync();
+    }
 
     partial void OnSelectedThemeChanged(ThemeOption value)
     {

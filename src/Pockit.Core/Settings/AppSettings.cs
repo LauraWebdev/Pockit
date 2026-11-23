@@ -14,6 +14,57 @@ public enum AppTheme
 public sealed record AppSettings
 {
     public AppTheme Theme { get; init; } = AppTheme.System;
+
+    public string? GitHubToken { get; init; }
+}
+
+/// <summary>Encrypts secrets in the settings file</summary>
+public static class SecretProtector
+{
+    private const string WindowsPrefix = "dpapi:";
+    private const string PlainPrefix = "plain:";
+
+    private static readonly byte[] Entropy = "Pockit.Settings"u8.ToArray();
+
+    public static string? Protect(string? secret)
+    {
+        if (string.IsNullOrWhiteSpace(secret))
+        {
+            return null;
+        }
+
+        var bytes = System.Text.Encoding.UTF8.GetBytes(secret.Trim());
+        return OperatingSystem.IsWindows() ? WindowsPrefix + Convert.ToBase64String(
+        System.Security.Cryptography.ProtectedData.Protect(bytes, Entropy, System.Security.Cryptography.DataProtectionScope.CurrentUser)
+        ) : PlainPrefix + Convert.ToBase64String(bytes);
+    }
+
+    /// <returns>The secret, or <see langword="null"/> when there is none</returns>
+    public static string? Unprotect(string? stored)
+    {
+        try
+        {
+            if (stored?.StartsWith(WindowsPrefix, StringComparison.Ordinal) == true && OperatingSystem.IsWindows())
+            {
+                var bytes = System.Security.Cryptography.ProtectedData.Unprotect(
+                    Convert.FromBase64String(stored[WindowsPrefix.Length..]), Entropy,
+                    System.Security.Cryptography.DataProtectionScope.CurrentUser
+                );
+                return System.Text.Encoding.UTF8.GetString(bytes);
+            }
+
+            if (stored?.StartsWith(PlainPrefix, StringComparison.Ordinal) == true)
+            {
+                return System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(stored[PlainPrefix.Length..]));
+            }
+        }
+        catch (Exception e) when (e is FormatException or System.Security.Cryptography.CryptographicException)
+        {
+            System.Diagnostics.Trace.TraceWarning($"The stored secret can't be read: {e.Message}");
+        }
+
+        return null;
+    }
 }
 
 /// <summary>Reads and writes <see cref="AppSettings"/> as a JSON file</summary>
