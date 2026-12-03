@@ -12,4 +12,6 @@ public static class AppPaths
     public static string SettingsFile => Path.Combine(DataFolder, "settings.json");
 
     public static string CacheFolder => Path.Combine(DataFolder, "cache");
+
+    public static string DownloadsFolder => Path.Combine(DataFolder, "downloads");
 }

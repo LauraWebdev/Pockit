@@ -1,0 +1,441 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:c="using:Pockit.App.Controls"
+             xmlns:icf="using:FluentIcons.Avalonia.Fluent.Markup"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="1400"
+             x:Class="Pockit.App.Views.CoreDetailView"
+             x:DataType="vm:CoreDetailViewModel">
+
+    <Design.DataContext>
+        <vm:CoreDetailViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.group">
+            <Setter Property="Margin" Value="1,30,0,6" />
+        </Style>
+        <Style Selector="TextBlock.heading">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Border.card">
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="StackPanel.feature.off TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="StackPanel.bars > ui|FAInfoBar">
+            <Setter Property="Margin" Value="0,12,0,0" />
+        </Style>
+
+        <Style Selector="Grid.about > Border.banner">
+            <Setter Property="Width" Value="312" />
+            <Setter Property="Margin" Value="0,0,24,0" />
+        </Style>
+        <Style Selector="Grid.about > StackPanel.info">
+            <Setter Property="Grid.Column" Value="1" />
+        </Style>
+        
+        <Style Selector="Grid.about.narrow > Border.banner">
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="Margin" Value="0,0,0,16" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Grid.about.narrow > StackPanel.info">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="Grid.Row" Value="1" />
+        </Style>
+
+        <Style Selector="Border.divider">
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:ReleaseNoteViewModel">
+            <Grid ColumnDefinitions="Auto,*" Margin="{Binding Margin}">
+                <TextBlock Grid.Column="0" Text="•" Width="16" IsVisible="{Binding IsBullet}" />
+                <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" Classes.heading="{Binding IsHeading}" />
+            </Grid>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="36,0,36,36">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="1000" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="4">
+
+                <!-- Header -->
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20" Margin="0,4,0,0">
+                    <Border Width="64" Height="64" CornerRadius="{DynamicResource OverlayCornerRadius}" ClipToBounds="True" VerticalAlignment="Center"
+                            Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                        <Panel>
+                            <TextBlock Text="{Binding Initials}" FontWeight="SemiBold" Classes="secondary"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       IsVisible="{Binding Image, Converter={x:Static ObjectConverters.IsNull}}" />
+                            <Image Source="{Binding Image}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                        </Panel>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                        <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="{Binding Headline}" TextWrapping="Wrap" />
+                        <TextBlock Classes="secondary" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{Binding Tags}" Margin="0,4,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemSpacing="6" LineSpacing="4" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Classes="accent" Content="{Binding PrimaryActionText}" Command="{Binding PrimaryActionCommand}"
+                                IsVisible="{Binding HasPrimaryAction}" IsEnabled="{Binding !Operation.IsActive}" />
+                        <DropDownButton Content="More" AutomationProperties.Name="More actions">
+                            <DropDownButton.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="Install older version" Command="{Binding ShowOlderVersionsCommand}" IsVisible="{Binding HasReleases}" />
+                                    <MenuItem Header="Open core folder" Command="{Binding OpenFolderCommand}" IsVisible="{Binding IsInstalled}" />
+                                    <MenuItem Header="Hide core" Command="{Binding HideCommand}" IsVisible="{Binding CanHide}" />
+                                    <Separator IsVisible="{Binding IsInstalled}" />
+                                    <MenuItem Header="Uninstall" Command="{Binding ConfirmUninstallCommand}" IsVisible="{Binding IsInstalled}" />
+                                </MenuFlyout>
+                            </DropDownButton.Flyout>
+                        </DropDownButton>
+                    </StackPanel>
+                </Grid>
+
+                <Border Classes="card" Padding="16,12" IsVisible="{Binding Operation.IsActive}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="{Binding Operation.Title}" AutomationProperties.LiveSetting="Polite" />
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Operation.Status}" />
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding Operation.Progress}" IsIndeterminate="{Binding Operation.IsIndeterminate}"
+                                     AutomationProperties.Name="Progress" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Message bars -->
+                <StackPanel Classes="bars">
+                    <c:StackedInfoBar Severity="Error" Heading="Something went wrong" Text="{Binding ErrorMessage}"
+                                      IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                                      AutomationProperties.LiveSetting="Assertive" />
+                    <c:StackedInfoBar Severity="Error" Heading="{Binding MissingFilesTitle}" Text="{Binding MissingFilesMessage}"
+                                      IsOpen="{Binding IsMissingFilesOpen, Mode=TwoWay}" IsClosable="True">
+                        <c:StackedInfoBar.Actions>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Content="Open folder" Command="{Binding OpenAssetsFolderCommand}" />
+                                <Button Content="Check again" Command="{Binding CheckFilesAgainCommand}" />
+                            </StackPanel>
+                        </c:StackedInfoBar.Actions>
+                    </c:StackedInfoBar>
+                    <c:StackedInfoBar Severity="Warning" Heading="{Binding WarningTitle}" Text="{Binding WarningMessage}"
+                                      IsOpen="{Binding IsWarningOpen, Mode=TwoWay}" IsClosable="True" />
+                    <c:StackedInfoBar Severity="Informational" Heading="License key needed" Text="{Binding LicenseMessage}"
+                                      IsOpen="{Binding IsLicenseOpen, Mode=TwoWay}" IsClosable="True" />
+                </StackPanel>
+
+                <!-- About -->
+                <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="About" />
+                <Border Classes="card">
+                    <StackPanel Spacing="16">
+                        <Grid Classes="about" c:Adaptive.NarrowBelow="640" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                            <!-- The picture the Pocket shows for the platform, in its own 521 × 165 shape -->
+                            <Border Classes="banner" CornerRadius="{DynamicResource ControlCornerRadius}" ClipToBounds="True" VerticalAlignment="Top"
+                                    IsVisible="{Binding HasBanner}">
+                                <Image Source="{Binding Banner}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"
+                                       AutomationProperties.Name="{Binding Title, StringFormat='{}{0} banner'}" />
+                            </Border>
+                            <StackPanel Classes="info" Spacing="12">
+                                <TextBlock Classes="secondary" Text="{Binding Description}" TextWrapping="Wrap"
+                                           IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <ItemsControl ItemsSource="{Binding Facts}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="2" ColumnSpacing="16" RowSpacing="12" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CoreFactViewModel">
+                                            <StackPanel>
+                                                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Label}" />
+                                                <TextBlock Text="{Binding Value}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Grid>
+                        <Border Classes="divider" Padding="0,12,0,0" IsVisible="{Binding !!Features.Count}">
+                            <ItemsControl ItemsSource="{Binding Features}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel ItemSpacing="24" LineSpacing="8" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:CoreFeatureViewModel">
+                                        <StackPanel Classes="feature" Classes.off="{Binding IsOff}" Orientation="Horizontal" Spacing="8"
+                                                    AutomationProperties.Name="{Binding AccessibleName}">
+                                            <ic:SymbolIcon Symbol="Checkmark" FontSize="16" IsVisible="{Binding !IsOff}"
+                                                           Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
+                                            <ic:SymbolIcon Symbol="Dismiss" FontSize="16" IsVisible="{Binding IsOff}"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- README -->
+                <StackPanel Spacing="4" IsVisible="{Binding IsRemote}">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,30,0,6">
+                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="README" Margin="1,0,0,0" VerticalAlignment="Center" />
+                        <HyperlinkButton Grid.Column="1" Content="View on GitHub" Command="{Binding OpenLinkCommand}" CommandParameter="{Binding ReadmeUrl}"
+                                         IsVisible="{Binding ReadmeUrl, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </Grid>
+                    <Border Classes="card">
+                        <StackPanel Spacing="8" MaxWidth="720" HorizontalAlignment="Left">
+                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding ReadmeSource}"
+                                       IsVisible="{Binding ReadmeSource, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="secondary" Text="{Binding ReadmeStatus}" TextWrapping="Wrap"
+                                       IsVisible="{Binding ReadmeStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <Panel>
+                                <Panel.Styles>
+                                    <Style Selector="Panel.collapsed">
+                                        <Setter Property="MaxHeight" Value="340" />
+                                    </Style>
+                                </Panel.Styles>
+                                <Panel Classes.collapsed="{Binding !IsReadmeExpanded}" ClipToBounds="True">
+                                    <ItemsControl ItemsSource="{Binding Readme}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="6" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </Panel>
+                            </Panel>
+                            <HyperlinkButton Content="{Binding ReadmeButtonText}" Command="{Binding ToggleReadmeCommand}" Margin="-12,0,0,0"
+                                             IsVisible="{Binding HasReadme}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Required files -->
+                <StackPanel Spacing="4" IsVisible="{Binding HasFiles}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Required files" />
+                        <TextBlock Grid.Column="1" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding FilesSummary}"
+                                   VerticalAlignment="Bottom" Margin="0,0,0,8" />
+                    </Grid>
+                    <Border Classes="card" Padding="0">
+                        <StackPanel>
+                            <Grid ColumnDefinitions="3*,5*,2*" Margin="16,8">
+                                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="File" />
+                                <TextBlock Grid.Column="1" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Folder on card" />
+                                <TextBlock Grid.Column="2" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Status" />
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding Files}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:RequiredFileViewModel">
+                                        <Border Classes="divider">
+                                            <Grid ColumnDefinitions="3*,5*,2*" Margin="16,10" ToolTip.Tip="{Binding ToolTip}">
+                                                <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding Folder}" TextTrimming="CharacterEllipsis"
+                                                           FontFamily="Cascadia Mono, Consolas, monospace" FontSize="12" VerticalAlignment="Center" />
+                                                <Border Grid.Column="2" Classes="tag" Classes.success="{Binding IsPresent}" Classes.critical="{Binding IsMissing}"
+                                                        HorizontalAlignment="Left">
+                                                    <TextBlock Text="{Binding Status}" />
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Border Classes="divider" Padding="12,4" IsVisible="{Binding CanShowAllFiles}">
+                                <HyperlinkButton Content="{Binding ShowAllFilesText}" Command="{Binding ShowAllFilesCommand}" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- On the Pocket -->
+                <StackPanel Spacing="4" IsVisible="{Binding IsInstalled}">
+                    <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="On the Pocket" />
+
+                    <ui:FASettingsExpander Header="Core settings" Description="{Binding CoreSettings.Description}"
+                                           IconSource="{icf:SymbolIconSource Symbol=Options}"
+                                           ItemsSource="{Binding CoreSettings.Rows}">
+                        <ui:FASettingsExpander.Footer>
+                            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding CoreSettings.HasPresets}">
+                                <TextBlock Text="Preset" VerticalAlignment="Center" Classes="secondary" />
+                                <ComboBox MinWidth="160" ItemsSource="{Binding CoreSettings.Presets}" SelectedItem="{Binding CoreSettings.SelectedPreset}"
+                                          AutomationProperties.Name="Preset" />
+                            </StackPanel>
+                        </ui:FASettingsExpander.Footer>
+                        <ui:FASettingsExpander.DataTemplates>
+                            <DataTemplate DataType="vm:CoreSettingsResetViewModel">
+                                <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+                                    <Button Grid.Column="1" Content="Reset all" Command="{Binding Section.ResetAllCommand}"
+                                            ToolTip.Tip="Remove the saved values, so the core starts with its defaults" />
+                                </Grid>
+                            </DataTemplate>
+                            <DataTemplate DataType="vm:CoreSettingViewModel">
+                                <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                    <Panel Grid.Column="1">
+                                        <ToggleSwitch IsChecked="{Binding IsOn}" IsVisible="{Binding IsCheck}" OnContent="On" OffContent="Off"
+                                                      AutomationProperties.Name="{Binding Name}" />
+                                        <RadioButton IsChecked="{Binding IsOn}" IsVisible="{Binding IsRadio}" GroupName="{Binding RadioGroup}"
+                                                     AutomationProperties.Name="{Binding Name}" />
+                                        <ComboBox MinWidth="180" ItemsSource="{Binding Options}" SelectedIndex="{Binding SelectedIndex}"
+                                                  IsVisible="{Binding IsList}" AutomationProperties.Name="{Binding Name}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsSlider}">
+                                            <Slider Width="200" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
+                                                    SmallChange="{Binding SmallChange}" LargeChange="{Binding LargeChange}"
+                                                    TickFrequency="{Binding SmallChange}" IsSnapToTickEnabled="True"
+                                                    Value="{Binding SliderValue}" AutomationProperties.Name="{Binding Name}" />
+                                            <TextBlock Text="{Binding SliderText}" MinWidth="32" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Panel>
+                                </Grid>
+                            </DataTemplate>
+                        </ui:FASettingsExpander.DataTemplates>
+                    </ui:FASettingsExpander>
+
+                    <ui:FASettingsExpander Header="Inputs" Description="Button mapping of the core"
+                                           IconSource="{icf:SymbolIconSource Symbol=XboxController}"
+                                           ItemsSource="{Binding Inputs.Inputs}">
+                        <ui:FASettingsExpander.Footer>
+                            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Inputs.HasPresets}">
+                                <TextBlock Text="Preset" VerticalAlignment="Center" Classes="secondary" />
+                                <ComboBox MinWidth="160" ItemsSource="{Binding Inputs.Presets}" SelectedItem="{Binding Inputs.SelectedPreset}"
+                                          AutomationProperties.Name="Input preset" />
+                            </StackPanel>
+                        </ui:FASettingsExpander.Footer>
+                        <ui:FASettingsExpander.ItemTemplate>
+                            <DataTemplate x:DataType="vm:InputViewModel">
+                                <Grid ColumnDefinitions="120,*">
+                                    <TextBlock Classes="secondary" Text="{Binding Button}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Action}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ui:FASettingsExpander.ItemTemplate>
+                    </ui:FASettingsExpander>
+
+                    <ui:FASettingsExpander Header="Display modes" Description="Screen filters you can pick on the Pocket"
+                                           IconSource="{icf:SymbolIconSource Symbol=Tv}">
+                        <ui:FASettingsExpander.Footer>
+                            <TextBlock Classes="secondary" Text="{Binding DisplayModes.CountText}" VerticalAlignment="Center" MaxWidth="320" TextWrapping="Wrap" />
+                        </ui:FASettingsExpander.Footer>
+                        <ui:FASettingsExpanderItem>
+                            <ItemsControl ItemsSource="{Binding DisplayModes.Modes}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel ItemSpacing="8" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:DisplayModeViewModel">
+                                        <CheckBox Width="220" IsChecked="{Binding IsEnabled}" Content="{Binding Name}" ToolTip.Tip="{Binding ToolTip}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ui:FASettingsExpanderItem>
+                    </ui:FASettingsExpander>
+                </StackPanel>
+
+                <!-- Releases -->
+                <StackPanel Spacing="4" IsVisible="{Binding HasReleases}">
+                    <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Releases" />
+                    <ui:FASettingsExpander Header="Release history" Description="{Binding ReleasesDescription}"
+                                           IconSource="{icf:SymbolIconSource Symbol=History}"
+                                           IsExpanded="{Binding IsReleasesExpanded, Mode=TwoWay}"
+                                           ItemsSource="{Binding Releases}">
+                        <ui:FASettingsExpander.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CoreReleaseViewModel">
+                                <StackPanel Spacing="8" Margin="0,4">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                                                <Border Classes="tag success" IsVisible="{Binding IsLatest}">
+                                                    <TextBlock Text="Latest" />
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding DateText}" />
+                                        </StackPanel>
+                                        <HyperlinkButton Grid.Column="1" Content="{Binding NotesButtonText}" Command="{Binding ToggleNotesCommand}"
+                                                         IsVisible="{Binding HasNotes}" VerticalAlignment="Center"
+                                                         AutomationProperties.Name="{Binding Title, StringFormat='Release notes of {0}'}" />
+                                        <Panel Grid.Column="2" MinWidth="96" VerticalAlignment="Center">
+                                            <Button Content="{Binding ActionText}" HorizontalAlignment="Stretch"
+                                                    Command="{Binding InstallCommand}" CommandParameter="{Binding}"
+                                                    IsVisible="{Binding CanInstall}"
+                                                    AutomationProperties.Name="{Binding Title, StringFormat='Install {0}'}" />
+                                            <TextBlock Classes="secondary" Text="Installed" HorizontalAlignment="Center" IsVisible="{Binding IsInstalled}" />
+                                        </Panel>
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Notes}" IsVisible="{Binding IsNotesOpen}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="4" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ui:FASettingsExpander.ItemTemplate>
+                    </ui:FASettingsExpander>
+                </StackPanel>
+
+                <!-- Uninstall -->
+                <StackPanel Spacing="4" IsVisible="{Binding IsInstalled}">
+                    <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Uninstall" />
+                    <ui:FASettingsExpander Header="Uninstall this core and its settings"
+                                           Description="Your games, saves and BIOS files stay on the card."
+                                           IconSource="{icf:SymbolIconSource Symbol=Delete}">
+                        <ui:FASettingsExpander.Footer>
+                            <Button x:Name="UninstallButton" Content="Uninstall" IsEnabled="{Binding !Operation.IsActive}">
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedRight">
+                                        <StackPanel Spacing="12" MaxWidth="280">
+                                            <TextBlock Text="{Binding UninstallMessage}" TextWrapping="Wrap" />
+                                            <Button Content="Uninstall" Command="{Binding UninstallCommand}" Click="OnConfirmUninstallClick" />
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                        </ui:FASettingsExpander.Footer>
+                    </ui:FASettingsExpander>
+                </StackPanel>
+
+                <!-- Related -->
+                <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Related"
+                           IsVisible="{Binding HasLinks}" />
+                <ItemsControl ItemsSource="{Binding Links}" Margin="-12,0,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CoreLinkViewModel">
+                            <HyperlinkButton Content="{Binding Text}" Command="{Binding Open}" CommandParameter="{Binding Url}"
+                                             ToolTip.Tip="{Binding Url}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

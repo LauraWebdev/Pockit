@@ -1,0 +1,237 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:c="using:Pockit.App.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="800"
+             x:Class="Pockit.App.Views.CoresView"
+             x:DataType="vm:CoresViewModel">
+
+    <Design.DataContext>
+        <vm:CoresViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TabStripItem">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="Padding" Value="12,0" />
+        </Style>
+        <Style Selector="TabStripItem /template/ Border#PART_LayoutRoot">
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        </Style>
+        <Style Selector="TabStripItem:pointerover /template/ Border#PART_LayoutRoot">
+            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="TabStripItem /template/ Rectangle#PART_SelectedPipe">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="3" />
+            <Setter Property="RadiusX" Value="1.5" />
+            <Setter Property="RadiusY" Value="1.5" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Margin" Value="0,0,0,2" />
+        </Style>
+
+        <Style Selector="Grid.filters > TextBox.search">
+            <Setter Property="Width" Value="280" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid.filters > WrapPanel.filterBar">
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid.filters.narrow > TextBox.search">
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+        </Style>
+        <Style Selector="Grid.filters.narrow > WrapPanel.filterBar">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,12,0,0" />
+        </Style>
+
+        <Style Selector="StackPanel.group">
+            <Setter Property="Margin" Value="1,20,0,6" />
+        </Style>
+
+        <Style Selector="Button.row">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="16,10" />
+            <Setter Property="MinHeight" Value="64" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        </Style>
+        <Style Selector="Button.row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        </Style>
+        <Style Selector="Button.row:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:CoreGroupViewModel">
+            <StackPanel Classes="group" Orientation="Horizontal" Spacing="4">
+                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" />
+                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding CountText}" VerticalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="vm:CoreRowViewModel">
+            <Button Classes="row" Margin="0,0,0,4"
+                    Command="{Binding $parent[UserControl].((vm:CoresViewModel)DataContext).OpenCoreCommand}"
+                    CommandParameter="{Binding}"
+                    AutomationProperties.Name="{Binding Title}"
+                    AutomationProperties.HelpText="{Binding Subtitle}">
+                <Grid ColumnDefinitions="Auto,*,Auto,80,Auto" ColumnSpacing="16">
+                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="{DynamicResource ControlCornerRadius}" ClipToBounds="True"
+                            Background="{DynamicResource SubtleFillColorSecondaryBrush}" VerticalAlignment="Center">
+                        <Panel>
+                            <!-- Initials fallback -->
+                            <TextBlock Text="{Binding Initials}" FontSize="12" FontWeight="SemiBold" Classes="secondary"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       IsVisible="{Binding Image, Converter={x:Static ObjectConverters.IsNull}}" />
+                            <Image Source="{Binding Image}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                        </Panel>
+                    </Border>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Subtitle}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <ItemsControl Grid.Column="2" ItemsSource="{Binding Tags}" VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="6" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+
+                    <TextBlock Grid.Column="3" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding RightText}"
+                               TextAlignment="Right" VerticalAlignment="Center" />
+                    <ic:SymbolIcon Grid.Column="4" Symbol="ChevronRight" FontSize="12" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </Grid>
+            </Button>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="36,0,36,36">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="1000" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+
+                <!-- Tabs -->
+                <TabStrip SelectedIndex="{Binding SelectedTab}" Margin="-12,0,0,12" AutomationProperties.Name="Core lists">
+                    <TabStripItem AutomationProperties.Name="{Binding InstalledTabText}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Installed" VerticalAlignment="Center" />
+                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding InstalledCount}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </TabStripItem>
+                    <TabStripItem AutomationProperties.Name="{Binding AvailableTabText}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Available" VerticalAlignment="Center" />
+                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding AvailableCount}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </TabStripItem>
+                </TabStrip>
+
+                <!-- Search and filters -->
+                <Grid Classes="filters" c:Adaptive.NarrowBelow="900" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                      ColumnSpacing="12" Margin="0,0,0,16">
+                    <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search cores"
+                             AutomationProperties.Name="Search cores">
+                        <TextBox.InnerRightContent>
+                            <ic:SymbolIcon Symbol="Search" FontSize="16" Margin="0,0,10,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                           IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                        </TextBox.InnerRightContent>
+                    </TextBox>
+                    <WrapPanel Classes="filterBar" ItemSpacing="16" LineSpacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Category" VerticalAlignment="Center" />
+                            <ComboBox MinWidth="120" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
+                                      AutomationProperties.Name="Category" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Sort by" VerticalAlignment="Center" />
+                            <ComboBox MinWidth="120" ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}"
+                                      AutomationProperties.Name="Sort by">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SortOption">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                    </WrapPanel>
+                </Grid>
+
+                <!-- Message bars -->
+                <StackPanel Spacing="8">
+                    <c:StackedInfoBar Severity="Error" Heading="{Binding ErrorTitle}" Text="{Binding ErrorMessage}"
+                                      IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                                      AutomationProperties.LiveSetting="Assertive" />
+                    <c:StackedInfoBar Severity="Informational" Heading="{Binding InfoTitle}" Text="{Binding InfoMessage}"
+                                      IsOpen="{Binding IsInfoOpen, Mode=TwoWay}" IsClosable="True"
+                                      AutomationProperties.LiveSetting="Polite" />
+                    <Panel IsVisible="{Binding IsUpdateBarVisible}">
+                        <c:StackedInfoBar Severity="Informational" Heading="{Binding UpdateTitle}" Text="Updating keeps your games, saves and settings."
+                                          IsOpen="{Binding IsUpdateBarOpen, Mode=TwoWay}" IsClosable="True">
+                            <c:StackedInfoBar.Actions>
+                                <Button Content="Update all" Command="{Binding UpdateAllCommand}" />
+                            </c:StackedInfoBar.Actions>
+                        </c:StackedInfoBar>
+                    </Panel>
+
+                    <!-- Install or update in progress -->
+                    <Border Padding="16,12" CornerRadius="{DynamicResource ControlCornerRadius}" IsVisible="{Binding Operation.IsActive}"
+                            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{Binding Operation.Title}" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Operation.Status}" />
+                            <ProgressBar Minimum="0" Maximum="100" Value="{Binding Operation.Progress}" IsIndeterminate="{Binding Operation.IsIndeterminate}"
+                                         AutomationProperties.Name="Progress" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <ItemsControl x:Name="Rows" ItemsSource="{Binding Items}" Margin="0,4,0,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+
+                <!-- Empty state -->
+                <StackPanel Spacing="12" Margin="0,48" HorizontalAlignment="Center" IsVisible="{Binding IsSearchEmpty}">
+                    <TextBlock Classes="secondary" Text="No cores match the search and filters." HorizontalAlignment="Center" />
+                    <Button Content="Clear search and filters" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Classes="secondary" Text="{Binding EmptyText}" Margin="0,48" HorizontalAlignment="Center"
+                           IsVisible="{Binding IsEmpty}" />
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

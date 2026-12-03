@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -9,20 +11,26 @@ using Pockit.Core.Storage;
 namespace Pockit.App.ViewModels;
 
 /// <summary>The main window</summary>
-public sealed partial class MainViewModel : ViewModelBase
+public sealed partial class MainViewModel : ViewModelBase, IPageHost
 {
+    private readonly List<ViewModelBase?> _pages = [];
+
     public MainViewModel() : this(new PocketFolderCheck(@"E:\", PocketFolderProblem.None,
-        new DeviceInfo("Analogue Pocket", "2.5", new FirmwareVersion(2, 5), null)), new SettingsViewModel(), new FirmwareViewModel())
+        new DeviceInfo("Analogue Pocket", "2.5", new FirmwareVersion(2, 5), null)), new SettingsViewModel(), new FirmwareViewModel(), new CoresViewModel())
     {
         Kind = StorageKind.SdCard;
         TotalBytes = 128L * 1000 * 1000 * 1000;
         FreeBytes = 41_300_000_000;
     }
 
-    public MainViewModel(PocketFolderCheck folder, SettingsViewModel settings, FirmwareViewModel firmware)
+    public MainViewModel(PocketFolderCheck folder, SettingsViewModel settings, FirmwareViewModel firmware, CoresViewModel cores)
     {
         Settings = settings;
         Firmware = firmware;
+        Cores = cores;
+        Cores.Host = this;
+        Breadcrumbs.Add(Header);
+        _pages.Add(null);
         RootPath = folder.Path;
         Device = folder.Device!;
 
@@ -39,14 +47,16 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public FirmwareViewModel Firmware { get; }
 
-    /// <summary>The page or <see langword="null"/></summary>
+    public CoresViewModel Cores { get; }
+
+    public ObservableCollection<string> Breadcrumbs { get; } = [];
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPage))]
     public partial ViewModelBase? CurrentPage { get; set; }
 
     public bool HasPage => CurrentPage is not null;
 
-    /// <summary>The header above the page</summary>
     [ObservableProperty]
     public partial string Header { get; set; } = "Games";
 
@@ -82,18 +92,61 @@ public sealed partial class MainViewModel : ViewModelBase
     public void Navigate(string section)
     {
         Header = section;
-        CurrentPage = section switch
+        var page = section switch
         {
             "Settings" => Settings,
             "Firmware" => Firmware,
-            _ => null, // TODO: Prepare the other pages
+            "Cores" => Cores,
+            _ => (ViewModelBase?)null, // TODO: Prepare the other pages
         };
 
-        // Lazily load firmware page data
+        _pages.Clear();
+        _pages.Add(page);
+        Breadcrumbs.Clear();
+        Breadcrumbs.Add(section);
+        CurrentPage = page;
+
+        // Lazily load page data
         if (CurrentPage == Firmware)
         {
             _ = Firmware.EnsureLoadedAsync();
         }
+        else if (CurrentPage == Cores)
+        {
+            _ = Cores.EnsureLoadedAsync();
+        }
+    }
+
+    public void OpenSubPage(string title, ViewModelBase page)
+    {
+        _pages.Add(page);
+        Breadcrumbs.Add(title);
+        CurrentPage = page;
+    }
+
+    public void CloseSubPage(ViewModelBase page)
+    {
+        var index = _pages.IndexOf(page);
+        if (index > 0)
+        {
+            GoBackTo(index - 1);
+        }
+    }
+
+    public void GoBackTo(int index)
+    {
+        if (index < 0 || index >= _pages.Count - 1)
+        {
+            return;
+        }
+
+        _pages.RemoveRange(index + 1, _pages.Count - index - 1);
+        while (Breadcrumbs.Count > index + 1)
+        {
+            Breadcrumbs.RemoveAt(Breadcrumbs.Count - 1);
+        }
+
+        CurrentPage = _pages[index];
     }
 
     [RelayCommand]

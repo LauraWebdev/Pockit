@@ -15,6 +15,8 @@ public sealed record AppSettings
 {
     public AppTheme Theme { get; init; } = AppTheme.System;
 
+    public IReadOnlyList<string> HiddenCores { get; init; } = [];
+
     public string? GitHubToken { get; init; }
 }
 

@@ -68,6 +68,23 @@
                     </ui:FASettingsExpanderItem>
                 </ui:FASettingsExpander>
 
+                <ui:FASettingsExpander Header="Hidden cores"
+                                       Description="{Binding HiddenCoresDescription}"
+                                       IconSource="{icf:SymbolIconSource Symbol=EyeOff}"
+                                       ItemsSource="{Binding HiddenCoreList}">
+                    <ui:FASettingsExpander.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Content="Show again"
+                                        Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ShowCoreCommand}"
+                                        CommandParameter="{Binding}"
+                                        AutomationProperties.Name="{Binding StringFormat='Show {0} in Available again'}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ui:FASettingsExpander.ItemTemplate>
+                </ui:FASettingsExpander>
+
                 <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Data" />
 
                 <ui:FASettingsExpander Header="App data folder"

@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="420"
+             x:Class="Pockit.App.Views.InstallPackageView"
+             x:DataType="vm:InstallPackageViewModel"
+             Width="520">
+
+    <Design.DataContext>
+        <vm:InstallPackageViewModel />
+    </Design.DataContext>
+
+    <StackPanel Spacing="12">
+        <TextBlock TextWrapping="Wrap"
+                   Text="Choose the files to copy to the card. Platform files that are already on the card are kept, so your own platform images stay." />
+
+        <Border Height="280" CornerRadius="{DynamicResource ControlCornerRadius}" BorderThickness="1"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+            <TreeView ItemsSource="{Binding Roots}" AutomationProperties.Name="Files in the ZIP">
+                <TreeView.Styles>
+                    <Style Selector="TreeViewItem" x:DataType="vm:PackageNodeViewModel">
+                        <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                    </Style>
+                </TreeView.Styles>
+                <TreeView.ItemTemplate>
+                    <TreeDataTemplate DataType="vm:PackageNodeViewModel" ItemsSource="{Binding Children}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <CheckBox IsChecked="{Binding IsChecked}" IsThreeState="{Binding IsFolder}" MinWidth="0" Padding="0"
+                                      AutomationProperties.Name="{Binding Name}" />
+                            <ic:SymbolIcon Symbol="Folder" FontSize="16" IsVisible="{Binding IsFolder}" VerticalAlignment="Center" />
+                            <ic:SymbolIcon Symbol="Document" FontSize="16" IsVisible="{Binding !IsFolder}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Note}"
+                                       IsVisible="{Binding HasNote}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </TreeDataTemplate>
+                </TreeView.ItemTemplate>
+            </TreeView>
+        </Border>
+
+        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Summary}" />
+
+        <CheckBox IsChecked="{Binding RemoveMovedFiles}">
+            <TextBlock TextWrapping="Wrap"
+                       Text="Remove older copies of these files that a new version moved to another folder" />
+        </CheckBox>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,205 @@
+using System.IO.Compression;
+using System.Net;
+using System.Text;
+using Pockit.App.Services;
+using Pockit.App.ViewModels;
+using Pockit.Core.Api;
+using Pockit.Core.Cores;
+using Pockit.Core.GitHub;
+using Pockit.Core.Net;
+using Pockit.Core.Settings;
+using Pockit.Core.Storage;
+using Pockit.Core.Tests;
+
+namespace Pockit.App.Tests;
+
+/// <summary>Core testing related</summary>
+public sealed class CoresTestEnvironment : IDisposable
+{
+    // agg23.SNES is installed with an update, jotego.jtcps2 and spiritualized.GG aren't installed
+    private const string CoresJson = """
+        {"data":[
+          {"id":"agg23.SNES","repository":{"platform":"github","owner":"agg23","name":"openfpga-snes","funding":{"github":["https://github.com/sponsors/agg23"]}},
+           "releases":[
+             {"download_url":"https://example.test/snes-0.5.0.zip","requires_license":false,
+              "core":{"metadata":{"platform_ids":["snes"],"version":"0.5.0","date_release":"2026-11-01"},"framework":{"version_required":"1.1"}},"data":{"data_slots":[]}},
+             {"download_url":"https://example.test/snes-0.4.4.zip","requires_license":false,
+              "core":{"metadata":{"platform_ids":["snes"],"version":"0.4.4","date_release":"2024-09-16"},"framework":{"version_required":"1.1"}},"data":{"data_slots":[]}}]},
+          {"id":"jotego.jtcps2","repository":{"platform":"github","owner":"jotego","name":"jtcps2"},
+           "releases":[{"download_url":"https://example.test/jtcps2.zip","requires_license":true,
+              "core":{"metadata":{"platform_ids":["jtcps2"],"version":"0.9.1","date_release":"2025-05-03"},"framework":{"version_required":"1.1"}},
+              "data":{"data_slots":[]},"updaters":{"license":{"filename":"jtbeta.zip"}}}]},
+          {"id":"spiritualized.GG","repository":{"platform":"github","owner":"spiritualized1997","name":"openFPGA-GG"},
+           "releases":[{"download_url":"https://example.test/gg.zip","requires_license":false,
+              "core":{"metadata":{"platform_ids":["gg"],"version":"1.2.0","date_release":"2025-02-07"},"framework":{"version_required":"9.0"}},"data":{"data_slots":[]}}]}
+        ]}
+        """;
+
+    private const string PlatformsJson = """
+        {"data":[
+          {"id":"snes","name":"Super NES","category":"Console","manufacturer":"Nintendo","year":1990},
+          {"id":"jtcps2","name":"CP System II","category":"Arcade","manufacturer":"Capcom","year":1993},
+          {"id":"gg","name":"Game Gear","category":"Handheld","manufacturer":"Sega","year":1990}
+        ]}
+        """;
+
+    private readonly TempDirectory _temp = new();
+
+    public CoresTestEnvironment()
+    {
+        Paths = new PocketPaths(Path.Combine(_temp.Path, "card"));
+        Handler = new StubHttpHandler(Respond);
+
+        Write("Cores/agg23.SNES/core.json", CoreJson("agg23", "SNES", "snes", "0.4.4"));
+        Write("Cores/agg23.SNES/data.json", """
+            {"data":{"data_slots":[{"name":"BIOS","id":1,"required":true,"parameters":0,"filename":"bios.bin"}]}}
+            """);
+        Write("Cores/agg23.SNES/interact.json", """
+            {"interact":{"variables":[
+              {"name":"CPU Turbo","id":15,"type":"check","persist":true,"defaultval":0,"value":1},
+              {"name":"Controller","id":30,"type":"list","persist":true,"defaultval":0,"options":[{"name":"Gamepad","value":0},{"name":"Mouse","value":1}]}]}}
+            """);
+        Write("Cores/agg23.SNES/input.json", """
+            {"input":{"controllers":[{"type":"default","mappings":[{"id":0,"name":"A Button","key":"pad_btn_a"}]}]}}
+            """);
+        Write("Cores/agg23.SNES/video.json", """{"video":{"magic":"APF_VER_1","scaler_modes":[],"display_modes":[{"id":"0x10"}]}}""");
+        Write("Assets/snes/common/game.sfc");
+        Write("Cores/me.Homebrew/core.json", CoreJson("me", "Homebrew", "snes", "1.0"));
+        Write("Platforms/snes.json", """{"platform":{"category":"Console","name":"Super Nintendo","manufacturer":"Nintendo","year":1990}}""");
+
+        var http = Handler.CreateClient();
+        var api = new CachedApiClient(http, new ApiCache(Path.Combine(_temp.Path, "cache")), TimeProvider.System);
+        Settings = new SettingsViewModel(new AppSettingsStore(Path.Combine(_temp.Path, "settings.json")), new AppSettings(), _ => { }, _temp.Path,
+            _ => Task.CompletedTask);
+        var catalog = new CoreCatalogClient(api);
+        Services = new CoreServices(catalog, new GitHubClient(api, () => null),
+            new CoreReleaseInstaller(new FileDownloader(http), Path.Combine(_temp.Path, "downloads")), new CoreImages(catalog), Dialogs,
+            uri => { OpenedUris.Add(uri); return Task.CompletedTask; },
+            path => { OpenedFolders.Add(path); return Task.CompletedTask; });
+    }
+
+    public PocketPaths Paths { get; }
+
+    public StubHttpHandler Handler { get; }
+
+    public SettingsViewModel Settings { get; }
+
+    public CoreServices Services { get; }
+
+    public FakeDialogs Dialogs { get; } = new();
+
+    public List<Uri> OpenedUris { get; } = [];
+
+    public List<string> OpenedFolders { get; } = [];
+
+    public bool Offline { get; set; }
+
+    public int ExtraLibraryCores { get; set; }
+
+    public void Dispose() => _temp.Dispose();
+
+    public CoresViewModel CreateCores(FirmwareVersion? firmware = null) =>
+        new(Paths, new DeviceInfo("Analogue Pocket", null, firmware ?? new FirmwareVersion(2, 5), null), Services, Settings);
+
+    public void Write(string path, string content = "x")
+    {
+        var full = Paths.Resolve(path);
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        File.WriteAllText(full, content);
+    }
+
+    public string Read(string path) => File.ReadAllText(Paths.Resolve(path));
+
+    public void WriteBytes(string path, byte[] content)
+    {
+        var full = Paths.Resolve(path);
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        File.WriteAllBytes(full, content);
+    }
+
+    public static byte[] PlatformBanner()
+    {
+        // Sample image
+        var data = new byte[521 * 165 * 2];
+        for (var i = 0; i < data.Length; i += 2)
+        {
+            data[i] = (byte)((i / 2 / 165) % 40 < 20 ? 0x20 : 0xD0);
+        }
+
+        return data;
+    }
+
+    public static string CoreJson(string author, string name, string platform, string version) => "{\"core\":{\"metadata\":{\"platform_ids\":[\"" + platform + "\"],\"author\":\"" + author + "\",\"shortname\":\"" + name + "\",\"version\":\"" + version + "\",\"description\":\"The " + name + " core\"},\"framework\":{\"version_required\":\"1.1\",\"sleep_supported\":true,\"dock\":{\"supported\":true,\"analog_output\":false},\"hardware\":{\"cartridge_adapter\":-1}}}}";
+
+    public static byte[] Zip(params (string Path, string Content)[] files)
+    {
+        using var stream = new MemoryStream();
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var (path, content) in files)
+            {
+                using var writer = new StreamWriter(zip.CreateEntry(path).Open());
+                writer.Write(content);
+            }
+        }
+
+        return stream.ToArray();
+    }
+
+    private static string WithExtraCores(string json, int count)
+    {
+        var extra = Enumerable.Range(1, count).Select(i => "{\"id\":\"dev" + i + ".Core" + i + "\",\"repository\":{\"platform\":\"github\",\"owner\":\"dev" + i + "\",\"name\":\"core" + i + "\"},\"releases\":[{\"download_url\":\"https://example.test/core" + i + ".zip\",\"requires_license\":false,\"core\":{\"metadata\":{\"platform_ids\":[\"gg\"],\"version\":\"1.0." + i + "\",\"date_release\":\"2025-01-01\"},\"framework\":{\"version_required\":\"1.1\"}},\"data\":{\"data_slots\":[]}}]}");
+        var end = json.LastIndexOf(']');
+        return json[..end] + "," + string.Join(",", extra) + json[end..];
+    }
+
+    private HttpResponseMessage Respond(HttpRequestMessage request)
+    {
+        if (Offline)
+        {
+            throw new HttpRequestException("offline");
+        }
+
+        var url = request.RequestUri!.AbsoluteUri;
+        return url switch
+        {
+            CoreCatalogClient.CoresUrl => StubHttpHandler.Json(ExtraLibraryCores == 0 ? CoresJson : WithExtraCores(CoresJson, ExtraLibraryCores)),
+            CoreCatalogClient.PlatformsUrl => StubHttpHandler.Json(PlatformsJson),
+            "https://example.test/snes-0.5.0.zip" => StubHttpHandler.Bytes(Zip(("Cores/agg23.SNES/core.json", CoreJson("agg23", "SNES", "snes", "0.5.0")))),
+            "https://example.test/gg.zip" => StubHttpHandler.Bytes(Zip(("Cores/spiritualized.GG/core.json", CoreJson("spiritualized", "GG", "gg", "1.2.0")))),
+            "https://api.github.com/repos/jotego/jtcps2/readme" => StubHttpHandler.Json(
+                $$"""{"content":"{{Convert.ToBase64String(Encoding.UTF8.GetBytes("# CP System II\n\nVerilog core of the Capcom CP System II."))}}","encoding":"base64","html_url":"https://github.com/jotego/jtcps2#readme"}"""),
+            "https://api.github.com/repos/agg23/openfpga-snes/releases?per_page=100" => StubHttpHandler.Json("""
+                [{"tag_name":"0.5.0","published_at":"2026-11-01T00:00:00Z","body":"- Fix: Mode 7","assets":[{"browser_download_url":"https://example.test/snes-0.5.0.zip","download_count":1200}]},
+                 {"tag_name":"0.4.4","published_at":"2024-09-16T00:00:00Z","body":"- Older","assets":[{"browser_download_url":"https://example.test/snes-0.4.4.zip","download_count":34}]}]
+                """),
+            _ => StubHttpHandler.Status(HttpStatusCode.NotFound),
+        };
+    }
+}
+
+public sealed class FakeDialogs : ICoreDialogs
+{
+    public string? ZipToPick { get; set; }
+
+    public bool Answer { get; set; } = true;
+
+    public Action<InstallPackageViewModel>? OnPackage { get; set; }
+
+    public List<string> Asked { get; } = [];
+
+    public Task<string?> PickZipAsync() => Task.FromResult(ZipToPick);
+
+    public Task<bool> ConfirmPackageAsync(InstallPackageViewModel package)
+    {
+        Asked.Add(package.Title);
+        OnPackage?.Invoke(package);
+        return Task.FromResult(Answer);
+    }
+
+    public Task<bool> ConfirmAsync(string title, string message, string action)
+    {
+        Asked.Add(title);
+        return Task.FromResult(Answer);
+    }
+}

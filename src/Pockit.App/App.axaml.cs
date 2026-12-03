@@ -14,7 +14,9 @@ using Pockit.App.Services;
 using Pockit.App.ViewModels;
 using Pockit.App.Views;
 using Pockit.Core.Api;
+using Pockit.Core.Cores;
 using Pockit.Core.Firmware;
+using Pockit.Core.GitHub;
 using Pockit.Core.Net;
 using Pockit.Core.Recents;
 using Pockit.Core.Settings;
@@ -29,6 +31,10 @@ public partial class App : Application
     private SettingsViewModel? _settings;
     private AnalogueFirmwareClient? _firmwareClient;
     private FirmwareDownloader? _firmwareDownloader;
+    private CoreCatalogClient? _catalog;
+    private GitHubClient? _gitHub;
+    private CoreReleaseInstaller? _releaseInstaller;
+    private CoreImages? _coreImages;
 
     public override void Initialize()
     {
@@ -49,8 +55,14 @@ public partial class App : Application
 
             // Reusable Http client for all APIs
             var http = CreateHttpClient();
-            _firmwareClient = new AnalogueFirmwareClient(new CachedApiClient(http, new ApiCache(AppPaths.CacheFolder), TimeProvider.System));
-            _firmwareDownloader = new FirmwareDownloader(new FileDownloader(http));
+            var api = new CachedApiClient(http, new ApiCache(AppPaths.CacheFolder), TimeProvider.System);
+            var downloader = new FileDownloader(http);
+            _firmwareClient = new AnalogueFirmwareClient(api);
+            _firmwareDownloader = new FirmwareDownloader(downloader);
+            _catalog = new CoreCatalogClient(api);
+            _gitHub = new GitHubClient(api, _settings.GetGitHubToken);
+            _releaseInstaller = new CoreReleaseInstaller(downloader, AppPaths.DownloadsFolder);
+            _coreImages = new CoreImages(_catalog);
 
             desktop.MainWindow = CreateStartWindow();
         }
@@ -78,8 +90,11 @@ public partial class App : Application
     private MainWindow CreateMainWindow(PocketFolderCheck folder)
     {
         var firmware = new FirmwareViewModel(folder.Path, folder.Device!, _firmwareClient!, _firmwareDownloader!, OpenUriAsync);
-        var main = new MainViewModel(folder, _settings!, firmware);
-        var mainWindow = new MainWindow { DataContext = main };
+        var mainWindow = new MainWindow();
+        var services = new CoreServices(_catalog!, _gitHub!, _releaseInstaller!, _coreImages!, new ContentDialogs(mainWindow), OpenUriAsync, OpenFolderAsync);
+        var cores = new CoresViewModel(new PocketPaths(folder.Path), folder.Device!, services, _settings!);
+        var main = new MainViewModel(folder, _settings!, firmware, cores);
+        mainWindow.DataContext = main;
         main.BackToStartRequested += (_, _) => SwitchTo(mainWindow, CreateStartWindow());
         return mainWindow;
     }

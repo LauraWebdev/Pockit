@@ -10,6 +10,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Navigation.ItemInvoked += OnNavigationItemInvoked;
+        Breadcrumb.ItemClicked += (_, e) => (DataContext as MainViewModel)?.GoBackTo(e.Index);
     }
 
     private void OnNavigationItemInvoked(object? sender, FANavigationViewItemInvokedEventArgs e)

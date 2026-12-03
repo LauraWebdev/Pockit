@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -39,8 +40,15 @@ public sealed partial class SettingsViewModel : ViewModelBase
         DataFolder = dataFolder;
         SelectedTheme = ThemeOptions.First(o => o.Value == settings.Theme);
         HasGitHubToken = SecretProtector.Unprotect(settings.GitHubToken) is not null;
+        foreach (var id in settings.HiddenCores.Order(StringComparer.OrdinalIgnoreCase))
+        {
+            HiddenCoreList.Add(id);
+        }
+
         _ready = true;
     }
+
+    public event EventHandler? HiddenCoresChanged;
 
     public IReadOnlyList<ThemeOption> ThemeOptions { get; } =
     [
@@ -58,6 +66,17 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     public Task LastSave { get; private set; } = Task.CompletedTask;
 
+    public IReadOnlySet<string> HiddenCores => _settings.HiddenCores.ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    public ObservableCollection<string> HiddenCoreList { get; } = [];
+
+    public string HiddenCoresDescription => HiddenCoreList.Count switch
+    {
+        0 => "Cores you hide appear here",
+        1 => "1 core is hidden",
+        var count => $"{count} cores are hidden",
+    };
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveGitHubTokenCommand))]
     public partial string? GitHubTokenInput { get; set; }
@@ -72,6 +91,31 @@ public sealed partial class SettingsViewModel : ViewModelBase
         : "Optional. Without a token GitHub allows 60 requests per hour for READMEs and release notes";
 
     public string? GetGitHubToken() => SecretProtector.Unprotect(_settings.GitHubToken);
+
+    public void HideCore(string coreId)
+    {
+        if (HiddenCores.Contains(coreId))
+        {
+            return;
+        }
+
+        _settings = _settings with { HiddenCores = [.. _settings.HiddenCores, coreId] };
+        HiddenCoreList.Add(coreId);
+        OnHiddenCoresChanged();
+    }
+
+    [RelayCommand]
+    private void ShowCore(string? coreId)
+    {
+        if (coreId is null)
+        {
+            return;
+        }
+
+        _settings = _settings with { HiddenCores = _settings.HiddenCores.Where(id => !id.Equals(coreId, StringComparison.OrdinalIgnoreCase)).ToArray() };
+        HiddenCoreList.Remove(coreId);
+        OnHiddenCoresChanged();
+    }
 
     [RelayCommand(CanExecute = nameof(CanSaveGitHubToken))]
     private void SaveGitHubToken()
@@ -90,6 +134,13 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _settings = _settings with { GitHubToken = null };
         HasGitHubToken = false;
         LastSave = SaveAsync();
+    }
+
+    private void OnHiddenCoresChanged()
+    {
+        OnPropertyChanged(nameof(HiddenCoresDescription));
+        LastSave = SaveAsync();
+        HiddenCoresChanged?.Invoke(this, EventArgs.Empty);
     }
 
     partial void OnSelectedThemeChanged(ThemeOption value)

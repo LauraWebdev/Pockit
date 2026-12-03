@@ -7,7 +7,7 @@ public class MainViewModelTests
 {
     private static MainViewModel Create() => new(
         new PocketFolderCheck(Path.GetTempPath(), PocketFolderProblem.None, new DeviceInfo(null, null, new FirmwareVersion(2, 5), null)),
-        new SettingsViewModel(), new FirmwareViewModel());
+        new SettingsViewModel(), new FirmwareViewModel(), new CoresViewModel());
 
     [Fact]
     public void BackToStart_RaisesBackToStartRequested()
@@ -47,10 +47,43 @@ public class MainViewModelTests
         var vm = Create();
         vm.Navigate("Settings");
 
-        vm.Navigate("Cores");
+        vm.Navigate("Saves");
 
-        Assert.Equal("Cores", vm.Header);
+        Assert.Equal("Saves", vm.Header);
         Assert.Null(vm.CurrentPage);
+    }
+
+    [Fact]
+    public void SubPages_ExtendTheBreadcrumbAndGoBack()
+    {
+        var vm = Create();
+        vm.Navigate("Cores");
+        var detail = new CoreDetailViewModel(vm.Cores, "agg23.SNES");
+
+        vm.OpenSubPage("Super Nintendo", detail);
+
+        Assert.Equal(["Cores", "Super Nintendo"], vm.Breadcrumbs);
+        Assert.Same(detail, vm.CurrentPage);
+
+        vm.GoBackTo(0);
+
+        Assert.Equal(["Cores"], vm.Breadcrumbs);
+        Assert.Same(vm.Cores, vm.CurrentPage);
+    }
+
+    [Fact]
+    public void Navigate_ClosesSubPages()
+    {
+        var vm = Create();
+        vm.Navigate("Cores");
+        var detail = new CoreDetailViewModel(vm.Cores, "agg23.SNES");
+        vm.OpenSubPage("Super Nintendo", detail);
+
+        vm.Navigate("Firmware");
+        vm.CloseSubPage(detail);
+
+        Assert.Equal(["Firmware"], vm.Breadcrumbs);
+        Assert.Same(vm.Firmware, vm.CurrentPage);
     }
 
     [Fact]

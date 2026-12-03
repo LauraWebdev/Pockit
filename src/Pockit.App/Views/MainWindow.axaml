@@ -77,8 +77,59 @@
         </ui:FANavigationView.FooterMenuItems>
 
         <Grid RowDefinitions="Auto,*">
-            <TextBlock Theme="{StaticResource TitleTextBlockStyle}" Text="{Binding Header}"
-                       Margin="36,28,36,16" />
+            <Grid Margin="36,28,36,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ui:FABreadcrumbBar x:Name="Breadcrumb" ItemsSource="{Binding Breadcrumbs}" VerticalAlignment="Center"
+                                    AutomationProperties.Name="Location">
+                    <ui:FABreadcrumbBar.Resources>
+                        <x:Double x:Key="BreadcrumbBarItemThemeFontSize">28</x:Double>
+                    </ui:FABreadcrumbBar.Resources>
+                    <ui:FABreadcrumbBar.Styles>
+                        <Style Selector="ui|FABreadcrumbBarItem TextBlock">
+                            <Setter Property="LineHeight" Value="36" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                        </Style>
+                        <Style Selector="ui|FABreadcrumbBarItem:not(:lastItem) TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </Style>
+                        <Style Selector="ui|FABreadcrumbBarItem:not(:lastItem):pointerover TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </Style>
+                        <Style Selector="ui|FABreadcrumbBarItem /template/ TextBlock#PART_ChevronTextBlock">
+                            <Setter Property="FontSize" Value="16" />
+                            <Setter Property="LineHeight" Value="16" />
+                            <Setter Property="Margin" Value="8,4,8,0" />
+                        </Style>
+                    </ui:FABreadcrumbBar.Styles>
+                </ui:FABreadcrumbBar>
+                <ContentControl Grid.Column="1" Content="{Binding CurrentPage}" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <ContentControl.DataTemplates>
+                        <DataTemplate DataType="vm:CoresViewModel">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ui:FAProgressRing Width="20" Height="20" IsIndeterminate="True" IsVisible="{Binding IsLoading}"
+                                                   AutomationProperties.Name="Loading cores" />
+                                <Button Command="{Binding CheckAgainCommand}" ToolTip.Tip="Check again for updates"
+                                        AutomationProperties.Name="Check again for updates">
+                                    <ic:SymbolIcon Symbol="ArrowClockwise" FontSize="16" />
+                                </Button>
+                                <Button Command="{Binding InstallFromZipCommand}" ToolTip.Tip="Install a core from a ZIP file on this computer">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <ic:SymbolIcon Symbol="FolderZip" FontSize="16" />
+                                        <TextBlock Text="Install from ZIP" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </DataTemplate>
+                        <DataTemplate DataType="vm:ViewModelBase">
+                            <Panel />
+                        </DataTemplate>
+                    </ContentControl.DataTemplates>
+                </ContentControl>
+            </Grid>
+
             <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" IsVisible="{Binding HasPage}" />
             <TextBlock Grid.Row="1" Classes="secondary" Text="Nothing here yet." IsVisible="{Binding !HasPage}"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
