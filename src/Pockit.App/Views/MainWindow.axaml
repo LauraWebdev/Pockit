@@ -130,7 +130,7 @@
                 </ContentControl>
             </Grid>
 
-            <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" IsVisible="{Binding HasPage}" />
+            <TransitioningContentControl x:Name="PageHost" Grid.Row="1" IsVisible="{Binding HasPage}" ClipToBounds="False" />
             <TextBlock Grid.Row="1" Classes="secondary" Text="Nothing here yet." IsVisible="{Binding !HasPage}"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Grid>

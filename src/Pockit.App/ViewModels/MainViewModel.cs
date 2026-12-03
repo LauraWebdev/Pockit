@@ -57,6 +57,8 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
 
     public bool HasPage => CurrentPage is not null;
 
+    public PageNavigation LastNavigation { get; private set; }
+
     [ObservableProperty]
     public partial string Header { get; set; } = "Games";
 
@@ -104,6 +106,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         _pages.Add(page);
         Breadcrumbs.Clear();
         Breadcrumbs.Add(section);
+        LastNavigation = PageNavigation.Section;
         CurrentPage = page;
 
         // Lazily load page data
@@ -121,6 +124,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     {
         _pages.Add(page);
         Breadcrumbs.Add(title);
+        LastNavigation = PageNavigation.Forward;
         CurrentPage = page;
     }
 
@@ -146,6 +150,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
             Breadcrumbs.RemoveAt(Breadcrumbs.Count - 1);
         }
 
+        LastNavigation = PageNavigation.Back;
         CurrentPage = _pages[index];
     }
 
@@ -183,4 +188,12 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         var format = unit == 0 || value >= 100 ? "0" : "0.#";
         return value.ToString(format, CultureInfo.CurrentCulture) + " " + units[unit];
     }
+}
+
+/// <summary>How a page was reached</summary>
+public enum PageNavigation
+{
+    Section,
+    Forward,
+    Back,
 }
