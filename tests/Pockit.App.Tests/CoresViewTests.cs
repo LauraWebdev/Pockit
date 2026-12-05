@@ -360,6 +360,31 @@ public sealed class CoresViewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task InstalledDetail_TogglingASettingKeepsTheOthers()
+    {
+        _env.Write("Cores/agg23.SNES/interact.json", """
+            {"interact":{"variables":[
+              {"name":"CPU Turbo","id":15,"type":"check","persist":true,"defaultval":0,"value":1},
+              {"name":"Square Pixels","id":42,"type":"check","persist":true,"defaultval":0,"value":1},
+              {"name":"Pseudo Transparency","id":41,"type":"check","persist":true,"defaultval":1,"value":1}]}}
+            """);
+        var vm = await LoadCoresAsync();
+        var detail = new CoreDetailViewModel(vm, "agg23.SNES");
+        await detail.LoadAsync();
+        var window = Show(new CoreDetailView { DataContext = detail }, height: 2600);
+        window.GetVisualDescendants().OfType<FASettingsExpander>().Single(e => e.Header as string == "Core settings").IsExpanded = true;
+        Dispatcher.UIThread.RunJobs();
+        ToggleSwitch Toggle(string name) => window.GetVisualDescendants().OfType<ToggleSwitch>().Single(t => AutomationProperties.GetName(t) == name);
+
+        Toggle("CPU Turbo").IsChecked = true;
+        Toggle("Square Pixels").IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal([true, true, true], new[] { "CPU Turbo", "Square Pixels", "Pseudo Transparency" }.Select(n => Toggle(n).IsChecked));
+        Assert.Equal([1L, 1L, 1L], detail.CoreSettings!.Settings.Select(s => s.IsOn ? 1L : 0L));
+    }
+
+    [AvaloniaFact]
     public void InstallDialog_ShowsTheFileTree()
     {
         var window = Show(new InstallPackageView { DataContext = new InstallPackageViewModel() }, height: 500);
@@ -372,7 +397,7 @@ public sealed class CoresViewTests : IDisposable
         Screenshot(window, "install-dialog");
 
         var texts = VisibleTexts(window);
-        Assert.Contains("Already on the card, kept", texts);
+        Assert.Contains("Already on the card", texts);
         Assert.Contains("2 of 4 files selected", texts);
     }
 

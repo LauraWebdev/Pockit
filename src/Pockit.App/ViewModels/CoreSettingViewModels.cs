@@ -38,7 +38,7 @@ public sealed partial class CoreSettingViewModel : ViewModelBase
 
     public bool IsSlider => Variable.Type == InteractType.Slider;
 
-    public string RadioGroup => $"interact-{Variable.Group}";
+    public string RadioGroup => IsRadio ? $"interact-group-{Variable.Group}" : $"interact-single-{Variable.Id}";
 
     public IReadOnlyList<string> Options { get; }
 
