@@ -55,6 +55,18 @@
             <Setter Property="Grid.Row" Value="1" />
         </Style>
 
+        <Style Selector="TextBlock.aiScore">
+            <Setter Property="FontSize" Value="28" />
+            <Setter Property="LineHeight" Value="36" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.aiScore.used">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+        </Style>
+        <Style Selector="TextBlock.aiScore.none">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+        </Style>
+
         <Style Selector="Border.divider">
             <Setter Property="BorderThickness" Value="0,1,0,0" />
             <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
@@ -199,6 +211,36 @@
                         </Border>
                     </StackPanel>
                 </Border>
+
+                <!-- AI check -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="AI check" />
+                    <HyperlinkButton Grid.Column="1" Content="How the score works" Command="{Binding OpenAiCheckCommand}"
+                                     VerticalAlignment="Bottom" Margin="0,0,0,2" />
+                </Grid>
+                <ui:FASettingsExpander x:Name="AiCheck" Header="{Binding Ai.Verdict}" Description="{Binding Ai.Explanation}"
+                                       IconSource="{icf:SymbolIconSource Symbol=Bot}" ItemsSource="{Binding Ai.Findings}"
+                                       AutomationProperties.Name="{Binding Ai.Verdict, StringFormat='AI check: {0}'}">
+                    <ui:FASettingsExpander.Footer>
+                        <StackPanel VerticalAlignment="Center" MinWidth="72">
+                            <TextBlock Classes="aiScore" Classes.used="{Binding Ai.IsUsed}" Classes.none="{Binding Ai.IsNone}"
+                                       Text="{Binding Ai.PercentText}" HorizontalAlignment="Right" />
+                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="AI score" HorizontalAlignment="Right" />
+                        </StackPanel>
+                    </ui:FASettingsExpander.Footer>
+                    <ui:FASettingsExpander.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AiFindingViewModel">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="0,4">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{Binding Name}" />
+                                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Evidence}"
+                                               TextWrapping="Wrap" IsVisible="{Binding HasEvidence}" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="{Binding ScoreText}" VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ui:FASettingsExpander.ItemTemplate>
+                </ui:FASettingsExpander>
 
                 <!-- README -->
                 <StackPanel Spacing="4" IsVisible="{Binding IsRemote}">

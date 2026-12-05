@@ -119,6 +119,11 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
 
     public bool HasBanner => Banner is not null;
 
+    // AI check
+
+    [ObservableProperty]
+    public partial CoreAiViewModel Ai { get; private set; } = CoreAiViewModel.Unknown;
+
     public ObservableCollection<CoreFactViewModel> Facts { get; } = [];
 
     public ObservableCollection<CoreFeatureViewModel> Features { get; } = [];
@@ -196,6 +201,7 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
         UninstallCommand.NotifyCanExecuteChanged();
         OpenFolderCommand.NotifyCanExecuteChanged();
 
+        Ai = _owner.AiOf(CoreId, Catalog, Status?.Core.Updaters);
         ShowHeader();
         ShowAbout();
         ShowLinks();
@@ -265,6 +271,9 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
         _owner.Hide(CoreId);
         _owner.Host?.CloseSubPage(this);
     }
+
+    [RelayCommand]
+    private Task OpenAiCheckAsync() => _owner.Services.OpenUri(AiCheckClient.AboutUrl);
 
     [RelayCommand]
     private Task OpenLinkAsync(Uri? url) => url is null ? Task.CompletedTask : _owner.Services.OpenUri(url);
@@ -341,6 +350,11 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
             : hints.HasFlag(CoreHints.UpdateAvailable) && Catalog is not null ? $"Update to v{Catalog.Latest.Version.TrimStart('v')} available"
             : Catalog is null ? "Installed"
             : "Up to date";
+
+        if (Ai.Tag is { } ai)
+        {
+            Tags.Add(ai);
+        }
 
         if (platform?.Category is { } category)
         {

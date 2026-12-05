@@ -63,6 +63,9 @@ public sealed record CoreUpdaters
 
     /// <summary>The license file the core needs at the root of the card</summary>
     public CoreLicense? License { get; init; }
+
+    /// <summary>Whether the core used AI. Empty or missing when none</summary>
+    public IReadOnlyList<string>? DeclareAi { get; init; }
 }
 
 /// <summary>Names a core by author and short name</summary>

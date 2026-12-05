@@ -115,6 +115,8 @@ public sealed partial class CoreRowViewModel : ViewModelBase
 
     public ObservableCollection<CoreTagViewModel> Tags { get; } = [];
 
+    public CoreAiViewModel Ai { get; init; } = CoreAiViewModel.Unknown;
+
     [ObservableProperty]
     public partial string? RightText { get; set; }
 

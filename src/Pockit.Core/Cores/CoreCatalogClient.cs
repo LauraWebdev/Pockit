@@ -49,6 +49,8 @@ public sealed record CatalogCore(string Id, CoreRepository Repository, IReadOnly
     public bool IsAnalogizer => Id.EndsWith("_Analogizer", StringComparison.OrdinalIgnoreCase);
 
     public IReadOnlyList<string> Replaces => Latest.Updaters?.Previous?.Select(p => p.Id).OfType<string>().ToArray() ?? [];
+
+    public IReadOnlyList<string> DeclaredAi => Latest.Updaters?.DeclareAi?.Where(t => !string.IsNullOrWhiteSpace(t)).ToArray() ?? [];
 }
 
 /// <summary>

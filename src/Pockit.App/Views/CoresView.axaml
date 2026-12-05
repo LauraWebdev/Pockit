@@ -96,7 +96,7 @@
                     CommandParameter="{Binding}"
                     AutomationProperties.Name="{Binding Title}"
                     AutomationProperties.HelpText="{Binding Subtitle}">
-                <Grid ColumnDefinitions="Auto,*,Auto,80,Auto" ColumnSpacing="16">
+                <Grid ColumnDefinitions="Auto,*,Auto,120,80,Auto" ColumnSpacing="16">
                     <Border Grid.Column="0" Width="40" Height="40" CornerRadius="{DynamicResource ControlCornerRadius}" ClipToBounds="True"
                             Background="{DynamicResource SubtleFillColorSecondaryBrush}" VerticalAlignment="Center">
                         <Panel>
@@ -122,9 +122,12 @@
                         </ItemsControl.ItemsPanel>
                     </ItemsControl>
 
-                    <TextBlock Grid.Column="3" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding RightText}"
+                    <ContentControl Grid.Column="3" Content="{Binding Ai.Tag}" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                    ToolTip.Tip="{Binding Ai.Verdict}" />
+
+                    <TextBlock Grid.Column="4" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding RightText}"
                                TextAlignment="Right" VerticalAlignment="Center" />
-                    <ic:SymbolIcon Grid.Column="4" Symbol="ChevronRight" FontSize="12" VerticalAlignment="Center"
+                    <ic:SymbolIcon Grid.Column="5" Symbol="ChevronRight" FontSize="12" VerticalAlignment="Center"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </Grid>
             </Button>
@@ -171,6 +174,18 @@
                             <TextBlock Text="Category" VerticalAlignment="Center" />
                             <ComboBox MinWidth="120" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
                                       AutomationProperties.Name="Category" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="AI use" VerticalAlignment="Center" />
+                            <ComboBox MinWidth="120" ItemsSource="{Binding AiFilterOptions}" SelectedItem="{Binding SelectedAiFilter}"
+                                      AutomationProperties.Name="AI use"
+                                      ToolTip.Tip="Filter by the openFPGA AI check. Cores it hasn't checked show only with Any">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:AiFilterOption">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <TextBlock Text="Sort by" VerticalAlignment="Center" />

@@ -43,6 +43,20 @@ public sealed class CoresTestEnvironment : IDisposable
         ]}
         """;
 
+    // agg23.SNES declares AI use, me.Homebrew has some AI commits, jotego.jtcps2 shows none, spiritualized.GG wasn't checked
+    private const string AiReportJson = """
+        {
+          "agg23.SNES":{"last_run":1797012105339,"results":{
+            "DeclarationCheck":[{"name":"Author declares AI use","score":"DeclaredAi","output":["Author declares AI use: Claude"]}],
+            "CommitsCheck":[{"name":"Co-author check","score":{"SuspectedAi":0.96153843},"output":["Of the last 26 commit messages 25 mention Claude"]}],
+            "ReadmeCheck":[]},"overall_score":1.0},
+          "me.Homebrew":{"last_run":1797012105339,"results":{
+            "CommitsCheck":[{"name":"Co-author check","score":{"SuspectedAi":0.44},"output":["Of the last 100 commit messages 44 mention Claude"]}]},"overall_score":0.44},
+          "jotego.jtcps2":{"last_run":1797012105339,"results":{
+            "CommitsCheck":[{"name":"Pre-AI check","score":"GuaranteeHuman","output":[]}],"ReadmeCheck":[]},"overall_score":0.0}
+        }
+        """;
+
     private readonly TempDirectory _temp = new();
 
     public CoresTestEnvironment()
@@ -72,7 +86,7 @@ public sealed class CoresTestEnvironment : IDisposable
         Settings = new SettingsViewModel(new AppSettingsStore(Path.Combine(_temp.Path, "settings.json")), new AppSettings(), _ => { }, _temp.Path,
             _ => Task.CompletedTask);
         var catalog = new CoreCatalogClient(api);
-        Services = new CoreServices(catalog, new GitHubClient(api, () => null),
+        Services = new CoreServices(catalog, new AiCheckClient(api), new GitHubClient(api, () => null),
             new CoreReleaseInstaller(new FileDownloader(http), Path.Combine(_temp.Path, "downloads")), new CoreImages(catalog), Dialogs,
             uri => { OpenedUris.Add(uri); return Task.CompletedTask; },
             path => { OpenedFolders.Add(path); return Task.CompletedTask; });
@@ -93,6 +107,8 @@ public sealed class CoresTestEnvironment : IDisposable
     public List<string> OpenedFolders { get; } = [];
 
     public bool Offline { get; set; }
+
+    public string? AiReport { get; set; }
 
     public int ExtraLibraryCores { get; set; }
 
@@ -165,6 +181,7 @@ public sealed class CoresTestEnvironment : IDisposable
         {
             CoreCatalogClient.CoresUrl => StubHttpHandler.Json(ExtraLibraryCores == 0 ? CoresJson : WithExtraCores(CoresJson, ExtraLibraryCores)),
             CoreCatalogClient.PlatformsUrl => StubHttpHandler.Json(PlatformsJson),
+            AiCheckClient.ReportUrl => StubHttpHandler.Json(AiReport ?? AiReportJson),
             "https://example.test/snes-0.5.0.zip" => StubHttpHandler.Bytes(Zip(("Cores/agg23.SNES/core.json", CoreJson("agg23", "SNES", "snes", "0.5.0")))),
             "https://example.test/gg.zip" => StubHttpHandler.Bytes(Zip(("Cores/spiritualized.GG/core.json", CoreJson("spiritualized", "GG", "gg", "1.2.0")))),
             "https://api.github.com/repos/jotego/jtcps2/readme" => StubHttpHandler.Json(

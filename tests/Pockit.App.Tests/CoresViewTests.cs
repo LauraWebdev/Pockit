@@ -204,6 +204,54 @@ public sealed class CoresViewTests : IDisposable
         Assert.DoesNotContain("Required files", texts);
     }
 
+    [AvaloniaFact]
+    public async Task List_ShowsTheAiScoreInItsOwnColumn()
+    {
+        var vm = await LoadCoresAsync();
+
+        var window = Show(new CoresView { DataContext = vm });
+
+        Screenshot(window, "cores-ai");
+
+        // agg23.SNES declares AI use
+        TextBlock Tag(string id) => Rows(window).Single(r => (r.DataContext as CoreRowViewModel)?.Id == id)
+            .GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text is "AI used" || t.Text?.StartsWith("Likely AI", StringComparison.Ordinal) == true);
+        Assert.Equal("AI used", Tag("agg23.SNES").Text);
+        var potential = Tag("me.Homebrew");
+        Assert.Equal("Likely AI (44%)", potential.Text);
+
+        // The longest tag fits its column
+        var cell = potential.FindAncestorOfType<ContentControl>()!;
+        Assert.True(potential.DesiredSize.Width <= cell.Bounds.Width + 0.5, $"{potential.DesiredSize.Width} > {cell.Bounds.Width}");
+    }
+
+    [AvaloniaFact]
+    public async Task AiFilter_ShowsOnlyCoresOfThatKind()
+    {
+        var vm = await LoadCoresAsync();
+        var window = Show(new CoresView { DataContext = vm });
+        string[] Shown() => vm.Items.OfType<CoreRowViewModel>().Select(r => r.Id).ToArray();
+
+        vm.SelectedAiFilter = vm.AiFilterOptions.Single(o => o.Name == "AI used");
+        Assert.Equal(["agg23.SNES"], Shown());
+
+        vm.SelectedAiFilter = vm.AiFilterOptions.Single(o => o.Name == "Likely AI");
+        Assert.Equal(["me.Homebrew"], Shown());
+
+        // Cores without a report are neither
+        vm.SelectedTab = 1;
+        Assert.Empty(Shown());
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("No cores match the search and filters.", VisibleTexts(window));
+
+        vm.SelectedAiFilter = vm.AiFilterOptions.Single(o => o.Name == "No AI used");
+        Assert.Equal(["jotego.jtcps2"], Shown());
+
+        vm.ClearSearchCommand.Execute(null);
+        Assert.Equal("Any", vm.SelectedAiFilter.Name);
+        Assert.Equal(2, Shown().Length);
+    }
+
     [AvaloniaTheory]
     [InlineData(1300, false)]
     [InlineData(700, true)]
@@ -269,6 +317,34 @@ public sealed class CoresViewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task InstalledDetail_ShowsTheAiCheckWithItsFindings()
+    {
+        var vm = await LoadCoresAsync();
+        var detail = new CoreDetailViewModel(vm, "agg23.SNES");
+        await detail.LoadAsync();
+
+        var window = Show(new CoreDetailView { DataContext = detail }, height: 2600);
+        var ai = window.GetVisualDescendants().OfType<FASettingsExpander>().Single(e => e.Name == "AiCheck");
+        ai.IsExpanded = true;
+        Dispatcher.UIThread.RunJobs();
+        Screenshot(window, "core-detail-ai");
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("AI check", texts);
+        Assert.Contains("AI used", texts); // Verdict and the tag in the header
+        Assert.Contains("100%", texts);
+        Assert.Contains("Author declares AI use", texts);
+        Assert.Contains("Of the last 26 commit messages 25 mention Claude", texts);
+        Assert.Equal("AI check: AI used", AutomationProperties.GetName(ai));
+
+        var link = window.GetVisualDescendants().OfType<HyperlinkButton>().Single(b => b.Content as string == "How the score works");
+        link.Command!.Execute(null);
+        Assert.Contains(AiCheckAbout, _env.OpenedUris);
+    }
+
+    private static Uri AiCheckAbout => Pockit.Core.Cores.AiCheckClient.AboutUrl;
+
+    [AvaloniaFact]
     public async Task RemoteDetail_MoreMenuHidesTheCore()
     {
         var vm = await LoadCoresAsync();
@@ -280,6 +356,7 @@ public sealed class CoresViewTests : IDisposable
         var items = ((MenuFlyout)more.Flyout!).Items.OfType<MenuItem>().Where(i => i.IsVisible).Select(i => i.Header).ToList();
 
         Assert.Contains("Hide core", items);
+        Assert.Equal("No signs of AI", detail.Ai.Verdict);
     }
 
     [AvaloniaFact]

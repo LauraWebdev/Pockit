@@ -32,6 +32,22 @@ public sealed class CoresViewModelTests : IDisposable
         Assert.Equal("Available (2)", vm.AvailableTabText);
     }
 
+    [Theory]
+    [InlineData("""{"a.Core":{"overall_score":0.5},"A.core":{"overall_score":0.9}}""")] // The same core twice in different case
+    [InlineData("""not json""")]
+    public async Task Load_ShowsTheListsWhenTheAiReportCantBeRead(string report)
+    {
+        _env.AiReport = report;
+        var vm = _env.CreateCores();
+
+        await vm.LoadAsync(refresh: false);
+        await vm.CheckAgainCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, vm.InstalledCount);
+        Assert.Equal(2, vm.AvailableCount);
+        Assert.False(vm.IsErrorOpen);
+    }
+
     [Fact]
     public async Task AvailableTab_ShowsLibraryCoresWithHints()
     {

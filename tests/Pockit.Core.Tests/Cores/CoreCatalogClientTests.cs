@@ -18,7 +18,7 @@ public sealed class CoreCatalogClientTests : IDisposable
               "data":{"data_slots":[
                 {"name":"Arcade Game","parameters":{"core_specific_file":true,"instance_json":true,"platform_index":0},"extensions":["json"]},
                 {"name":"Beta key","filename":"jtbeta.zip","parameters":{"core_specific_file":false,"instance_json":false,"platform_index":1}}]},
-              "updaters":{"previous":[{"author":"jotego","shortname":"jtcps1_old","platform_id":"jtcps1"}],"license":{"filename":"jtbeta.zip"}}},
+              "updaters":{"previous":[{"author":"jotego","shortname":"jtcps1_old","platform_id":"jtcps1"}],"license":{"filename":"jtbeta.zip"},"declare_ai":["Claude Code",""]}},
              {"download_url":"http://example.test/insecure.zip","requires_license":false,
               "core":{"metadata":{"platform_ids":["jtcps1"],"version":"old"}},"data":{"data_slots":[]},"updaters":null}
            ]},
@@ -63,6 +63,7 @@ public sealed class CoreCatalogClientTests : IDisposable
         Assert.Equal(new DateOnly(2026, 12, 4), core.Latest.Metadata.ReleaseDate);
         Assert.Equal(new Pockit.Core.Storage.FirmwareVersion(2, 2), core.Latest.Framework.RequiredFirmware);
         Assert.Equal(["jotego.jtcps1_old"], core.Replaces);
+        Assert.Equal(["Claude Code"], core.DeclaredAi);
         Assert.Equal(1, core.Latest.RequiredFileCount);
         Assert.Equal(new SlotParameters(true, true, 0), core.Latest.DataSlots[0].Parameters);
         Assert.Equal(1, core.Latest.DataSlots[1].Parameters.PlatformIndex);

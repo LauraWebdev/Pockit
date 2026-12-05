@@ -32,6 +32,7 @@ public partial class App : Application
     private AnalogueFirmwareClient? _firmwareClient;
     private FirmwareDownloader? _firmwareDownloader;
     private CoreCatalogClient? _catalog;
+    private AiCheckClient? _aiCheck;
     private GitHubClient? _gitHub;
     private CoreReleaseInstaller? _releaseInstaller;
     private CoreImages? _coreImages;
@@ -60,6 +61,7 @@ public partial class App : Application
             _firmwareClient = new AnalogueFirmwareClient(api);
             _firmwareDownloader = new FirmwareDownloader(downloader);
             _catalog = new CoreCatalogClient(api);
+            _aiCheck = new AiCheckClient(api);
             _gitHub = new GitHubClient(api, _settings.GetGitHubToken);
             _releaseInstaller = new CoreReleaseInstaller(downloader, AppPaths.DownloadsFolder);
             _coreImages = new CoreImages(_catalog);
@@ -91,7 +93,7 @@ public partial class App : Application
     {
         var firmware = new FirmwareViewModel(folder.Path, folder.Device!, _firmwareClient!, _firmwareDownloader!, OpenUriAsync);
         var mainWindow = new MainWindow();
-        var services = new CoreServices(_catalog!, _gitHub!, _releaseInstaller!, _coreImages!, new ContentDialogs(mainWindow), OpenUriAsync, OpenFolderAsync);
+        var services = new CoreServices(_catalog!, _aiCheck!, _gitHub!, _releaseInstaller!, _coreImages!, new ContentDialogs(mainWindow), OpenUriAsync, OpenFolderAsync);
         var cores = new CoresViewModel(new PocketPaths(folder.Path), folder.Device!, services, _settings!);
         var main = new MainViewModel(folder, _settings!, firmware, cores);
         mainWindow.DataContext = main;

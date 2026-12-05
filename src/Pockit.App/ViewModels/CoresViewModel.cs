@@ -23,7 +23,7 @@ namespace Pockit.App.ViewModels;
 /// <summary>What the Cores pages need from the app</summary>
 /// <param name="OpenUri">Opens a web page</param>
 /// <param name="OpenFolder">Opens the file manager</param>
-public sealed record CoreServices(CoreCatalogClient Catalog, GitHubClient GitHub, CoreReleaseInstaller Releases, CoreImages Images, ICoreDialogs Dialogs,
+public sealed record CoreServices(CoreCatalogClient Catalog, AiCheckClient Ai, GitHubClient GitHub, CoreReleaseInstaller Releases, CoreImages Images, ICoreDialogs Dialogs,
     Func<Uri, Task> OpenUri, Func<string, Task> OpenFolder);
 
 public sealed record SortOption(string Name, Func<IEnumerable<CoreRowViewModel>, IEnumerable<CoreRowViewModel>> Apply);
@@ -97,6 +97,8 @@ public sealed partial class CoresViewModel : ViewModelBase
 
     public IReadOnlyList<InstalledCoreStatus> InstalledStatus { get; private set; } = [];
 
+    public IReadOnlyDictionary<string, CoreAiReport> AiReports { get; private set; } = new Dictionary<string, CoreAiReport>();
+
     public CoreOperationViewModel Operation { get; } = new();
 
     [ObservableProperty]
@@ -105,6 +107,11 @@ public sealed partial class CoresViewModel : ViewModelBase
     public ObservableCollection<string> Categories { get; } = [AllCategories];
 
     public IReadOnlyList<SortOption> SortOptions { get; }
+
+    public IReadOnlyList<AiFilterOption> AiFilterOptions => AiFilterOption.All;
+
+    [ObservableProperty]
+    public partial AiFilterOption SelectedAiFilter { get; set; } = AiFilterOption.All[0];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsInstalledTab), nameof(IsAvailableTab))]
@@ -213,6 +220,15 @@ public sealed partial class CoresViewModel : ViewModelBase
                 ShowError("Can't reach the core library", "Pockit couldn't load the openFPGA core library, so updates and available cores aren't shown. Check your internet connection and choose \"Check again\".");
             }
 
+            try
+            {
+                AiReports = (await Task.Run(() => Services.Ai.GetReportsAsync())).Value;
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                AiReports = new Dictionary<string, CoreAiReport>();
+            }
+
             Rebuild();
         }
         finally
@@ -319,6 +335,7 @@ public sealed partial class CoresViewModel : ViewModelBase
     {
         SearchText = null;
         SelectedCategory = AllCategories;
+        SelectedAiFilter = AiFilterOptions[0];
     }
 
     [RelayCommand(CanExecute = nameof(CanUpdateAll))]
@@ -452,6 +469,8 @@ public sealed partial class CoresViewModel : ViewModelBase
 
     partial void OnSelectedSortChanged(SortOption value) => ApplyFilter();
 
+    partial void OnSelectedAiFilterChanged(AiFilterOption value) => ApplyFilter();
+
     partial void OnInstalledCountChanged(int value) => OnPropertyChanged(nameof(InstalledTabText));
 
     partial void OnAvailableCountChanged(int value) => OnPropertyChanged(nameof(AvailableTabText));
@@ -526,7 +545,7 @@ public sealed partial class CoresViewModel : ViewModelBase
         {
             var platform = PlatformOf(s.Core.Metadata.MainPlatformId);
             var tags = CoreTagViewModel.From(s.Hints, s.Catalog?.Latest.Version, new FirmwareText(s.Core.Framework.VersionRequired));
-            return new CoreRowViewModel(s.Core.Id, true, platform?.DisplayName ?? s.Core.Name, s.Core.Author, platform, s.Core.Metadata.Version, null, tags, s.Core.Metadata.ReleaseDate) { LoadImage = LoadImageOf(s.Core.Id, true) };
+            return new CoreRowViewModel(s.Core.Id, true, platform?.DisplayName ?? s.Core.Name, s.Core.Author, platform, s.Core.Metadata.Version, null, tags, s.Core.Metadata.ReleaseDate) { LoadImage = LoadImageOf(s.Core.Id, true), Ai = AiOf(s.Core.Id, s.Catalog, s.Core.Updaters) };
         }).ToList();
 
         _availableRows = available.Select(a =>
@@ -534,7 +553,7 @@ public sealed partial class CoresViewModel : ViewModelBase
             var platform = PlatformOf(a.Core.Latest.Metadata.MainPlatformId);
             var tags = CoreTagViewModel.From(a.Hints, null, new FirmwareText(a.Core.Latest.Framework.VersionRequired));
             var date = a.Core.Latest.Metadata.ReleaseDate;
-            return new CoreRowViewModel(a.Core.Id, false, platform?.DisplayName ?? a.Core.Name, a.Core.Author, platform, a.Core.Latest.Version, date?.ToString("d", CultureInfo.CurrentCulture), tags, date) { LoadImage = LoadImageOf(a.Core.Id, false) };
+            return new CoreRowViewModel(a.Core.Id, false, platform?.DisplayName ?? a.Core.Name, a.Core.Author, platform, a.Core.Latest.Version, date?.ToString("d", CultureInfo.CurrentCulture), tags, date) { LoadImage = LoadImageOf(a.Core.Id, false), Ai = AiOf(a.Core.Id, a.Core, null) };
         }).ToList();
 
         InstalledCount = _installedRows.Count;
@@ -554,6 +573,15 @@ public sealed partial class CoresViewModel : ViewModelBase
         _ = LoadRowDetailsAsync();
     }
 
+    /// <summary>The AI score of a core</summary>
+    /// <param name="installed">The updaters of the installed core</param>
+    /// <param name="coreId">The core Id</param>
+    public CoreAiViewModel AiOf(string coreId, CatalogCore? catalog, CoreUpdaters? installed)
+    {
+        var declared = catalog?.DeclaredAi ?? installed?.DeclareAi?.Where(t => !string.IsNullOrWhiteSpace(t)).ToArray() ?? [];
+        return new CoreAiViewModel(AiReports.GetValueOrDefault(coreId), declared);
+    }
+
     private Func<Task<Bitmap?>> LoadImageOf(string coreId, bool installed) => () => Services.Images.GetAsync(Paths, coreId, installed);
 
     private PlatformInfo? PlatformOf(string? id) => id is not null && Platforms.TryGetValue(id, out var platform) ? platform : null;
@@ -562,7 +590,7 @@ public sealed partial class CoresViewModel : ViewModelBase
     {
         var rows = IsInstalledTab ? _installedRows : _availableRows;
         var search = SearchText?.Trim();
-        var shown = rows.Where(r => (string.IsNullOrEmpty(search) || r.Matches(search)) && (SelectedCategory == AllCategories || string.Equals(r.Category, SelectedCategory, StringComparison.CurrentCultureIgnoreCase)));
+        var shown = rows.Where(r => (string.IsNullOrEmpty(search) || r.Matches(search)) && (SelectedCategory == AllCategories || string.Equals(r.Category, SelectedCategory, StringComparison.CurrentCultureIgnoreCase)) && SelectedAiFilter.Matches(r.Ai.Use));
         var sorted = (SelectedSort?.Apply(shown) ?? shown).ToList();
 
         var items = new List<object>(sorted.Count + 2);
@@ -671,7 +699,7 @@ public sealed partial class CoresViewModel : ViewModelBase
         var http = new HttpClient();
         var api = new CachedApiClient(http, new ApiCache(Path.GetTempPath()), TimeProvider.System);
         var catalog = new CoreCatalogClient(api);
-        return new CoreServices(catalog, new GitHubClient(api, () => null), new CoreReleaseInstaller(new FileDownloader(http), Path.GetTempPath()), new CoreImages(null), new NoDialogs(), _ => Task.CompletedTask, _ => Task.CompletedTask);
+        return new CoreServices(catalog, new AiCheckClient(api), new GitHubClient(api, () => null), new CoreReleaseInstaller(new FileDownloader(http), Path.GetTempPath()), new CoreImages(null), new NoDialogs(), _ => Task.CompletedTask, _ => Task.CompletedTask);
     }
 
     private sealed class NoDialogs : ICoreDialogs
