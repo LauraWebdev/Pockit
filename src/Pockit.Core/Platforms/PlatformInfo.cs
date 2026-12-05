@@ -33,6 +33,31 @@ public sealed record PlatformInfo(string Id, string? Name, string? Category, str
         return null;
     }
 
+    /// <summary>Reads every platform in <c>Platforms</c> and <c>Platforms/_archive</c>, sorted by id</summary>
+    /// <exception cref="IOException">The card can't be read</exception>
+    /// <exception cref="UnauthorizedAccessException">The card can't be read</exception>
+    public static async Task<IReadOnlyList<PlatformInfo>> LoadAllAsync(PocketPaths paths, CancellationToken cancellationToken = default)
+    {
+        var ids = new[] { paths.Platforms, paths.ArchivedPlatforms }
+            .Where(Directory.Exists)
+            .SelectMany(folder => Directory.EnumerateFiles(folder, "*.json"))
+            .Select(Path.GetFileNameWithoutExtension)
+            .OfType<string>()
+            .Where(id => !id.StartsWith('.'))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        var platforms = new List<PlatformInfo>(ids.Length);
+        foreach (var id in ids)
+        {
+            // A file that can't be read still shows, by its id
+            platforms.Add(await LoadAsync(paths, id, cancellationToken).ConfigureAwait(false) ?? new PlatformInfo(id, null, null, null, null, !File.Exists(paths.Platform(id))));
+        }
+
+        return platforms;
+    }
+
     private sealed record PlatformFile(PlatformContent? Platform);
 
     private sealed record PlatformContent(string? Name, string? Category, string? Manufacturer, int? Year);
