@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Pockit.Core.Json;
 using Pockit.Core.Storage;
 
@@ -56,6 +57,69 @@ public sealed record PlatformInfo(string Id, string? Name, string? Category, str
         }
 
         return platforms;
+    }
+
+    /// <summary>Writes name, category, manufacturer and year to the platform file.</summary>
+    /// <exception cref="InvalidDataException">The existing file isn't valid JSON</exception>
+    /// <exception cref="IOException">The file can't be written</exception>
+    /// <exception cref="UnauthorizedAccessException">The file can't be written</exception>
+    public async Task SaveAsync(PocketPaths paths, CancellationToken cancellationToken = default)
+    {
+        var path = IsArchived ? paths.ArchivedPlatform(Id) : paths.Platform(Id);
+        var root = await PocketJson.ReadNodeAsync(path, cancellationToken).ConfigureAwait(false) as JsonObject ?? new JsonObject();
+        if (root["platform"] is not JsonObject platform)
+        {
+            platform = new JsonObject();
+            root["platform"] = platform;
+        }
+
+        Set(platform, "category", Category);
+        Set(platform, "name", Name);
+        Set(platform, "manufacturer", Manufacturer);
+        if (Year is { } year)
+        {
+            platform["year"] = year;
+        }
+        else
+        {
+            platform.Remove("year");
+        }
+
+        await PocketJson.WriteFileAsync(path, root, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Moves the file between <c>Platforms</c> and <c>Platforms/_archive</c></summary>
+    /// <returns>The platform at its new place</returns>
+    /// <exception cref="IOException">The file can't be moved</exception>
+    /// <exception cref="UnauthorizedAccessException">The file can't be moved</exception>
+    public PlatformInfo MoveTo(PocketPaths paths, bool archived)
+    {
+        if (archived == IsArchived)
+        {
+            return this;
+        }
+
+        var target = archived ? paths.ArchivedPlatform(Id) : paths.Platform(Id);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.Move(IsArchived ? paths.ArchivedPlatform(Id) : paths.Platform(Id), target, overwrite: true);
+        return this with { IsArchived = archived };
+    }
+
+    /// <summary>Deletes the JSON file</summary>
+    /// <exception cref="IOException">The file can't be deleted</exception>
+    /// <exception cref="UnauthorizedAccessException">The file can't be deleted</exception>
+    public void Delete(PocketPaths paths) => File.Delete(IsArchived ? paths.ArchivedPlatform(Id) : paths.Platform(Id));
+
+    private static void Set(JsonObject node, string name, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            node.Remove(name);
+        }
+        else
+        {
+            node[name] = value.Trim();
+        }
     }
 
     private sealed record PlatformFile(PlatformContent? Platform);
