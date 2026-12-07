@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Pockit.Core.Json;
 using Pockit.Core.Storage;
@@ -57,6 +58,22 @@ public sealed record PlatformInfo(string Id, string? Name, string? Category, str
         }
 
         return platforms;
+    }
+
+    /// <summary>Reads <c>{"platform": {}}</c> from a stream, eg: a data pack</summary>
+    /// <returns>The platform, or <see langword="null"/> when the JSON has no <c>platform</c></returns>
+    /// <exception cref="InvalidDataException">The JSON isn't valid</exception>
+    public static async Task<PlatformInfo?> ReadAsync(Stream stream, string id, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var file = await JsonSerializer.DeserializeAsync<PlatformFile>(stream, PocketJson.Options, cancellationToken).ConfigureAwait(false);
+            return file?.Platform is { } platform ? new PlatformInfo(id, platform.Name, platform.Category, platform.Manufacturer, platform.Year) : null;
+        }
+        catch (JsonException e)
+        {
+            throw new InvalidDataException($"The platform {id} is not valid: {e.Message}", e);
+        }
     }
 
     /// <summary>Writes name, category, manufacturer and year to the platform file.</summary>
