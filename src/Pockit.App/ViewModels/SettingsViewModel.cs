@@ -162,11 +162,15 @@ public sealed partial class SettingsViewModel : ViewModelBase
         await _openFolder(DataFolder);
     }
 
+    /// <summary>Saves after the previous save, so the newest settings win</summary>
     private async Task SaveAsync()
     {
+        var previous = LastSave;
+        var settings = _settings;
         try
         {
-            await _store.SaveAsync(_settings);
+            await previous;
+            await _store.SaveAsync(settings);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
