@@ -85,6 +85,48 @@
                     </ui:FASettingsExpander.ItemTemplate>
                 </ui:FASettingsExpander>
 
+                <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Platforms" />
+
+                <ui:FASettingsExpander x:Name="PackSources" Header="Image and data pack sources"
+                                       Description="{Binding PackSourcesDescription}"
+                                       IconSource="{icf:SymbolIconSource Symbol=ImageMultiple}"
+                                       ItemsSource="{Binding PackSourceList}">
+                    <ui:FASettingsExpander.Footer>
+                        <Button x:Name="AddPackSourceButton" Content="Add source">
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedRight">
+                                    <StackPanel Spacing="12" Width="320">
+                                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Add a pack source" />
+                                        <TextBlock Classes="secondary" TextWrapping="Wrap"
+                                                   Text="Pockit reads image_packs.json and platforms.zip from this address." />
+                                        <TextBox Text="{Binding NewPackSource}" PlaceholderText="https://example.com/packs"
+                                                 AutomationProperties.Name="Pack source address" />
+                                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Text="{Binding PackSourceError}" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource SystemFillColorCriticalBrush}" IsVisible="{Binding HasPackSourceError}" />
+                                        <Button Classes="accent" Content="Add" HorizontalAlignment="Right" Command="{Binding AddPackSourceCommand}"
+                                                Click="OnAddPackSourceClick" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                    </ui:FASettingsExpander.Footer>
+                    <ui:FASettingsExpander.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PackSourceViewModel">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Url}" />
+                                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Description}"
+                                               IsVisible="{Binding IsBuiltIn}" />
+                                </StackPanel>
+                                <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsEnabled}" IsVisible="{Binding IsBuiltIn}" OnContent="On" OffContent="Off"
+                                              AutomationProperties.Name="{Binding Title}" />
+                                <Button Grid.Column="1" Content="Remove" Command="{Binding RemoveCommand}" IsVisible="{Binding IsCustom}"
+                                        AutomationProperties.Name="{Binding Url, StringFormat='Remove {0}'}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ui:FASettingsExpander.ItemTemplate>
+                </ui:FASettingsExpander>
+
                 <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Data" />
 
                 <ui:FASettingsExpander Header="App data folder"

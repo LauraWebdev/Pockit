@@ -18,6 +18,10 @@ public sealed record AppSettings
     public IReadOnlyList<string> HiddenCores { get; init; } = [];
 
     public string? GitHubToken { get; init; }
+
+    public IReadOnlyList<string> PackSources { get; init; } = [];
+
+    public bool UseBuiltInPackSource { get; init; } = true;
 }
 
 /// <summary>Encrypts secrets in the settings file</summary>

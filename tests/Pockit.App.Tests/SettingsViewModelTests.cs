@@ -1,4 +1,5 @@
 using Pockit.App.ViewModels;
+using Pockit.Core.Platforms;
 using Pockit.Core.Settings;
 using Pockit.Core.Tests;
 
@@ -56,5 +57,65 @@ public sealed class SettingsViewModelTests : IDisposable
 
         Assert.True(Directory.Exists(folder));
         Assert.Equal([folder], _opened);
+    }
+
+    [Fact]
+    public void PackSources_StartWithTheBuiltInSource()
+    {
+        var vm = Create();
+
+        var source = Assert.Single(vm.PackSourceList);
+        Assert.True(source.IsBuiltIn);
+        Assert.Equal([PlatformPackClient.DefaultSource], vm.PackSources);
+    }
+
+    [Fact]
+    public async Task AddPackSource_SavesTheNormalizedUrl()
+    {
+        var vm = Create();
+        var changed = 0;
+        vm.PackSourcesChanged += (_, _) => changed++;
+
+        vm.NewPackSource = " https://packs.example.test/pocket/ ";
+        vm.AddPackSourceCommand.Execute(null);
+        await vm.LastSave;
+
+        Assert.Equal([PlatformPackClient.DefaultSource, "https://packs.example.test/pocket"], vm.PackSources);
+        Assert.Equal(["https://packs.example.test/pocket"], Store.Load().PackSources);
+        Assert.Null(vm.NewPackSource);
+        Assert.Equal(1, changed);
+    }
+
+    [Theory]
+    [InlineData("http://packs.example.test", "Enter a web address that starts with https://")]
+    [InlineData("packs", "Enter a web address that starts with https://")]
+    [InlineData("https://neil-morrison44.github.io/pocket-sync/", "This source is already in the list")]
+    public void AddPackSource_RejectsBadAddresses(string url, string error)
+    {
+        var vm = Create();
+
+        vm.NewPackSource = url;
+        vm.AddPackSourceCommand.Execute(null);
+
+        Assert.Equal(error, vm.PackSourceError);
+        Assert.Single(vm.PackSourceList);
+    }
+
+    [Fact]
+    public async Task BuiltInSource_CanOnlyBeSwitchedOff()
+    {
+        var vm = Create();
+        vm.NewPackSource = "https://packs.example.test";
+        vm.AddPackSourceCommand.Execute(null);
+
+        vm.PackSourceList[0].RemoveCommand.Execute(null);
+        vm.PackSourceList[0].IsEnabled = false;
+        vm.PackSourceList[1].RemoveCommand.Execute(null);
+        await vm.LastSave;
+
+        Assert.Single(vm.PackSourceList);
+        Assert.Empty(vm.PackSources);
+        Assert.False(Store.Load().UseBuiltInPackSource);
+        Assert.Equal("No source is on, so no packs are offered", vm.PackSourcesDescription);
     }
 }
