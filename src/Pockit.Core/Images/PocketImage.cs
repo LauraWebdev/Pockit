@@ -40,6 +40,43 @@ public sealed record PocketImage(int Width, int Height, byte[] Pixels)
         return new PocketImage(width, height, pixels);
     }
 
+    /// <summary>Turns colored pixels into greyscale</summary>
+    /// <exception cref="ArgumentException">The data is too short for the size</exception>
+    public static PocketImage FromBgra32(ReadOnlySpan<byte> bgra, int width, int height)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+        if (bgra.Length < width * height * 4)
+        {
+            throw new ArgumentException($"A {width}×{height} image needs {width * height * 4} bytes, got {bgra.Length}.", nameof(bgra));
+        }
+
+        var pixels = new byte[width * height];
+        for (var i = 0; i < pixels.Length; i++)
+        {
+            pixels[i] = (byte)Math.Round(0.114 * bgra[i * 4] + 0.587 * bgra[i * 4 + 1] + 0.299 * bgra[i * 4 + 2]);
+        }
+
+        return new PocketImage(width, height, pixels);
+    }
+
+    /// <summary>Encodes the image in the <c>.bin</c> format</summary>
+    public byte[] Encode()
+    {
+        var data = new byte[Width * Height * BytesPerPixel];
+        var index = 0;
+        for (var x = Width - 1; x >= 0; x--)
+        {
+            for (var y = 0; y < Height; y++)
+            {
+                data[index] = (byte)(255 - Pixels[y * Width + x]);
+                index += BytesPerPixel;
+            }
+        }
+
+        return data;
+    }
+
     public byte[] ToBgra32()
     {
         var bgra = new byte[Pixels.Length * 4];
