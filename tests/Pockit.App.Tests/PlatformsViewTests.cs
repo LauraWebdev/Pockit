@@ -1,0 +1,76 @@
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Pockit.App.ViewModels;
+using Pockit.App.Views;
+
+namespace Pockit.App.Tests;
+
+public sealed class PlatformsViewTests : IDisposable
+{
+    private readonly CoresTestEnvironment _env = new();
+
+    public PlatformsViewTests()
+    {
+        _env.Write("Cores/agg23.SNES/data.json", """
+            {"data":{"data_slots":[{"name":"Cartridge","id":0,"required":true,"parameters":0,"extensions":["sfc","smc"]}]}}
+            """);
+        _env.WriteBytes("Platforms/_images/snes.bin", CoresTestEnvironment.PlatformBanner());
+        _env.Write("Platforms/ws.json", """{"platform":{"category":"Handheld","name":"WonderSwan","manufacturer":"Bandai","year":1999}}""");
+    }
+
+    public void Dispose() => _env.Dispose();
+
+    private static Window Show(Control view, int width = 1000, int height = 1000)
+    {
+        var window = new Window { Width = width, Height = height, Content = view };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return window;
+    }
+
+    private static async Task SettleAsync()
+    {
+        for (var i = 0; i < 20; i++)
+        {
+            await Task.Delay(10);
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
+    }
+
+    private static void Screenshot(Window window, string name)
+    {
+        if (Environment.GetEnvironmentVariable("POCKIT_SCREENSHOTS") is { Length: > 0 } folder)
+        {
+            Directory.CreateDirectory(folder);
+            window.CaptureRenderedFrame()?.Save(Path.Combine(folder, name + ".png"), new PngBitmapEncoderOptions());
+        }
+    }
+
+    private static List<string?> VisibleTexts(Window window) =>
+        window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+
+    [AvaloniaFact]
+    public async Task List_ShowsGroupsRowsAndTheCorelessBar()
+    {
+        var vm = _env.CreatePlatforms();
+        await vm.LoadAsync();
+
+        var window = Show(new PlatformsView { DataContext = vm });
+        await SettleAsync();
+        Screenshot(window, "platforms-list");
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("Console", texts);
+        Assert.Contains("Super Nintendo", texts);
+        Assert.Contains("Nintendo · 1990 · 2 cores", texts);
+        Assert.Contains(".sfc .smc", texts);
+        Assert.Contains("1 game", texts);
+        Assert.Contains("1 platform has no installed core.", texts);
+        Assert.Contains("No core", texts);
+    }
+}

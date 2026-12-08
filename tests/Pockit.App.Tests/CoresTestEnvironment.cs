@@ -90,7 +90,12 @@ public sealed class CoresTestEnvironment : IDisposable
             new CoreReleaseInstaller(new FileDownloader(http), Path.Combine(_temp.Path, "downloads")), new CoreImages(catalog), Dialogs,
             uri => { OpenedUris.Add(uri); return Task.CompletedTask; },
             path => { OpenedFolders.Add(path); return Task.CompletedTask; });
+        PlatformServices = new PlatformServices(Services.Images, Dialogs, path => { OpenedFolders.Add(path); return Task.CompletedTask; });
     }
+
+    public PlatformServices PlatformServices { get; }
+
+    public PlatformsViewModel CreatePlatforms() => new(Paths, PlatformServices);
 
     public PocketPaths Paths { get; }
 
@@ -179,6 +184,7 @@ public sealed class CoresTestEnvironment : IDisposable
         var url = request.RequestUri!.AbsoluteUri;
         return url switch
         {
+
             CoreCatalogClient.CoresUrl => StubHttpHandler.Json(ExtraLibraryCores == 0 ? CoresJson : WithExtraCores(CoresJson, ExtraLibraryCores)),
             CoreCatalogClient.PlatformsUrl => StubHttpHandler.Json(PlatformsJson),
             AiCheckClient.ReportUrl => StubHttpHandler.Json(AiReport ?? AiReportJson),
@@ -195,9 +201,10 @@ public sealed class CoresTestEnvironment : IDisposable
     }
 }
 
-public sealed class FakeDialogs : ICoreDialogs
+public sealed class FakeDialogs : ICoreDialogs, IPlatformDialogs
 {
-    public string? ZipToPick { get; set; }
+    public string? ZipToPick
+ { get; set; }
 
     public bool Answer { get; set; } = true;
 

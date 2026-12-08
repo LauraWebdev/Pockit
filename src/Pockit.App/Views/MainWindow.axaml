@@ -59,12 +59,11 @@
 
         <!-- Navigation -->
         <ui:FANavigationView.MenuItems>
-            <ui:FANavigationViewItem Content="Games" Tag="Games" IsSelected="True" IconSource="{icf:SymbolIconSource Symbol=Games}" />
+            <ui:FANavigationViewItem Content="Platforms" Tag="Platforms" IsSelected="True" IconSource="{icf:SymbolIconSource Symbol=Library}" />
             <ui:FANavigationViewItem Content="Cores" Tag="Cores" IconSource="{icf:SymbolIconSource Symbol=DeveloperBoard}" />
             <ui:FANavigationViewItem Content="Screenshots" Tag="Screenshots" IconSource="{icf:SymbolIconSource Symbol=Screenshot}" />
             <ui:FANavigationViewItem Content="Memories" Tag="Memories" IconSource="{icf:SymbolIconSource Symbol=History}" />
             <ui:FANavigationViewItem Content="Saves" Tag="Saves" IconSource="{icf:SymbolIconSource Symbol=Save}" />
-            <ui:FANavigationViewItem Content="Platforms" Tag="Platforms" IconSource="{icf:SymbolIconSource Symbol=Library}" />
             <ui:FANavigationViewItem Content="Palettes" Tag="Palettes" IconSource="{icf:SymbolIconSource Symbol=Color}" />
             <ui:FANavigationViewItem Content="Firmware" Tag="Firmware" IconSource="{icf:SymbolIconSource Symbol=ArrowSync}" />
         </ui:FANavigationView.MenuItems>
@@ -120,6 +119,15 @@
                                         <ic:SymbolIcon Symbol="FolderZip" FontSize="16" />
                                         <TextBlock Text="Install from ZIP" />
                                     </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </DataTemplate>
+                        <DataTemplate DataType="vm:PlatformsViewModel">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ui:FAProgressRing Width="20" Height="20" IsIndeterminate="True" IsVisible="{Binding IsLoading}"
+                                                   AutomationProperties.Name="Loading platforms" />
+                                <Button Command="{Binding LoadCommand}" ToolTip.Tip="Read the platforms again" AutomationProperties.Name="Refresh">
+                                    <ic:SymbolIcon Symbol="ArrowClockwise" FontSize="16" />
                                 </Button>
                             </StackPanel>
                         </DataTemplate>

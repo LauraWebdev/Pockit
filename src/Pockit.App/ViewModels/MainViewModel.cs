@@ -16,21 +16,22 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     private readonly List<ViewModelBase?> _pages = [];
 
     public MainViewModel() : this(new PocketFolderCheck(@"E:\", PocketFolderProblem.None,
-        new DeviceInfo("Analogue Pocket", "2.5", new FirmwareVersion(2, 5), null)), new SettingsViewModel(), new FirmwareViewModel(), new CoresViewModel())
+        new DeviceInfo("Analogue Pocket", "2.5", new FirmwareVersion(2, 5), null)), new SettingsViewModel(), new FirmwareViewModel(), new CoresViewModel(),
+        new PlatformsViewModel())
     {
         Kind = StorageKind.SdCard;
         TotalBytes = 128L * 1000 * 1000 * 1000;
         FreeBytes = 41_300_000_000;
     }
 
-    public MainViewModel(PocketFolderCheck folder, SettingsViewModel settings, FirmwareViewModel firmware, CoresViewModel cores)
+    public MainViewModel(PocketFolderCheck folder, SettingsViewModel settings, FirmwareViewModel firmware, CoresViewModel cores, PlatformsViewModel platforms)
     {
         Settings = settings;
         Firmware = firmware;
         Cores = cores;
         Cores.Host = this;
-        Breadcrumbs.Add(Header);
-        _pages.Add(null);
+        Platforms = platforms;
+        Platforms.Host = this;
         RootPath = folder.Path;
         Device = folder.Device!;
 
@@ -39,7 +40,11 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         {
             ReadDriveSpace();
         }
+
+        Navigate(StartSection);
     }
+
+    public const string StartSection = "Platforms";
 
     public event EventHandler? BackToStartRequested;
 
@@ -48,6 +53,8 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     public FirmwareViewModel Firmware { get; }
 
     public CoresViewModel Cores { get; }
+
+    public PlatformsViewModel Platforms { get; }
 
     public ObservableCollection<string> Breadcrumbs { get; } = [];
 
@@ -60,7 +67,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     public PageNavigation LastNavigation { get; private set; }
 
     [ObservableProperty]
-    public partial string Header { get; set; } = "Games";
+    public partial string Header { get; set; } = StartSection;
 
     public string RootPath { get; }
 
@@ -99,6 +106,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
             "Settings" => Settings,
             "Firmware" => Firmware,
             "Cores" => Cores,
+            "Platforms" => Platforms,
             _ => (ViewModelBase?)null, // TODO: Prepare the other pages
         };
 
@@ -117,6 +125,10 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         else if (CurrentPage == Cores)
         {
             _ = Cores.EnsureLoadedAsync();
+        }
+        else if (CurrentPage == Platforms)
+        {
+            _ = Platforms.EnsureLoadedAsync();
         }
     }
 

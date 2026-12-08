@@ -1,0 +1,196 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:c="using:Pockit.App.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="800"
+             x:Class="Pockit.App.Views.PlatformsView"
+             x:DataType="vm:PlatformsViewModel">
+
+    <Design.DataContext>
+        <vm:PlatformsViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Grid.filters > TextBox.search">
+            <Setter Property="Width" Value="280" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid.filters > WrapPanel.filterBar">
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid.filters.narrow > TextBox.search">
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+        </Style>
+        <Style Selector="Grid.filters.narrow > WrapPanel.filterBar">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,12,0,0" />
+        </Style>
+
+        <Style Selector="StackPanel.group">
+            <Setter Property="Margin" Value="1,20,0,6" />
+        </Style>
+
+        <Style Selector="Button.row">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="16,10,12,10" />
+            <Setter Property="MinHeight" Value="64" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        </Style>
+        <Style Selector="Button.row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        </Style>
+        <Style Selector="Button.row:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
+        </Style>
+        <Style Selector="Button.row.archived Border.thumb">
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
+        <Style Selector="TextBlock.mono">
+            <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, monospace" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:CoreGroupViewModel">
+            <StackPanel Classes="group" Orientation="Horizontal" Spacing="6">
+                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" />
+                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Count}" VerticalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="vm:PlatformRowViewModel">
+            <Button Classes="row" Classes.archived="{Binding IsArchived}" Margin="0,0,0,4"
+                    AutomationProperties.Name
+="{Binding Title}"
+                    AutomationProperties.HelpText="{Binding Subtitle}">
+                <Grid ColumnDefinitions="Auto,*,Auto,104,72,56,Auto" ColumnSpacing="16">
+                    <Border Classes="thumb" Width="104" Height="33" CornerRadius="3" ClipToBounds="True" Background="#EFEFEF" VerticalAlignment="Center">
+                        <Image Source="{Binding Image}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Subtitle}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <ItemsControl Grid.Column="2" ItemsSource="{Binding Tags}" VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="6" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+
+                    <TextBlock Grid.Column="3" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary mono" Text="{Binding ExtensionsText}"
+                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding ExtensionsText}" />
+                    <TextBlock Grid.Column="4" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding GamesText}"
+                               TextAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="5" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding SizeText}"
+                               TextAlignment="Right" VerticalAlignment="Center" />
+                    <ic:SymbolIcon Grid.Column="6" Symbol="ChevronRight" FontSize="12" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </Grid>
+            </Button>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="36,0,36,36">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="1000" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+
+                <!-- Search and filters -->
+                <Grid Classes="filters" c:Adaptive.NarrowBelow="900" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                      ColumnSpacing="12" Margin="0,4,0,16">
+                    <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search platforms"
+                             AutomationProperties.Name="Search platforms">
+                        <TextBox.InnerRightContent>
+                            <ic:SymbolIcon Symbol="Search" FontSize="16" Margin="0,0,10,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                           IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                        </TextBox.InnerRightContent>
+                    </TextBox>
+                    <WrapPanel Classes="filterBar" ItemSpacing="16" LineSpacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Category" VerticalAlignment="Center" />
+                            <ComboBox MinWidth="120" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
+                                      AutomationProperties.Name="Category" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Show" VerticalAlignment="Center" />
+                            <ComboBox MinWidth="140" ItemsSource="{Binding ShowOptions}" SelectedItem="{Binding SelectedShow}"
+                                      AutomationProperties.Name="Show">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:PlatformShowOption">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Sort by" VerticalAlignment="Center" />
+                            <ComboBox MinWidth="120" ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}"
+                                      AutomationProperties.Name="Sort by">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:PlatformSortOption">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                    </WrapPanel>
+                </Grid>
+
+                <!-- Message bars -->
+                <StackPanel Spacing="8">
+                    <c:StackedInfoBar Severity="Error" Heading="{Binding ErrorTitle}" Text="{Binding ErrorMessage}"
+                                      IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                                      AutomationProperties.LiveSetting="Assertive" />
+                    <Panel IsVisible="{Binding IsCorelessVisible}">
+                        <c:StackedInfoBar Severity="Informational" Heading="{Binding CorelessTitle}"
+                                          Text="They still show in the Pocket menu. Remove them, or archive them to hide them."
+                                          IsOpen="{Binding IsCorelessOpen, Mode=TwoWay}" IsClosable="True">
+                            <c:StackedInfoBar.Actions>
+                                <Button Content="Remove coreless" Command="{Binding RemoveCorelessCommand}" />
+                            </c:StackedInfoBar.Actions>
+                        </c:StackedInfoBar>
+                    </Panel>
+                </StackPanel>
+
+                <ItemsControl x:Name="Rows" ItemsSource="{Binding Items}" Margin="0,4,0,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+
+                <!-- Empty state -->
+                <StackPanel Spacing="12" Margin="0,48" HorizontalAlignment="Center" IsVisible="{Binding IsSearchEmpty}">
+                    <TextBlock Classes="secondary" Text="No platforms match the search and filters." HorizontalAlignment="Center" />
+                    <Button Content="Clear search and filters" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Classes="secondary" Text="There are no platforms on this card yet. Install a core to add one." Margin="0,48"
+                           HorizontalAlignment="Center" IsVisible="{Binding IsEmpty}" />
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

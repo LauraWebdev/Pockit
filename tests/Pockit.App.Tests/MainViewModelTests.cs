@@ -7,7 +7,7 @@ public class MainViewModelTests
 {
     private static MainViewModel Create() => new(
         new PocketFolderCheck(Path.GetTempPath(), PocketFolderProblem.None, new DeviceInfo(null, null, new FirmwareVersion(2, 5), null)),
-        new SettingsViewModel(), new FirmwareViewModel(), new CoresViewModel());
+        new SettingsViewModel(), new FirmwareViewModel(), new CoresViewModel(), new PlatformsViewModel());
 
     [Fact]
     public void BackToStart_RaisesBackToStartRequested()
@@ -22,12 +22,13 @@ public class MainViewModelTests
     }
 
     [Fact]
-    public void StartsOnGamesWithoutAPage()
+    public void StartsOnPlatforms()
     {
         var vm = Create();
 
-        Assert.Equal("Games", vm.Header);
-        Assert.False(vm.HasPage);
+        Assert.Equal("Platforms", vm.Header);
+        Assert.Same(vm.Platforms, vm.CurrentPage);
+        Assert.Equal(["Platforms"], vm.Breadcrumbs);
     }
 
     [Fact]
