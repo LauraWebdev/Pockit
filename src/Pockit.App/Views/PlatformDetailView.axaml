@@ -1,0 +1,280 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:c="using:Pockit.App.Controls"
+             xmlns:icf="using:FluentIcons.Avalonia.Fluent.Markup"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="1400"
+             x:Class="Pockit.App.Views.PlatformDetailView"
+             x:DataType="vm:PlatformDetailViewModel">
+
+    <Design.DataContext>
+        <vm:PlatformDetailViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.group">
+            <Setter Property="Margin" Value="1,30,0,6" />
+        </Style>
+        <Style Selector="Border.card">
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Border.divider">
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+        </Style>
+        <Style Selector="StackPanel.bars > ui|FAInfoBar">
+            <Setter Property="Margin" Value="0,12,0,0" />
+        </Style>
+        <Style Selector="TextBlock.stat">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="LineHeight" Value="28" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Border.chip">
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="Border.chip > TextBlock">
+            <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, monospace" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="UniformGrid.form">
+            <Setter Property="Columns" Value="2" />
+        </Style>
+        <Style Selector="UniformGrid.form.narrow">
+            <Setter Property="Columns" Value="1" />
+        </Style>
+
+        <Style Selector="Button.row">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="16,10,12,10" />
+            <Setter Property="MinHeight" Value="64" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        </Style>
+        <Style Selector="Button.row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        </Style>
+        <Style Selector="Button.row:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="36,0,36,36">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="1000" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="4">
+
+                <!-- Header -->
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20" Margin="0,4,0,0">
+                    <Border Width="208" Height="66" CornerRadius="{DynamicResource OverlayCornerRadius}" ClipToBounds="True" VerticalAlignment="Center"
+                            Background="#EFEFEF">
+                        <Image Source="{Binding Banner}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"
+                               AutomationProperties.Name="{Binding Title, StringFormat='{}{0} menu image'}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                        <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="{Binding Title}" TextWrapping="Wrap" />
+                        <TextBlock Classes="secondary" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{Binding Tags}" Margin="0,4,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemSpacing="6" LineSpacing="4" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Classes="accent" Content="Open games folder" Command="{Binding OpenGamesFolderCommand}" />
+                        <DropDownButton Content="More" AutomationProperties.Name="More actions">
+                            <DropDownButton.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="Open Platforms folder" Command="{Binding OpenPlatformsFolderCommand}" />
+                                    <Separator IsVisible="{Binding CanRemove}" />
+                                    <MenuItem Header="Remove platform" Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}" />
+                                </MenuFlyout>
+                            </DropDownButton.Flyout>
+                        </DropDownButton>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Message bars -->
+                <StackPanel Classes="bars">
+                    <c:StackedInfoBar Severity="Error" Heading="Something went wrong" Text="{Binding ErrorMessage}"
+                                      IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                                      AutomationProperties.LiveSetting="Assertive" />
+                    <c:StackedInfoBar Severity="Informational" Heading="Hidden from the Pocket menu."
+                                      Text="{Binding ArchivedMessage}"
+                                      IsOpen="{Binding IsArchived}" IsClosable="False" />
+                </StackPanel>
+
+                <!-- Games -->
+                <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Games" />
+                <Border Classes="card" Padding="0">
+                    <StackPanel>
+                        <Grid ColumnDefinitions="140,140,*" Margin="16">
+                            <StackPanel>
+                                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Games" />
+                                <TextBlock Classes="stat" Text="{Binding GamesText, FallbackValue='–', TargetNullValue='–'}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Folder size" />
+                                <TextBlock Classes="stat" Text="{Binding SizeText, FallbackValue='–', TargetNullValue='–'}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Accepted file types" />
+                                <ItemsControl ItemsSource="{Binding Extensions}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel ItemSpacing="6" LineSpacing="6" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Border Classes="chip">
+                                                <TextBlock Text="{Binding}" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Classes="secondary" Text="No installed core reads games for this platform." TextWrapping="Wrap"
+                                           IsVisible="{Binding !Extensions.Count}" />
+                            </StackPanel>
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Folders}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:GameFolderViewModel">
+                                    <Border Classes="divider" Padding="16,12">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                            <ic:SymbolIcon Symbol="Folder" FontSize="20" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Path}" FontFamily="Cascadia Mono, Consolas, monospace" FontSize="13"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Description}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <Button Grid.Column="2" Content="Open" Command="{Binding Open}" CommandParameter="{Binding}"
+                                                    AutomationProperties.Name="{Binding Path, StringFormat='Open {0}'}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- In the Pocket menu -->
+                <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="In the Pocket menu" />
+                <ui:FASettingsExpander Header="Show in the Pocket menu"
+                                       Description="Turn off to archive the platform. Its games and saves stay on the SD card."
+                                       IconSource="{icf:SymbolIconSource Symbol=Eye}">
+                    <ui:FASettingsExpander.Footer>
+                        <ToggleSwitch IsChecked="{Binding IsShownOnPocket}" OnContent="On" OffContent="Off"
+                                      AutomationProperties.Name="Show in the Pocket menu" />
+                    </ui:FASettingsExpander.Footer>
+                </ui:FASettingsExpander>
+
+                <!-- Menu image -->
+                <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Menu image" />
+                <Border Classes="card">
+                    <WrapPanel ItemSpacing="24" LineSpacing="16">
+                        <Border Width="521" Height="165" CornerRadius="{DynamicResource ControlCornerRadius}" ClipToBounds="True" Background="#EFEFEF">
+                            <Image Source="{Binding Banner}" Stretch="Uniform"
+                                   AutomationProperties.Name="{Binding Title, StringFormat='{}{0} menu image'}" />
+                        </Border>
+                        <StackPanel Spacing="12" VerticalAlignment="Center">
+                            <TextBlock Classes="secondary" Text="521 × 165 pixels, greyscale." />
+                        </StackPanel>
+                    </WrapPanel>
+                </Border>
+
+                <!-- Details -->
+                <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Details" />
+                <Border Classes="card" Padding="0">
+                    <StackPanel>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="16">
+                            <TextBlock Classes="secondary" Text="Name, category, manufacturer and year, as the Pocket shows them." TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                        <UniformGrid Classes="form" c:Adaptive.NarrowBelow="640" ColumnSpacing="16" RowSpacing="16" Margin="16,0,16,16">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Name" />
+                                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Name" />
+                            </StackPanel>
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Category" />
+                                <AutoCompleteBox Text="{Binding Category, UpdateSourceTrigger=PropertyChanged}" ItemsSource="{Binding Categories}" FilterMode="StartsWith"
+                                                 MinimumPrefixLength="0" AutomationProperties.Name="Category" />
+                            </StackPanel>
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Manufacturer" />
+                                <TextBox Text="{Binding Manufacturer, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Manufacturer" />
+                            </StackPanel>
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Year" />
+                                <TextBox Text="{Binding Year, UpdateSourceTrigger=PropertyChanged}" MaxLength="4" PlaceholderText="For example: 1990"
+                                         AutomationProperties.Name="Year" />
+                                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Text="Enter a year with four digits"
+                                           Foreground="{DynamicResource SystemFillColorCriticalBrush}" IsVisible="{Binding HasYearError}" />
+                            </StackPanel>
+                        </UniformGrid>
+                        <Border Classes="divider" Padding="16,12">
+                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                <Button Content="Discard" Command="{Binding DiscardCommand}" MinWidth="96" />
+                                <Button Classes="accent" Content="Save" Command="{Binding SaveCommand}" MinWidth="96" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- Cores -->
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="1,30,0,6" IsVisible="{Binding HasCores}">
+                    <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Cores using this platform" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding CoresCountText}" VerticalAlignment="Center" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Cores}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PlatformCoreViewModel">
+                            <Button Classes="row" Margin="0,0,0,4" Command="{Binding Open}" CommandParameter="{Binding}"
+                                    AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Subtitle}">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="16">
+                                    <Border Width="40" Height="40" CornerRadius="{DynamicResource ControlCornerRadius}" VerticalAlignment="Center"
+                                            Background="{DynamicResource SubtleFillColorSecondaryBrush}">
+                                        <TextBlock Text="{Binding Initials}" FontSize="12" FontWeight="SemiBold" Classes="secondary"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Subtitle}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary"
+                                               Text="{Binding ExtensionsText}" FontFamily="Cascadia Mono, Consolas, monospace" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding FolderText}"
+                                               MinWidth="104" TextAlignment="Right" VerticalAlignment="Center" />
+                                    <ic:SymbolIcon Grid.Column="4" Symbol="ChevronRight" FontSize="12" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

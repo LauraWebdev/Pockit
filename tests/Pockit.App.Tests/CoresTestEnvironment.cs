@@ -95,7 +95,7 @@ public sealed class CoresTestEnvironment : IDisposable
 
     public PlatformServices PlatformServices { get; }
 
-    public PlatformsViewModel CreatePlatforms() => new(Paths, PlatformServices);
+    public PlatformsViewModel CreatePlatforms() => new(Paths, PlatformServices, CreateCores());
 
     public PocketPaths Paths { get; }
 

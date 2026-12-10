@@ -1,5 +1,6 @@
 using Avalonia.Headless.XUnit;
 using Pockit.App.ViewModels;
+using Pockit.Core.Platforms;
 
 namespace Pockit.App.Tests;
 
@@ -110,5 +111,111 @@ public sealed class PlatformsViewModelTests : IDisposable
         await vm.RemoveCorelessCommand.ExecuteAsync(null);
 
         Assert.True(File.Exists(_env.Paths.Platform("ws")));
+    }
+}
+
+public sealed class PlatformDetailViewModelTests : IDisposable
+{
+    private readonly CoresTestEnvironment _env = new();
+
+    public PlatformDetailViewModelTests()
+    {
+        _env.Write("Cores/agg23.SNES/data.json", """
+            {"data":{"data_slots":[{"name":"Cartridge","id":0,"required":true,"parameters":0,"extensions":["sfc","smc"]}]}}
+            """);
+    }
+
+    public void Dispose() => _env.Dispose();
+
+    private async Task<(PlatformsViewModel List, PlatformDetailViewModel Detail)> OpenAsync(string id = "snes")
+    {
+        var list = _env.CreatePlatforms();
+        await list.LoadAsync();
+        var detail = new PlatformDetailViewModel(list, list.Platforms.Single(p => p.Id == id));
+        await detail.LoadAsync();
+        return (list, detail);
+    }
+
+    [AvaloniaFact]
+    public async Task Load_ShowsGamesFoldersAndCores()
+    {
+        var (_, detail) = await OpenAsync();
+
+        Assert.Equal("Nintendo · 1990 · snes", detail.Subtitle);
+        Assert.Equal("1", detail.GamesText);
+        Assert.Equal([".sfc", ".smc"], detail.Extensions);
+        Assert.Equal("Assets/snes/common", Assert.Single(detail.Folders).Path);
+        Assert.Equal(["agg23.SNES", "me.Homebrew"], detail.Cores.Select(c => c.Id));
+        Assert.False(detail.CanRemove);
+    }
+
+    [AvaloniaFact]
+    public async Task Save_WritesTheDetailsAndUpdatesTheList()
+    {
+        var (list, detail) = await OpenAsync();
+
+        detail.Name = "Super Famicom";
+        detail.Year = "1991";
+        Assert.True(detail.IsDirty);
+        await detail.SaveCommand.ExecuteAsync(null);
+
+        Assert.False(detail.IsDirty);
+        Assert.Equal(new PlatformInfo("snes", "Super Famicom", "Console", "Nintendo", 1991), await PlatformInfo.LoadAsync(_env.Paths, "snes"));
+        Assert.Contains(list.Items.OfType<PlatformRowViewModel>(), r => r.Title == "Super Famicom");
+    }
+
+    [AvaloniaFact]
+    public async Task Discard_RestoresTheDetails()
+    {
+        var (_, detail) = await OpenAsync();
+        detail.Manufacturer = "Sony";
+
+        detail.DiscardCommand.Execute(null);
+
+        Assert.Equal("Nintendo", detail.Manufacturer);
+        Assert.False(detail.IsDirty);
+    }
+
+    [AvaloniaFact]
+    public async Task Year_NotAYear_BlocksSave()
+    {
+        var (_, detail) = await OpenAsync();
+
+        detail.Year = "19x";
+
+        Assert.True(detail.HasYearError);
+        Assert.False(detail.SaveCommand.CanExecute(null));
+
+        detail.Year = "";
+        Assert.False(detail.HasYearError);
+        Assert.True(detail.SaveCommand.CanExecute(null));
+    }
+
+    [AvaloniaFact]
+    public async Task ShowOnPocket_Off_ArchivesThePlatform()
+    {
+        var (_, detail) = await OpenAsync();
+
+        detail.IsShownOnPocket = false;
+
+        Assert.True(detail.IsArchived);
+        Assert.True(File.Exists(_env.Paths.ArchivedPlatform("snes")));
+        Assert.Contains(detail.Tags, t => t.Text == "Archived");
+
+        detail.IsShownOnPocket = true;
+        Assert.True(File.Exists(_env.Paths.Platform("snes")));
+    }
+
+    [AvaloniaFact]
+    public async Task Remove_OnlyForPlatformsWithoutCores()
+    {
+        _env.Write("Platforms/ws.json", """{"platform":{"name":"WonderSwan"}}""");
+        var (list, detail) = await OpenAsync("ws");
+
+        Assert.True(detail.CanRemove);
+        await detail.RemoveCommand.ExecuteAsync(null);
+
+        Assert.False(File.Exists(_env.Paths.Platform("ws")));
+        Assert.DoesNotContain(list.Platforms, p => p.Id == "ws");
     }
 }

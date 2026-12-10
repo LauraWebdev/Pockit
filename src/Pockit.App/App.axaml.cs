@@ -97,7 +97,7 @@ public partial class App : Application
         var paths = new PocketPaths(folder.Path);
         var services = new CoreServices(_catalog!, _aiCheck!, _gitHub!, _releaseInstaller!, _coreImages!, dialogs, OpenUriAsync, OpenFolderAsync);
         var cores = new CoresViewModel(paths, folder.Device!, services, _settings!);
-        var platforms = new PlatformsViewModel(paths, new PlatformServices(_coreImages!, dialogs, OpenFolderAsync));
+        var platforms = new PlatformsViewModel(paths, new PlatformServices(_coreImages!, dialogs, OpenFolderAsync), cores);
 
         var main = new MainViewModel(folder, _settings!, firmware, cores, platforms);
         mainWindow.DataContext = main;

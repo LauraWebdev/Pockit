@@ -9,7 +9,9 @@
         <entry key="src/Pockit.App/Views/FirmwareView.axaml" value="src/Pockit.App/Pockit.App.csproj" />
         <entry key="src/Pockit.App/Views/InstallPackageView.axaml" value="src/Pockit.App/Pockit.App.csproj" />
         <entry key="src/Pockit.App/Views/MainWindow.axaml" value="src/Pockit.App/Pockit.App.csproj" />
-        <entry key="src/Pockit.App/Views/PlatformsView.axaml" value="src/Pockit.App/Pockit.App.csproj" />
+        <entry key="src/Pockit.App/Views/PlatformDetailView.axaml" value="src/Pockit.App/Pockit.App.csproj" />
+        <entry key="src/Pockit.App/Views/PlatformsView.axaml"
+ value="src/Pockit.App/Pockit.App.csproj" />
 
         <entry key="src/Pockit.App/Views/SettingsView.axaml" value="src/Pockit.App/Pockit.App.csproj" />
         <entry key="src/Pockit.App/Views/StartWindow.axaml" value="src/Pockit.App/Pockit.App.csproj" />

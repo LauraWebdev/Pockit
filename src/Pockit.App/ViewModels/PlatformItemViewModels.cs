@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Pockit.Core.Platforms;
@@ -98,4 +99,24 @@ public sealed partial class PlatformRowViewModel : ViewModelBase
     internal static string FormatGames(int count) => count == 1 ? "1 game" : $"{count.ToString("N0", CultureInfo.CurrentCulture)} games";
 
     private async Task ShowImageAsync(Func<Task<Bitmap?>> load) => Image = await load();
+}
+
+/// <summary>A folder in Games on the detail page</summary>
+public sealed record GameFolderViewModel(GameFolder Folder, string Description, ICommand Open)
+{
+    public string Path => Folder.RelativePath;
+}
+
+/// <summary>A core in Cores using this platform</summary>
+public sealed record PlatformCoreViewModel(PlatformCore Core, string Title, ICommand Open)
+{
+    public string Id => Core.Core.Id;
+
+    public string Subtitle => Core.Core.Metadata.Version is { } version ? $"{Id} · {version.TrimStart('v')}" : Id;
+
+    public string Initials => new string(Core.Core.Author.Where(char.IsLetterOrDigit).Take(2).ToArray()).ToUpperInvariant();
+
+    public string ExtensionsText => PlatformRowViewModel.FormatExtensions(Core.Extensions);
+
+    public string FolderText => Core.Extensions.Count == 0 ? $"Games in Assets/{Core.Core.Metadata.MainPlatformId}" : Core.HasOwnFolder ? "Own folder" : "Shared folder";
 }

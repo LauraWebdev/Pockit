@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Pockit.App.ViewModels;
 using Pockit.App.Views;
+using Pockit.Core.Platforms;
 
 namespace Pockit.App.Tests;
 
@@ -72,5 +73,61 @@ public sealed class PlatformsViewTests : IDisposable
         Assert.Contains("1 game", texts);
         Assert.Contains("1 platform has no installed core.", texts);
         Assert.Contains("No core", texts);
+    }
+
+    [AvaloniaFact]
+    public async Task Detail_ShowsGamesMenuImageDetailsAndCores()
+    {
+        var list = _env.CreatePlatforms();
+        await list.LoadAsync();
+        var vm = new PlatformDetailViewModel(list, list.Platforms.Single(p => p.Id == "snes"));
+        await vm.LoadAsync();
+
+        var window = Show(new PlatformDetailView { DataContext = vm }, height: 1800);
+        await SettleAsync();
+        Screenshot(window, "platforms-detail");
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("Open games folder", texts);
+        Assert.Contains("Accepted file types", texts);
+        Assert.Contains("Assets/snes/common", texts);
+        Assert.Contains("Show in the Pocket menu", texts);
+        Assert.Contains("Cores using this platform", texts);
+        Assert.DoesNotContain("Hidden from the Pocket menu.", texts);
+    }
+
+    [AvaloniaFact]
+    public async Task Detail_Typing_EnablesSaveRightAway()
+    {
+        var list = _env.CreatePlatforms();
+        await list.LoadAsync();
+        var vm = new PlatformDetailViewModel(list, list.Platforms.Single(p => p.Id == "snes"));
+        await vm.LoadAsync();
+        var window = Show(new PlatformDetailView { DataContext = vm }, height: 1800);
+        var save = window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Save");
+        Assert.False(save.IsEffectivelyEnabled);
+
+        var name = window.GetVisualDescendants().OfType<TextBox>().Single(t => Avalonia.Automation.AutomationProperties.GetName(t) == "Name");
+        name.Focus();
+        window.KeyTextInput("!");
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(name.IsFocused);
+        Assert.True(save.IsEffectivelyEnabled);
+    }
+
+    [AvaloniaFact]
+    public async Task Detail_Archived_ShowsTheInfoBar()
+    {
+        var list = _env.CreatePlatforms();
+        await list.LoadAsync();
+        var vm = new PlatformDetailViewModel(list, list.Platforms.Single(p => p.Id == "snes"));
+        await vm.LoadAsync();
+        vm.IsShownOnPocket = false;
+
+        var window = Show(new PlatformDetailView { DataContext = vm });
+        await SettleAsync();
+
+        Assert.Contains("Hidden from the Pocket menu.", VisibleTexts(window));
     }
 }

@@ -76,8 +76,9 @@
 
         <DataTemplate DataType="vm:PlatformRowViewModel">
             <Button Classes="row" Classes.archived="{Binding IsArchived}" Margin="0,0,0,4"
-                    AutomationProperties.Name
-="{Binding Title}"
+                    Command="{Binding $parent[UserControl].((vm:PlatformsViewModel)DataContext).OpenPlatformCommand}"
+                    CommandParameter="{Binding}"
+                    AutomationProperties.Name="{Binding Title}"
                     AutomationProperties.HelpText="{Binding Subtitle}">
                 <Grid ColumnDefinitions="Auto,*,Auto,104,72,56,Auto" ColumnSpacing="16">
                     <Border Classes="thumb" Width="104" Height="33" CornerRadius="3" ClipToBounds="True" Background="#EFEFEF" VerticalAlignment="Center">

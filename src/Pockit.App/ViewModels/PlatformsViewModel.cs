@@ -28,12 +28,14 @@ public sealed partial class PlatformsViewModel : ViewModelBase
     public const string AllCategories = "All";
     public const string Uncategorised = "Uncategorised";
 
+    private readonly CoresViewModel _cores;
     private readonly Dictionary<string, Task<PlatformGames>> _games = new(StringComparer.OrdinalIgnoreCase);
     private List<PlatformRowViewModel> _rows = [];
+
     private CancellationTokenSource? _detailsCancel;
     private Task? _firstLoad;
 
-    public PlatformsViewModel() : this(new PocketPaths(@"E:\"), DesignServices())
+    public PlatformsViewModel() : this(new PocketPaths(@"E:\"), DesignServices(), new CoresViewModel())
     {
         _firstLoad = Task.CompletedTask;
         _rows =
@@ -52,10 +54,12 @@ public sealed partial class PlatformsViewModel : ViewModelBase
 
     /// <param name="paths">The card</param>
     /// <param name="services">Clients and dialogs</param>
-    public PlatformsViewModel(PocketPaths paths, PlatformServices services)
+    /// <param name="cores">Opens core pages</param>
+    public PlatformsViewModel(PocketPaths paths, PlatformServices services, CoresViewModel cores)
     {
         Paths = paths;
         Services = services;
+        _cores = cores;
 
         ShowOptions =
         [
@@ -137,6 +141,8 @@ public sealed partial class PlatformsViewModel : ViewModelBase
 
     public bool IsCorelessVisible => CorelessCount > 0;
 
+    public IReadOnlyList<string> KnownCategories => Platforms.Select(p => p.Category).OfType<string>().Where(c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase).ToArray();
+
     public Task EnsureLoadedAsync() => _firstLoad ??= LoadAsync();
 
     /// <summary>Reads the platforms and cores from the card</summary>
@@ -185,6 +191,46 @@ public sealed partial class PlatformsViewModel : ViewModelBase
         }
 
         return task;
+    }
+
+    public void ForgetGames(string platformId) => _games.Remove(platformId);
+
+    public void Update(PlatformInfo platform)
+    {
+        Platforms = Platforms.Select(p => p.Id.Equals(platform.Id, StringComparison.OrdinalIgnoreCase) ? platform : p).ToArray();
+        Rebuild();
+    }
+
+    public void Remove(string platformId)
+    {
+        Platforms = Platforms.Where(p => !p.Id.Equals(platformId, StringComparison.OrdinalIgnoreCase)).ToArray();
+        Rebuild();
+    }
+
+    public async Task OpenCoreAsync(string coreId, string title)
+    {
+        if (Host is null)
+        {
+            return;
+        }
+
+        await _cores.EnsureLoadedAsync();
+        var detail = new CoreDetailViewModel(_cores, coreId);
+        Host.OpenSubPage(title, detail);
+        await detail.LoadAsync();
+    }
+
+    [RelayCommand]
+    private void OpenPlatform(PlatformRowViewModel? row)
+    {
+        if (row is null || Host is null)
+        {
+            return;
+        }
+
+        var detail = new PlatformDetailViewModel(this, row.Platform);
+        Host.OpenSubPage(row.Title, detail);
+        _ = detail.LoadAsync();
     }
 
     [RelayCommand]
