@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Pockit.App.Services;
 using Pockit.Core.Platforms;
 
 namespace Pockit.App.ViewModels;
@@ -168,6 +169,32 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase
         }
     }
 
+    [RelayCommand]
+    private async Task ImportImageAsync()
+    {
+        if (await _owner.Services.Dialogs.PickPictureAsync() is not { } path)
+        {
+            return;
+        }
+
+        Bitmap picture;
+        try
+        {
+            picture = await Task.Run(() => PlatformPictures.OpenGreyscale(path));
+        }
+        catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            ShowError($"{Path.GetFileName(path)} can't be opened. Choose a PNG or JPG picture.");
+            return;
+        }
+
+        var crop = new ImageCropViewModel(Title, picture);
+        if (await _owner.Services.Dialogs.CropAsync(crop))
+        {
+            await WriteImageAsync(crop.Result().Encode());
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(CanSave))]
     private Task SaveAsync() => SaveAsync(Platform with { Name = Name?.Trim(), Category = Category?.Trim(), Manufacturer = Manufacturer?.Trim(), Year = ParseYear(Year) });
 
@@ -223,6 +250,24 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase
 
         OnPropertyChanged(nameof(IsShownOnPocket));
         ShowTags();
+    }
+
+    private async Task WriteImageAsync(byte[] data)
+    {
+        try
+        {
+            var path = _owner.Paths.PlatformImage(Id);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            await File.WriteAllBytesAsync(path, data);
+            _owner.Services.Images.ForgetPlatform(Id);
+            Banner = await _owner.Services.Images.GetPlatformAsync(_owner.Paths, Id);
+            _owner.Update(Platform);
+            IsErrorOpen = false;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            ShowCardError();
+        }
     }
 
     private async Task OpenAsync(string folder)

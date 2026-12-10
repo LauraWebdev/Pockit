@@ -47,6 +47,8 @@ public sealed class CoreImages(CoreCatalogClient? catalog)
 
     public void Forget(string coreId) => _cache.Remove("card:" + coreId);
 
+    public void ForgetPlatform(string platformId) => _cache.Remove("platform:" + platformId);
+
     /// <summary>Turns a Pocket image into a bitmap</summary>
     public static Bitmap ToBitmap(PocketImage image)
     {

@@ -130,4 +130,17 @@ public sealed class PlatformsViewTests : IDisposable
 
         Assert.Contains("Hidden from the Pocket menu.", VisibleTexts(window));
     }
+
+    [AvaloniaFact]
+    public void Crop_ShowsTheFrameAndZoom()
+    {
+        var source = new Avalonia.Media.Imaging.WriteableBitmap(new Avalonia.PixelSize(800, 400), new Avalonia.Vector(96, 96));
+        var crop = new ImageCropViewModel("Super Nintendo", source);
+
+        var window = Show(new ImageCropView { DataContext = crop }, 600, 400);
+        Screenshot(window, "platforms-crop");
+
+        Assert.Contains("100%", VisibleTexts(window));
+        Assert.Contains(window.GetVisualDescendants().OfType<Slider>(), s => s.Value == 1);
+    }
 }

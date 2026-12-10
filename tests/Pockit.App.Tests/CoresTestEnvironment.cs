@@ -203,6 +203,14 @@ public sealed class CoresTestEnvironment : IDisposable
 
 public sealed class FakeDialogs : ICoreDialogs, IPlatformDialogs
 {
+    public string? PictureToPick { get; set; }
+
+    public Func<ImageCropViewModel, bool>? OnCrop { get; set; }
+
+    public Task<string?> PickPictureAsync() => Task.FromResult(PictureToPick);
+
+    public Task<bool> CropAsync(ImageCropViewModel crop) => Task.FromResult(OnCrop?.Invoke(crop) ?? false);
+
     public string? ZipToPick
  { get; set; }
 

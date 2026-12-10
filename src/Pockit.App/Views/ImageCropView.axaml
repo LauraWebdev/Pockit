@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="552"
+             x:Class="Pockit.App.Views.ImageCropView"
+             x:DataType="vm:ImageCropViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border#Frame:focus-visible">
+            <Setter Property="BorderBrush" Value="{DynamicResource FocusStrokeColorOuterBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel>
+        <TextBlock Classes="secondary" TextWrapping="Wrap"
+                   Text="Drag the picture or use the arrow keys to place it. The Pocket shows it in greyscale." />
+
+        <Border Padding="14" Margin="0,16,0,0" CornerRadius="{DynamicResource OverlayCornerRadius}"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+            <StackPanel Spacing="8" HorizontalAlignment="Center">
+                <Border x:Name="Frame" Width="525" Height="169" BorderThickness="2" BorderBrush="Transparent"
+                        CornerRadius="{DynamicResource ControlCornerRadius}" Focusable="True" Cursor="SizeAll"
+                        AutomationProperties.Name="Image position. Use the arrow keys to move the picture.">
+                    <Canvas Width="521" Height="165" ClipToBounds="True" Background="White">
+                        <Image Source="{Binding Source}" Width="{Binding ImageWidth}" Height="{Binding ImageHeight}"
+                               Canvas.Left="{Binding OffsetX}" Canvas.Top="{Binding OffsetY}" Stretch="Fill"
+                               RenderOptions.BitmapInterpolationMode="HighQuality" />
+                    </Canvas>
+                </Border>
+                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Preview · 521 × 165" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Border>
+
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto,48" ColumnSpacing="8" Margin="0,16,0,0">
+            <TextBlock Text="Zoom" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <ic:SymbolIcon Grid.Column="1" Symbol="ZoomOut" FontSize="16" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           VerticalAlignment="Center" />
+            <Slider Grid.Column="2" Minimum="1" Maximum="{x:Static vm:ImageCropViewModel.MaxZoom}" Value="{Binding Zoom}"
+                    SmallChange="0.1" LargeChange="0.5" AutomationProperties.Name="Zoom" />
+            <ic:SymbolIcon Grid.Column="3" Symbol="ZoomIn" FontSize="16" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           VerticalAlignment="Center" />
+            <TextBlock Grid.Column="4" Text="{Binding ZoomText}" TextAlignment="Right" VerticalAlignment="Center" />
+        </Grid>
+    </StackPanel>
+</UserControl>

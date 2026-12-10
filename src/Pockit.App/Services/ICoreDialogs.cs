@@ -17,8 +17,7 @@ public interface ICoreDialogs
     Task<bool> ConfirmAsync(string title, string message, string action);
 }
 
-public sealed class ContentDialogs
-(TopLevel topLevel) : ICoreDialogs, IPlatformDialogs
+public sealed partial class ContentDialogs(TopLevel topLevel) : ICoreDialogs, IPlatformDialogs
 {
     public async Task<string?> PickZipAsync()
     {

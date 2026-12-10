@@ -219,3 +219,29 @@ public sealed class PlatformDetailViewModelTests : IDisposable
         Assert.DoesNotContain(list.Platforms, p => p.Id == "ws");
     }
 }
+
+public class ImageCropViewModelTests
+{
+    [AvaloniaFact]
+    public void Crop_CoversTheFrameAndClampsMoves()
+    {
+        var source = new Avalonia.Media.Imaging.WriteableBitmap(new Avalonia.PixelSize(1042, 660), new Avalonia.Vector(96, 96));
+        var crop = new ImageCropViewModel("Test", source);
+
+        Assert.Equal(0.5, crop.MinScale);
+        Assert.Equal(0, crop.OffsetX);
+        Assert.Equal(-82.5, crop.OffsetY);
+
+        crop.Move(100, -1000);
+        Assert.Equal(0, crop.OffsetX);
+        Assert.Equal(165 - 330, crop.OffsetY);
+
+        crop.Zoom = 2;
+        Assert.Equal(1042, crop.ImageWidth);
+        Assert.InRange(crop.OffsetX, 521 - 1042, 0);
+
+        var image = crop.Result();
+        Assert.Equal(521, image.Width);
+        Assert.Equal(165, image.Height);
+    }
+}
