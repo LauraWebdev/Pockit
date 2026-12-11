@@ -1,0 +1,187 @@
+name: Release
+
+# Runs once when a branch named release/<version> is created
+on:
+  create:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  APP_ID: media.laura.pockit
+  APP_PROJECT: src/Pockit.App/Pockit.App.csproj
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Resolve version
+    if: github.ref_type == 'branch' && startsWith(github.ref_name, 'release/')
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      numeric: ${{ steps.version.outputs.numeric }}
+    steps:
+      - id: version
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#release/}"
+          if [[ ! "$version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Branch '$GITHUB_REF_NAME' must be named release/MAJOR.MINOR.PATCH (optionally -suffix)."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "numeric=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          echo "Releasing v$version"
+
+  test:
+    name: Test
+    needs: version
+    uses: ./.github/workflows/test.yml
+
+  windows:
+    name: Windows packages
+    needs: [version, test]
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      NUMERIC_VERSION: ${{ needs.version.outputs.numeric }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Publish portable (single file)
+        run: >
+          dotnet publish $env:APP_PROJECT -c Release -r win-x64 --self-contained
+          -p:Version=$env:VERSION
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:DebugType=none
+          -o publish/portable
+
+      - name: Publish installer payload
+        run: >
+          dotnet publish $env:APP_PROJECT -c Release -r win-x64 --self-contained
+          -p:Version=$env:VERSION
+          -p:DebugType=none
+          -o publish/installer
+
+      - name: Package portable zip
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path publish/portable/*.exe -DestinationPath "dist/Pockit-$env:VERSION-win-x64-portable.zip"
+
+      - name: Build installer
+        run: |
+          choco install innosetup --no-progress -y
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" `
+            "/DAppVersion=$env:VERSION" `
+            "/DAppNumericVersion=$env:NUMERIC_VERSION" `
+            "/DSourceDir=$env:GITHUB_WORKSPACE\publish\installer" `
+            "/DOutputDir=$env:GITHUB_WORKSPACE\dist" `
+            packaging/windows/Pockit.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*
+          if-no-files-found: error
+
+  linux:
+    name: Linux packages
+    needs: [version, test]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Publish
+        run: >
+          dotnet publish "$APP_PROJECT" -c Release -r linux-x64 --self-contained
+          -p:Version="$VERSION"
+          -p:DebugType=none
+          -o publish/linux-x64
+
+      - name: Build AppImage
+        run: |
+          appdir=build/Pockit.AppDir
+          mkdir -p "$appdir/usr/lib/pockit" dist
+          cp -a publish/linux-x64/. "$appdir/usr/lib/pockit/"
+          install -Dm755 packaging/linux/AppRun "$appdir/AppRun"
+          install -Dm644 "packaging/linux/$APP_ID.desktop" "$appdir/$APP_ID.desktop"
+          install -Dm644 "packaging/linux/$APP_ID.desktop" "$appdir/usr/share/applications/$APP_ID.desktop"
+          install -Dm644 src/Pockit.App/Assets/pockit-mark.svg "$appdir/$APP_ID.svg"
+          install -Dm644 src/Pockit.App/Assets/pockit-mark.svg "$appdir/usr/share/icons/hicolor/scalable/apps/$APP_ID.svg"
+
+          wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -O build/appimagetool
+          chmod +x build/appimagetool
+          # Runners have no FUSE, so let the tool unpack itself.
+          APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 build/appimagetool "$appdir" "dist/Pockit-$VERSION-linux-x86_64.AppImage"
+
+      - name: Install Flatpak tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+
+      - name: Build Flatpak
+        run: |
+          flatpak-builder --user --install-deps-from=flathub --disable-rofiles-fuse \
+            --force-clean --repo=build/flatpak-repo build/flatpak-build \
+            "packaging/linux/$APP_ID.yml"
+          flatpak build-bundle build/flatpak-repo "dist/Pockit-$VERSION-linux-x86_64.flatpak" "$APP_ID" \
+            --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Draft GitHub release
+    needs: [version, windows, linux]
+    runs-on: ubuntu-latest
+    env:
+      TAG: v${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create or update draft release
+        run: |
+          ls -l dist
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" != "true" ]; then
+              echo "::error::Release $TAG is already published; not replacing its assets."
+              exit 1
+            fi
+            gh release edit "$TAG" --target "$GITHUB_SHA"
+            gh release upload "$TAG" dist/* --clobber
+          else
+            prerelease=()
+            [[ "$TAG" == *-* ]] && prerelease=(--prerelease)
+            gh release create "$TAG" dist/* "${prerelease[@]}" \
+              --draft \
+              --title "Pockit $TAG" \
+              --target "$GITHUB_SHA" \
+              --generate-notes
+          fi

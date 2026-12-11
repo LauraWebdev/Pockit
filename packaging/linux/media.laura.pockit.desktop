@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Pockit
+Comment=Manage your Analogue Pocket
+Exec=pockit %U
+Icon=media.laura.pockit
+Terminal=false
+Categories=Utility;

@@ -1,0 +1,40 @@
+id: media.laura.pockit
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+command: pockit
+finish-args:
+  - --share=ipc
+  - --socket=x11
+  - --device=dri
+  - --share=network
+  - --filesystem=home
+  - --filesystem=/media
+  - --filesystem=/run/media
+  - --filesystem=/mnt
+modules:
+  - name: pockit
+    buildsystem: simple
+    build-options:
+      no-debuginfo: true
+      strip: false
+    sources:
+      - type: dir
+        path: ../../publish/linux-x64
+        dest: app
+      - type: file
+        path: media.laura.pockit.desktop
+      - type: file
+        path: ../../src/Pockit.App/Assets/pockit-mark.svg
+        dest-filename: media.laura.pockit.svg
+      - type: script
+        dest-filename: pockit
+        commands:
+          - exec /app/lib/pockit/Pockit.App "$@"
+    build-commands:
+      - mkdir -p /app/lib/pockit
+      - cp -a app/. /app/lib/pockit/
+      - chmod +x /app/lib/pockit/Pockit.App
+      - install -Dm755 pockit /app/bin/pockit
+      - install -Dm644 media.laura.pockit.desktop /app/share/applications/media.laura.pockit.desktop
+      - install -Dm644 media.laura.pockit.svg /app/share/icons/hicolor/scalable/apps/media.laura.pockit.svg
