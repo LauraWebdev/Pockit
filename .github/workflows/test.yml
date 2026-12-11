@@ -3,6 +3,11 @@ name: Test
 on:
   push:
     branches: [dev]
+    paths:
+      - src/**
+      - tests/**
+      - Pockit.slnx
+      - .github/workflows/test.yml
   workflow_call:
   workflow_dispatch:
 
