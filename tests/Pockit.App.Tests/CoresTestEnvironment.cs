@@ -242,11 +242,15 @@ public sealed class FakeDialogs : ICoreDialogs, IPlatformDialogs
 
     public Func<PackImagePickerViewModel, Task<bool>>? OnImagePicker { get; set; }
 
+    public Func<PackDataPickerViewModel, Task<bool>>? OnDataPicker { get; set; }
+
     public Task<string?> PickPictureAsync() => Task.FromResult(PictureToPick);
 
     public Task<bool> CropAsync(ImageCropViewModel crop) => Task.FromResult(OnCrop?.Invoke(crop) ?? false);
 
     public Task<bool> ChooseImageAsync(PackImagePickerViewModel picker) => OnImagePicker?.Invoke(picker) ?? Task.FromResult(false);
+
+    public Task<bool> ChooseDataAsync(PackDataPickerViewModel picker) => OnDataPicker?.Invoke(picker) ?? Task.FromResult(false);
 
     public string? ZipToPick { get; set; }
 

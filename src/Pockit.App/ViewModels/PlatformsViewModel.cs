@@ -391,6 +391,8 @@ public sealed partial class PlatformsViewModel : ViewModelBase
 
         public Task<bool> ChooseImageAsync(PackImagePickerViewModel picker) => Task.FromResult(false);
 
+        public Task<bool> ChooseDataAsync(PackDataPickerViewModel picker) => Task.FromResult(false);
+
         public Task<bool> ConfirmAsync(string title, string message, string action) => Task.FromResult(false);
     }
 }

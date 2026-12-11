@@ -1,0 +1,94 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:c="using:Pockit.App.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="552"
+             x:Class="Pockit.App.Views.PackDataPickerView"
+             x:DataType="vm:PackDataPickerViewModel">
+
+    <Design.DataContext>
+        <vm:PackDataPickerViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.value.changed">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.value.same">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel>
+        <TextBlock Classes="secondary" Text="Pick a community data pack to replace the name, category, manufacturer or year." TextWrapping="Wrap" />
+
+        <Grid ColumnDefinitions="*,Auto" Margin="1,20,0,8">
+            <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Data packs" />
+            <ui:FAProgressRing Grid.Column="1" Width="16" Height="16" IsIndeterminate="True" IsVisible="{Binding IsLoading}"
+                               AutomationProperties.Name="Loading data packs" />
+        </Grid>
+
+        <c:StackedInfoBar Severity="Informational" Text="{Binding Status}" IsOpen="{Binding HasStatus}" IsClosable="False"
+                          Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite" />
+
+        <ListBox Classes="packs" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" MaxHeight="200"
+                 AutomationProperties.Name="Data packs">
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem" x:DataType="vm:PackDataOptionViewModel">
+                    <Setter Property="IsEnabled" Value="{Binding IsAvailable}" />
+                </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:PackDataOptionViewModel">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <Border Classes="pill" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding By}"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Summary}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- What changes -->
+        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="What changes" Margin="1,20,0,8" />
+        <Border CornerRadius="{DynamicResource OverlayCornerRadius}" ClipToBounds="True"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+            <StackPanel>
+                <Grid ColumnDefinitions="112,*,*" ColumnSpacing="12" Margin="16,8">
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Detail" />
+                    <TextBlock Grid.Column="1" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Yours" />
+                    <TextBlock Grid.Column="2" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="From the pack" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Fields}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PlatformFieldChangeViewModel">
+                            <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" Padding="16,10">
+                                <Grid ColumnDefinitions="112,*,*" ColumnSpacing="12">
+                                    <TextBlock Text="{Binding Label}" Classes="secondary" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Classes="value" Classes.same="{Binding IsSame}" Text="{Binding Yours}"
+                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Classes="value" Classes.changed="{Binding IsChanged}" Classes.same="{Binding IsSame}"
+                                                   Text="{Binding Theirs}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                        <Border Classes="tag success" IsVisible="{Binding IsChanged}">
+                                            <TextBlock Text="Changed" />
+                                        </Border>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

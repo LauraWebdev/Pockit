@@ -18,6 +18,8 @@ public interface IPlatformDialogs
 
     Task<bool> ChooseImageAsync(PackImagePickerViewModel picker);
 
+    Task<bool> ChooseDataAsync(PackDataPickerViewModel picker);
+
     Task<bool> ConfirmAsync(string title, string message, string action);
 }
 
@@ -42,6 +44,9 @@ public sealed partial class ContentDialogs
 
     public async Task<bool> ChooseImageAsync(PackImagePickerViewModel picker) =>
         await ShowWideAsync(picker.Title, new PackImagePickerView { DataContext = picker }, "Apply", picker) == FAContentDialogResult.Primary;
+
+    public async Task<bool> ChooseDataAsync(PackDataPickerViewModel picker) =>
+        await ShowWideAsync(picker.Title, new PackDataPickerView { DataContext = picker }, "Apply", picker) == FAContentDialogResult.Primary;
 
     /// <param name="choice">Turns the primary button on and off</param>
     private async Task<FAContentDialogResult> ShowWideAsync(string title, Control content, string primary, IPackChoice? choice)

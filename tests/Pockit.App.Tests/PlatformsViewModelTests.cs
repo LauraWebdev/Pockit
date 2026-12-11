@@ -228,6 +228,36 @@ public sealed class PlatformDetailViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task FromDataPack_AppliesTheChosenPack()
+    {
+        var (_, detail) = await OpenAsync();
+        PackDataPickerViewModel? shown = null;
+        _env.Dialogs.OnDataPicker = async picker =>
+        {
+            shown = picker;
+            while (picker.IsLoading || picker.Options.Count == 0)
+            {
+                await Task.Delay(10);
+            }
+
+            return true;
+        };
+
+        await detail.FromDataPackCommand.ExecuteAsync(null);
+
+        Assert.Equal(["1 change", "Same as yours"], shown!.Options.Select(o => o.Summary));
+        Assert.Equal("Apply 1 change", shown.ApplyText);
+        Assert.Equal(["Name"], shown.Fields.Where(f => f.IsChanged).Select(f => f.Label));
+        Assert.Equal("Super Famicom", detail.Name);
+        Assert.True(detail.SaveCommand.CanExecute(null));
+
+        detail.Manufacturer = "Nintendo Co.";
+        await detail.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(new PlatformInfo("snes", "Super Famicom", "Console", "Nintendo Co.", 1990), await PlatformInfo.LoadAsync(_env.Paths, "snes"));
+    }
+
+    [AvaloniaFact]
     public async Task FromImagePack_WritesThePackImage()
     {
         var (_, detail) = await OpenAsync();

@@ -93,6 +93,7 @@ public sealed class PlatformsViewTests : IDisposable
         Assert.Contains("Assets/snes/common", texts);
         Assert.Contains("Show in the Pocket menu", texts);
         Assert.Contains("From Image Pack", texts);
+        Assert.Contains("From Data Pack", texts);
         Assert.Contains("Cores using this platform", texts);
         Assert.DoesNotContain("Hidden from the Pocket menu.", texts);
     }
@@ -150,6 +151,27 @@ public sealed class PlatformsViewTests : IDisposable
         Assert.Contains("Platform Images", texts);
         Assert.Contains("pixelfolk · Japan", texts);
         Assert.True(picker.CanApply);
+    }
+
+    [AvaloniaFact]
+    public async Task DataPicker_ShowsWhatChanges()
+    {
+        var list = _env.CreatePlatforms();
+        await list.LoadAsync();
+        var picker = new PackDataPickerViewModel(list.Platforms.Single(p => p.Id == "snes"));
+        await picker.LoadAsync(_env.PlatformServices.Packs, list.GetPacksAsync());
+
+        var window = Show(new PackDataPickerView { DataContext = picker }, 600, 700);
+        await SettleAsync();
+        Screenshot(window, "platforms-data-pack");
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("1 change", texts);
+        Assert.Contains("Same as yours", texts);
+        Assert.Contains("Super Famicom", texts);
+        Assert.Contains("Changed", texts);
+        var disabled = window.GetVisualDescendants().OfType<ListBoxItem>().Where(i => !i.IsEnabled).ToList();
+        Assert.Single(disabled);
     }
 
     [AvaloniaFact]

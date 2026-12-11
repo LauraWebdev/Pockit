@@ -206,6 +206,18 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase
         }
     }
 
+    [RelayCommand]
+    private async Task FromDataPackAsync()
+    {
+        var picker = new PackDataPickerViewModel(Platform);
+        _ = picker.LoadAsync(_owner.Services.Packs, _owner.GetPacksAsync());
+        if (await _owner.Services.Dialogs.ChooseDataAsync(picker) && picker.Result is { } result)
+        {
+            // Fills the form, Save writes it
+            ShowFields(result);
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(CanSave))]
     private Task SaveAsync() => SaveAsync(Platform with { Name = Name?.Trim(), Category = Category?.Trim(), Manufacturer = Manufacturer?.Trim(), Year = ParseYear(Year) });
 

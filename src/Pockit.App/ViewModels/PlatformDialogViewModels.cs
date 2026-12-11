@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -106,6 +107,137 @@ public sealed partial class PackImagePickerViewModel : ViewModelBase, IPackChoic
     internal static string PackTitle(PlatformPack pack) => pack.Repository.Replace('-', ' ').Replace('_', ' ');
 
     internal static string PackBy(PlatformPack pack) => $"{pack.Owner} · {pack.VariantName}";
+}
+
+/// <summary>A name, category, manufacturer or year in the From Data Pack dialog</summary>
+public sealed record PlatformFieldChangeViewModel(string Label, string Yours, string Theirs, bool IsChanged)
+{
+    public bool IsSame => !IsChanged;
+}
+
+/// <summary>A data pack in the From Data Pack dialog</summary>
+public sealed record PackDataOptionViewModel(string Title, string By, PlatformInfo Data, int ChangeCount)
+{
+    public bool IsAvailable => ChangeCount > 0;
+
+    public string Summary => ChangeCount switch
+    {
+        0 => "Same as yours",
+        1 => "1 change",
+        var count => $"{count} changes",
+    };
+}
+
+/// <summary>Picks platform details from the data packs</summary>
+public sealed partial class PackDataPickerViewModel : ViewModelBase, IPackChoice
+{
+    public PackDataPickerViewModel() : this(new PlatformInfo("snes", "Super Nintendo", "Console", "Nintendo", 1990))
+    {
+    }
+
+    public PackDataPickerViewModel(PlatformInfo current)
+    {
+        Current = current;
+        ShowFields();
+    }
+
+    public PlatformInfo Current { get; }
+
+    public string Title => $"{Current.DisplayName} details";
+
+    public ObservableCollection<PackDataOptionViewModel> Options { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanApply), nameof(ApplyText))]
+    public partial PackDataOptionViewModel? Selected { get; set; }
+
+    public ObservableCollection<PlatformFieldChangeViewModel> Fields { get; } = [];
+
+    public bool CanApply => Selected?.ChangeCount > 0;
+
+    public string ApplyText => Selected?.ChangeCount switch
+    {
+        1 => "Apply 1 change",
+        > 1 and var count => $"Apply {count} changes",
+        _ => "Apply",
+    };
+
+    /// <summary>The current platform with the details of the chosen pack</summary>
+    public PlatformInfo? Result => Selected is { } selected
+        ? Current with { Name = selected.Data.Name, Category = selected.Data.Category, Manufacturer = selected.Data.Manufacturer, Year = selected.Data.Year }
+        : null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasStatus))]
+    public partial string? Status { get; private set; }
+
+    public bool HasStatus => Status is not null;
+
+    [ObservableProperty]
+    public partial bool IsLoading { get; private set; }
+
+    public async Task LoadAsync(PlatformPackClient client, Task<PlatformPackList> packs)
+    {
+        IsLoading = true;
+        Status = null;
+        var failed = new List<string>();
+        try
+        {
+            var list = await packs;
+            failed.AddRange(list.FailedSources);
+            foreach (var pack in list.Packs.Where(p => p.HasData(Current.Id)))
+            {
+                try
+                {
+                    if (await Task.Run(() => client.GetDataAsync(pack, Current.Id)) is { } data)
+                    {
+                        Options.Add(new PackDataOptionViewModel(PackImagePickerViewModel.PackTitle(pack), PackImagePickerViewModel.PackBy(pack), data, Changes(data).Count(c => c.IsChanged)));
+                    }
+                }
+                catch (ApiException)
+                {
+                    if (!failed.Contains(pack.Source))
+                    {
+                        failed.Add(pack.Source);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+
+        Selected = Options.FirstOrDefault(o => o.IsAvailable);
+        Status = failed.Count > 0 ? $"Couldn't reach {string.Join(", ", failed)}. Check your internet connection and try again."
+            : Options.Count == 0 ? $"None of your data packs has details for {Current.DisplayName}."
+            : Selected is null ? $"Your details for {Current.DisplayName} match every data pack."
+            : null;
+    }
+
+    partial void OnSelectedChanged(PackDataOptionViewModel? value) => ShowFields();
+
+    private void ShowFields()
+    {
+        Fields.Clear();
+        foreach (var field in Changes(Selected?.Data))
+        {
+            Fields.Add(field);
+        }
+    }
+
+    private IEnumerable<PlatformFieldChangeViewModel> Changes(PlatformInfo? theirs)
+    {
+        yield return Change("Name", Current.Name, theirs?.Name);
+        yield return Change("Category", Current.Category, theirs?.Category);
+        yield return Change("Manufacturer", Current.Manufacturer, theirs?.Manufacturer);
+        yield return Change("Year", Current.Year?.ToString(CultureInfo.CurrentCulture), theirs?.Year?.ToString(CultureInfo.CurrentCulture));
+
+        PlatformFieldChangeViewModel Change(string label, string? yours, string? other) => new(label, Text(yours),
+            theirs is null ? "" : Text(other), theirs is not null && !string.Equals(yours?.Trim() ?? "", other?.Trim() ?? "", StringComparison.Ordinal));
+    }
+
+    private static string Text(string? value) => string.IsNullOrWhiteSpace(value) ? "—" : value.Trim();
 }
 
 /// <summary>Places a picture in the frame</summary>
