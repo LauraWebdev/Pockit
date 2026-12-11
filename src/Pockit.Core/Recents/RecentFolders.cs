@@ -7,7 +7,7 @@ namespace Pockit.Core.Recents;
 public sealed record RecentFolder(string Path, DateTimeOffset LastOpened);
 
 /// <summary>
-/// The list of recently opened folders, newest first. Paths are compared case-insensitively
+/// The list of recently opened folders, newest first. Paths are compared case-insensitively on Windows and macOS
 /// </summary>
 public sealed class RecentFolderList
 {

@@ -6,27 +6,30 @@ public class RecentFoldersTests
 {
     private static readonly DateTimeOffset Monday = new(2026, 12, 7, 9, 0, 0, TimeSpan.Zero);
 
+    /// <summary>An absolute path on this OS</summary>
+    private static string Dir(string name) => Path.Combine(Path.GetPathRoot(Path.GetTempPath())!, name);
+
     [Fact]
     public void Touch_PutsTheNewestFirst()
     {
         var list = new RecentFolderList();
-        list.Touch(@"C:\one", Monday);
-        list.Touch(@"C:\two", Monday.AddHours(1));
+        list.Touch(Dir("one"), Monday);
+        list.Touch(Dir("two"), Monday.AddHours(1));
 
-        Assert.Equal([@"C:\two", @"C:\one"], list.Items.Select(i => i.Path));
+        Assert.Equal([Dir("two"), Dir("one")], list.Items.Select(i => i.Path));
     }
 
     [Fact]
     public void Touch_MovesAnExistingEntryUpInsteadOfAddingIt()
     {
         var list = new RecentFolderList();
-        list.Touch(@"C:\one", Monday);
-        list.Touch(@"C:\two", Monday.AddHours(1));
+        list.Touch(Dir("one"), Monday);
+        list.Touch(Dir("two"), Monday.AddHours(1));
 
-        list.Touch(@"C:\one\", Monday.AddHours(2));
+        list.Touch(Dir("one") + Path.DirectorySeparatorChar, Monday.AddHours(2));
 
         Assert.Equal(2, list.Items.Count);
-        Assert.Equal(@"C:\one", list.Items[0].Path);
+        Assert.Equal(Dir("one"), list.Items[0].Path);
         Assert.Equal(Monday.AddHours(2), list.Items[0].LastOpened);
     }
 
@@ -47,21 +50,21 @@ public class RecentFoldersTests
         var list = new RecentFolderList();
         for (var i = 0; i <= RecentFolderList.MaxCount; i++)
         {
-            list.Touch($@"C:\f{i}", Monday.AddMinutes(i));
+            list.Touch(Dir($"f{i}"), Monday.AddMinutes(i));
         }
 
         Assert.Equal(RecentFolderList.MaxCount, list.Items.Count);
-        Assert.DoesNotContain(list.Items, item => item.Path == @"C:\f0");
+        Assert.DoesNotContain(list.Items, item => item.Path == Dir("f0"));
     }
 
     [Fact]
     public void Remove_TakesTheEntryOff()
     {
         var list = new RecentFolderList();
-        list.Touch(@"C:\one", Monday);
+        list.Touch(Dir("one"), Monday);
 
-        Assert.True(list.Remove(@"C:\one"));
-        Assert.False(list.Remove(@"C:\one"));
+        Assert.True(list.Remove(Dir("one")));
+        Assert.False(list.Remove(Dir("one")));
         Assert.Empty(list.Items);
     }
 
@@ -69,13 +72,13 @@ public class RecentFoldersTests
     public void Constructor_SortsAndSkipsDuplicatesAndBlankPaths()
     {
         var list = new RecentFolderList([
-            new RecentFolder(@"C:\old", Monday),
+            new RecentFolder(Dir("old"), Monday),
             new RecentFolder("", Monday),
-            new RecentFolder(@"C:\new", Monday.AddDays(1)),
-            new RecentFolder(@"C:\new\", Monday.AddDays(-1)),
+            new RecentFolder(Dir("new"), Monday.AddDays(1)),
+            new RecentFolder(Dir("new") + Path.DirectorySeparatorChar, Monday.AddDays(-1)),
         ]);
 
-        Assert.Equal([@"C:\new", @"C:\old"], list.Items.Select(i => i.Path));
+        Assert.Equal([Dir("new"), Dir("old")], list.Items.Select(i => i.Path));
     }
 
     [Fact]
