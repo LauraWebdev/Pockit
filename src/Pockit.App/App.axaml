@@ -27,7 +27,6 @@
     </Application.Resources>
 
     <Application.DataTemplates>
-        <!-- Tags next to core names, coloured like the info bar severities -->
         <DataTemplate DataType="vm:CoreTagViewModel">
             <Border Classes="tag" Classes.caution="{Binding IsCaution}" Classes.critical="{Binding IsCritical}"
                     Classes.success="{Binding IsSuccess}">
@@ -55,7 +54,6 @@
             <Setter Property="Margin" Value="0,14,0,0" />
         </Style>
 
-        <!-- Tags -->
         <Style Selector="Border.tag">
             <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
             <Setter Property="Padding" Value="6,1" />
