@@ -92,6 +92,7 @@ public sealed class PlatformsViewTests : IDisposable
         Assert.Contains("Accepted file types", texts);
         Assert.Contains("Assets/snes/common", texts);
         Assert.Contains("Show in the Pocket menu", texts);
+        Assert.Contains("From Image Pack", texts);
         Assert.Contains("Cores using this platform", texts);
         Assert.DoesNotContain("Hidden from the Pocket menu.", texts);
     }
@@ -132,6 +133,26 @@ public sealed class PlatformsViewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task ImagePicker_ShowsThePacksAndTheCurrentImage()
+    {
+        var list = _env.CreatePlatforms();
+        await list.LoadAsync();
+        var picker = new PackImagePickerViewModel("Super Nintendo", null);
+        await picker.LoadAsync(_env.PlatformServices.Packs, list.GetPacksAsync(), "snes");
+        picker.Selected = picker.Options[1];
+
+        var window = Show(new PackImagePickerView { DataContext = picker }, 600, 700);
+        await SettleAsync();
+        Screenshot(window, "platforms-image-pack");
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("In use", texts);
+        Assert.Contains("Platform Images", texts);
+        Assert.Contains("pixelfolk · Japan", texts);
+        Assert.True(picker.CanApply);
+    }
+
+    [AvaloniaFact]
     public void Crop_ShowsTheFrameAndZoom()
     {
         var source = new Avalonia.Media.Imaging.WriteableBitmap(new Avalonia.PixelSize(800, 400), new Avalonia.Vector(96, 96));
@@ -142,5 +163,20 @@ public sealed class PlatformsViewTests : IDisposable
 
         Assert.Contains("100%", VisibleTexts(window));
         Assert.Contains(window.GetVisualDescendants().OfType<Slider>(), s => s.Value == 1);
+    }
+
+    [AvaloniaFact]
+    public void Settings_ListsThePackSources()
+    {
+        var window = Show(new SettingsView { DataContext = _env.Settings }, height: 1400);
+        var expander = window.GetVisualDescendants().OfType<FluentAvalonia.UI.Controls.FASettingsExpander>().Single(e => e.Name == "PackSources");
+        expander.IsExpanded = true;
+        Dispatcher.UIThread.RunJobs();
+        Screenshot(window, "platforms-settings");
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("Image and data pack sources", texts);
+        Assert.Contains("pocket-sync community packs", texts);
+        Assert.Contains("Add source", window.GetVisualDescendants().OfType<Button>().Select(b => b.Content as string));
     }
 }

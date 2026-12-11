@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -14,6 +15,8 @@ public interface IPlatformDialogs
     Task<string?> PickPictureAsync();
 
     Task<bool> CropAsync(ImageCropViewModel crop);
+
+    Task<bool> ChooseImageAsync(PackImagePickerViewModel picker);
 
     Task<bool> ConfirmAsync(string title, string message, string action);
 }
@@ -35,19 +38,44 @@ public sealed partial class ContentDialogs
     }
 
     public async Task<bool> CropAsync(ImageCropViewModel crop) =>
-        await ShowWideAsync(crop.Title, new ImageCropView { DataContext = crop }, "Save") == FAContentDialogResult.Primary;
+        await ShowWideAsync(crop.Title, new ImageCropView { DataContext = crop }, "Save", null) == FAContentDialogResult.Primary;
 
-    private async Task<FAContentDialogResult> ShowWideAsync(string title, Control content, string primary)
+    public async Task<bool> ChooseImageAsync(PackImagePickerViewModel picker) =>
+        await ShowWideAsync(picker.Title, new PackImagePickerView { DataContext = picker }, "Apply", picker) == FAContentDialogResult.Primary;
+
+    /// <param name="choice">Turns the primary button on and off</param>
+    private async Task<FAContentDialogResult> ShowWideAsync(string title, Control content, string primary, IPackChoice? choice)
     {
         var dialog = new FAContentDialog
         {
             Title = title,
             Content = content,
-            PrimaryButtonText = primary,
+            PrimaryButtonText = choice?.ApplyText ?? primary,
             CloseButtonText = "Cancel",
             DefaultButton = FAContentDialogButton.Primary,
+            IsPrimaryButtonEnabled = choice?.CanApply ?? true,
         };
         dialog.Resources["ContentDialogMaxWidth"] = WideDialogWidth;
+
+        if (choice is not null)
+        {
+            void Update(object? sender, PropertyChangedEventArgs e)
+            {
+                dialog.IsPrimaryButtonEnabled = choice.CanApply;
+                dialog.PrimaryButtonText = choice.ApplyText;
+            }
+
+            choice.PropertyChanged += Update;
+            try
+            {
+                return await dialog.ShowAsync(topLevel);
+            }
+            finally
+            {
+                choice.PropertyChanged -= Update;
+            }
+        }
+
         return await dialog.ShowAsync(topLevel);
     }
 }

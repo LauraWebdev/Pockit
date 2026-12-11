@@ -195,6 +195,17 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase
         }
     }
 
+    [RelayCommand]
+    private async Task FromImagePackAsync()
+    {
+        var picker = new PackImagePickerViewModel(Title, Banner);
+        _ = picker.LoadAsync(_owner.Services.Packs, _owner.GetPacksAsync(), Id);
+        if (await _owner.Services.Dialogs.ChooseImageAsync(picker) && picker.Selected?.Pocket is { } image)
+        {
+            await WriteImageAsync(image.Encode());
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(CanSave))]
     private Task SaveAsync() => SaveAsync(Platform with { Name = Name?.Trim(), Category = Category?.Trim(), Manufacturer = Manufacturer?.Trim(), Year = ParseYear(Year) });
 

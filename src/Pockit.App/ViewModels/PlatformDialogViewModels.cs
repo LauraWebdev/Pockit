@@ -1,11 +1,112 @@
 using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Pockit.App.Services;
+using Pockit.Core.Api;
 using Pockit.Core.Images;
+using Pockit.Core.Platforms;
 
 namespace Pockit.App.ViewModels;
+
+/// <summary>A dialog whose Apply button depends on the choice</summary>
+public interface IPackChoice : INotifyPropertyChanged
+{
+    bool CanApply { get; }
+
+    string ApplyText { get; }
+}
+
+/// <summary>An image in the From Image Pack dialog</summary>
+/// <param name="Pocket">The image to write, <see langword="null"/> for the current one</param>
+public sealed record PackImageOptionViewModel(string Title, string By, Bitmap? Image, PocketImage? Pocket, bool IsCurrent);
+
+/// <summary>Picks a platform image from the image packs</summary>
+public sealed partial class PackImagePickerViewModel : ViewModelBase, IPackChoice
+{
+    public PackImagePickerViewModel() : this("Super Nintendo", null)
+    {
+    }
+
+    /// <param name="current">The image on the card</param>
+    public PackImagePickerViewModel(string platformName, Bitmap? current)
+    {
+        PlatformName = platformName;
+        Options.Add(new PackImageOptionViewModel("Current image", "On your SD card", current, null, true));
+        Selected = Options[0];
+    }
+
+    public string PlatformName { get; }
+
+    public string Title => $"{PlatformName} image";
+
+    public ObservableCollection<PackImageOptionViewModel> Options { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Preview), nameof(CanApply))]
+    public partial PackImageOptionViewModel? Selected { get; set; }
+
+    public Bitmap? Preview => Selected?.Image;
+
+    public bool CanApply => Selected is { IsCurrent: false, Pocket: not null };
+
+    public string ApplyText => "Apply";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasStatus))]
+    public partial string? Status { get; private set; }
+
+    public bool HasStatus => Status is not null;
+
+    [ObservableProperty]
+    public partial bool IsLoading { get; private set; }
+
+    public async Task LoadAsync(PlatformPackClient client, Task<PlatformPackList> packs, string platformId)
+    {
+        IsLoading = true;
+        Status = null;
+        var failed = new List<string>();
+        try
+        {
+            var list = await packs;
+            failed.AddRange(list.FailedSources);
+            foreach (var pack in list.Packs.Where(p => p.HasImage(platformId)))
+            {
+                try
+                {
+                    if (await Task.Run(() => client.GetImageAsync(pack, platformId)) is { } image)
+                    {
+                        Options.Add(new PackImageOptionViewModel(PackTitle(pack), PackBy(pack), CoreImages.ToBitmap(image), image, false));
+                    }
+                }
+                catch (ApiException)
+                {
+                    if (!failed.Contains(pack.Source))
+                    {
+                        failed.Add(pack.Source);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+
+        Status = failed.Count > 0 ? $"Couldn't reach {string.Join(", ", failed)}. Check your internet connection and try again."
+            : Options.Count == 1 ? $"None of your image packs has an image for {PlatformName}."
+            : null;
+    }
+
+    internal static string PackTitle(PlatformPack pack) => pack.Repository.Replace('-', ' ').Replace('_', ' ');
+
+    internal static string PackBy(PlatformPack pack) => $"{pack.Owner} · {pack.VariantName}";
+}
 
 /// <summary>Places a picture in the frame</summary>
 public sealed partial class ImageCropViewModel : ViewModelBase

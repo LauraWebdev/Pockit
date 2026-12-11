@@ -19,6 +19,7 @@ using Pockit.Core.Firmware;
 using Pockit.Core.GitHub;
 using Pockit.Core.Net;
 using Pockit.Core.Recents;
+using Pockit.Core.Platforms;
 using Pockit.Core.Settings;
 using Pockit.Core.Storage;
 
@@ -36,6 +37,7 @@ public partial class App : Application
     private GitHubClient? _gitHub;
     private CoreReleaseInstaller? _releaseInstaller;
     private CoreImages? _coreImages;
+    private PlatformPackClient? _packs;
 
     public override void Initialize()
     {
@@ -65,6 +67,7 @@ public partial class App : Application
             _gitHub = new GitHubClient(api, _settings.GetGitHubToken);
             _releaseInstaller = new CoreReleaseInstaller(downloader, AppPaths.DownloadsFolder);
             _coreImages = new CoreImages(_catalog);
+            _packs = new PlatformPackClient(api, downloader, AppPaths.CacheFolder, TimeProvider.System);
 
             desktop.MainWindow = CreateStartWindow();
         }
@@ -97,8 +100,7 @@ public partial class App : Application
         var paths = new PocketPaths(folder.Path);
         var services = new CoreServices(_catalog!, _aiCheck!, _gitHub!, _releaseInstaller!, _coreImages!, dialogs, OpenUriAsync, OpenFolderAsync);
         var cores = new CoresViewModel(paths, folder.Device!, services, _settings!);
-        var platforms = new PlatformsViewModel(paths, new PlatformServices(_coreImages!, dialogs, OpenFolderAsync), cores);
-
+        var platforms = new PlatformsViewModel(paths, new PlatformServices(_packs!, _coreImages!, dialogs, OpenFolderAsync), _settings!, cores);
         var main = new MainViewModel(folder, _settings!, firmware, cores, platforms);
         mainWindow.DataContext = main;
         main.BackToStartRequested += (_, _) => SwitchTo(mainWindow, CreateStartWindow());

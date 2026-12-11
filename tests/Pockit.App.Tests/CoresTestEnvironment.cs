@@ -7,6 +7,7 @@ using Pockit.Core.Api;
 using Pockit.Core.Cores;
 using Pockit.Core.GitHub;
 using Pockit.Core.Net;
+using Pockit.Core.Platforms;
 using Pockit.Core.Settings;
 using Pockit.Core.Storage;
 using Pockit.Core.Tests;
@@ -57,6 +58,11 @@ public sealed class CoresTestEnvironment : IDisposable
         }
         """;
 
+    private const string PackListJson = """
+        [{"owner":"pixelfolk","repository":"Platform-Images","variant":"Japan","image_platforms":["snes"],"data_platforms":["snes"]},
+         {"owner":"mono-art","repository":"Retro-Logos","image_platforms":[],"data_platforms":["snes"]}]
+        """;
+
     private readonly TempDirectory _temp = new();
 
     public CoresTestEnvironment()
@@ -90,12 +96,13 @@ public sealed class CoresTestEnvironment : IDisposable
             new CoreReleaseInstaller(new FileDownloader(http), Path.Combine(_temp.Path, "downloads")), new CoreImages(catalog), Dialogs,
             uri => { OpenedUris.Add(uri); return Task.CompletedTask; },
             path => { OpenedFolders.Add(path); return Task.CompletedTask; });
-        PlatformServices = new PlatformServices(Services.Images, Dialogs, path => { OpenedFolders.Add(path); return Task.CompletedTask; });
+        PlatformServices = new PlatformServices(new PlatformPackClient(api, new FileDownloader(http), Path.Combine(_temp.Path, "cache"), TimeProvider.System),
+            Services.Images, Dialogs, path => { OpenedFolders.Add(path); return Task.CompletedTask; });
     }
 
     public PlatformServices PlatformServices { get; }
 
-    public PlatformsViewModel CreatePlatforms() => new(Paths, PlatformServices, CreateCores());
+    public PlatformsViewModel CreatePlatforms() => new(Paths, PlatformServices, Settings, CreateCores());
 
     public PocketPaths Paths { get; }
 
@@ -167,6 +174,31 @@ public sealed class CoresTestEnvironment : IDisposable
         return stream.ToArray();
     }
 
+    /// <summary>Example pack</summary>
+    public static byte[] PackZip()
+    {
+        using var stream = new MemoryStream();
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using (var writer = new StreamWriter(zip.CreateEntry("pixelfolk__Platform-Images__Japan/Platforms/snes.json").Open()))
+            {
+                writer.Write("""{"platform":{"category":"Console","name":"Super Famicom","manufacturer":"Nintendo","year":1990}}""");
+            }
+
+            using (var entry = zip.CreateEntry("pixelfolk__Platform-Images__Japan/Platforms/_images/snes.bin").Open())
+            {
+                entry.Write(PlatformBanner());
+            }
+
+            using (var writer = new StreamWriter(zip.CreateEntry("mono-art__Retro-Logos__default/Platforms/snes.json").Open()))
+            {
+                writer.Write("""{"platform":{"category":"Console","name":"Super Nintendo","manufacturer":"Nintendo","year":1990}}""");
+            }
+        }
+
+        return stream.ToArray();
+    }
+
     private static string WithExtraCores(string json, int count)
     {
         var extra = Enumerable.Range(1, count).Select(i => "{\"id\":\"dev" + i + ".Core" + i + "\",\"repository\":{\"platform\":\"github\",\"owner\":\"dev" + i + "\",\"name\":\"core" + i + "\"},\"releases\":[{\"download_url\":\"https://example.test/core" + i + ".zip\",\"requires_license\":false,\"core\":{\"metadata\":{\"platform_ids\":[\"gg\"],\"version\":\"1.0." + i + "\",\"date_release\":\"2025-01-01\"},\"framework\":{\"version_required\":\"1.1\"}},\"data\":{\"data_slots\":[]}}]}");
@@ -184,7 +216,8 @@ public sealed class CoresTestEnvironment : IDisposable
         var url = request.RequestUri!.AbsoluteUri;
         return url switch
         {
-
+            PlatformPackClient.DefaultSource + "/image_packs.json" => StubHttpHandler.Json(PackListJson),
+            PlatformPackClient.DefaultSource + "/platforms.zip" => StubHttpHandler.Bytes(PackZip()),
             CoreCatalogClient.CoresUrl => StubHttpHandler.Json(ExtraLibraryCores == 0 ? CoresJson : WithExtraCores(CoresJson, ExtraLibraryCores)),
             CoreCatalogClient.PlatformsUrl => StubHttpHandler.Json(PlatformsJson),
             AiCheckClient.ReportUrl => StubHttpHandler.Json(AiReport ?? AiReportJson),
@@ -207,12 +240,15 @@ public sealed class FakeDialogs : ICoreDialogs, IPlatformDialogs
 
     public Func<ImageCropViewModel, bool>? OnCrop { get; set; }
 
+    public Func<PackImagePickerViewModel, Task<bool>>? OnImagePicker { get; set; }
+
     public Task<string?> PickPictureAsync() => Task.FromResult(PictureToPick);
 
     public Task<bool> CropAsync(ImageCropViewModel crop) => Task.FromResult(OnCrop?.Invoke(crop) ?? false);
 
-    public string? ZipToPick
- { get; set; }
+    public Task<bool> ChooseImageAsync(PackImagePickerViewModel picker) => OnImagePicker?.Invoke(picker) ?? Task.FromResult(false);
+
+    public string? ZipToPick { get; set; }
 
     public bool Answer { get; set; } = true;
 

@@ -206,6 +206,12 @@
                                         <TextBlock Text="Import image" />
                                     </StackPanel>
                                 </Button>
+                                <Button Command="{Binding FromImagePackCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <ic:SymbolIcon Symbol="ImageMultiple" FontSize="16" />
+                                        <TextBlock Text="From Image Pack" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                         </StackPanel>
                     </WrapPanel>

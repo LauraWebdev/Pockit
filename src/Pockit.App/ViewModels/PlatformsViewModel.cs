@@ -3,12 +3,15 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Pockit.App.Services;
+using Pockit.Core.Api;
 using Pockit.Core.Cores;
+using Pockit.Core.Net;
 using Pockit.Core.Platforms;
 using Pockit.Core.Storage;
 
@@ -16,7 +19,7 @@ namespace Pockit.App.ViewModels;
 
 /// <summary>What the Platforms pages need from the app</summary>
 /// <param name="OpenFolder">Opens the file manager</param>
-public sealed record PlatformServices(CoreImages Images, IPlatformDialogs Dialogs, Func<string, Task> OpenFolder);
+public sealed record PlatformServices(PlatformPackClient Packs, CoreImages Images, IPlatformDialogs Dialogs, Func<string, Task> OpenFolder);
 
 public sealed record PlatformShowOption(string Name, Func<PlatformRowViewModel, bool> Matches);
 
@@ -28,14 +31,15 @@ public sealed partial class PlatformsViewModel : ViewModelBase
     public const string AllCategories = "All";
     public const string Uncategorised = "Uncategorised";
 
+    private readonly SettingsViewModel _settings;
     private readonly CoresViewModel _cores;
     private readonly Dictionary<string, Task<PlatformGames>> _games = new(StringComparer.OrdinalIgnoreCase);
     private List<PlatformRowViewModel> _rows = [];
-
+    private Task<PlatformPackList>? _packs;
     private CancellationTokenSource? _detailsCancel;
     private Task? _firstLoad;
 
-    public PlatformsViewModel() : this(new PocketPaths(@"E:\"), DesignServices(), new CoresViewModel())
+    public PlatformsViewModel() : this(new PocketPaths(@"E:\"), DesignServices(), new SettingsViewModel(), new CoresViewModel())
     {
         _firstLoad = Task.CompletedTask;
         _rows =
@@ -54,12 +58,15 @@ public sealed partial class PlatformsViewModel : ViewModelBase
 
     /// <param name="paths">The card</param>
     /// <param name="services">Clients and dialogs</param>
+    /// <param name="settings">Holds the pack sources</param>
     /// <param name="cores">Opens core pages</param>
-    public PlatformsViewModel(PocketPaths paths, PlatformServices services, CoresViewModel cores)
+    public PlatformsViewModel(PocketPaths paths, PlatformServices services, SettingsViewModel settings, CoresViewModel cores)
     {
         Paths = paths;
         Services = services;
+        _settings = settings;
         _cores = cores;
+        _settings.PackSourcesChanged += (_, _) => _packs = null;
 
         ShowOptions =
         [
@@ -194,6 +201,8 @@ public sealed partial class PlatformsViewModel : ViewModelBase
     }
 
     public void ForgetGames(string platformId) => _games.Remove(platformId);
+
+    public Task<PlatformPackList> GetPacksAsync() => _packs ??= Task.Run(() => Services.Packs.GetPacksAsync(_settings.PackSources));
 
     public void Update(PlatformInfo platform)
     {
@@ -367,7 +376,12 @@ public sealed partial class PlatformsViewModel : ViewModelBase
 
     internal void ShowCardError() => ShowError("Can't write to the card", $"Pockit couldn't change files on {Paths.Root}. Check that the card is inserted and isn't write-protected.");
 
-    private static PlatformServices DesignServices() => new(new CoreImages(null), new NoDialogs(), _ => Task.CompletedTask);
+    private static PlatformServices DesignServices()
+    {
+        var http = new HttpClient();
+        var api = new CachedApiClient(http, new ApiCache(Path.GetTempPath()), TimeProvider.System);
+        return new PlatformServices(new PlatformPackClient(api, new FileDownloader(http), Path.GetTempPath(), TimeProvider.System), new CoreImages(null), new NoDialogs(), _ => Task.CompletedTask);
+    }
 
     private sealed class NoDialogs : IPlatformDialogs
     {
@@ -375,8 +389,8 @@ public sealed partial class PlatformsViewModel : ViewModelBase
 
         public Task<bool> CropAsync(ImageCropViewModel crop) => Task.FromResult(false);
 
-        public Task<bool> ConfirmAsync
+        public Task<bool> ChooseImageAsync(PackImagePickerViewModel picker) => Task.FromResult(false);
 
-(string title, string message, string action) => Task.FromResult(false);
+        public Task<bool> ConfirmAsync(string title, string message, string action) => Task.FromResult(false);
     }
 }

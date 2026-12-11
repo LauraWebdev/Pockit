@@ -112,6 +112,27 @@ public sealed class PlatformsViewModelTests : IDisposable
 
         Assert.True(File.Exists(_env.Paths.Platform("ws")));
     }
+
+    [AvaloniaFact]
+    public async Task GetPacks_ReadsTheSourcesFromSettings()
+    {
+        var vm = await LoadAsync();
+
+        var packs = await vm.GetPacksAsync();
+
+        Assert.Equal(["Platform-Images", "Retro-Logos"], packs.Packs.Select(p => p.Repository));
+    }
+
+    [AvaloniaFact]
+    public async Task GetPacks_WithoutSources_HasNoPacks()
+    {
+        var vm = await LoadAsync();
+        await vm.GetPacksAsync();
+
+        _env.Settings.PackSourceList[0].IsEnabled = false;
+
+        Assert.Empty((await vm.GetPacksAsync()).Packs);
+    }
 }
 
 public sealed class PlatformDetailViewModelTests : IDisposable
@@ -204,6 +225,28 @@ public sealed class PlatformDetailViewModelTests : IDisposable
 
         detail.IsShownOnPocket = true;
         Assert.True(File.Exists(_env.Paths.Platform("snes")));
+    }
+
+    [AvaloniaFact]
+    public async Task FromImagePack_WritesThePackImage()
+    {
+        var (_, detail) = await OpenAsync();
+        _env.Dialogs.OnImagePicker = async picker =>
+        {
+            Assert.False(picker.CanApply);
+            while (picker.IsLoading || picker.Options.Count < 2)
+            {
+                await Task.Delay(10);
+            }
+
+            picker.Selected = picker.Options[1];
+            return picker.CanApply;
+        };
+
+        await detail.FromImagePackCommand.ExecuteAsync(null);
+
+        Assert.Equal(CoresTestEnvironment.PlatformBanner(), File.ReadAllBytes(_env.Paths.PlatformImage("snes")));
+        Assert.NotNull(detail.Banner);
     }
 
     [AvaloniaFact]
