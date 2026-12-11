@@ -23,6 +23,21 @@ public class PocketImageTests
     }
 
     [Fact]
+    public async Task SaveAsync_ReplacesTheFileAndLeavesNoTempFile()
+    {
+        using var dir = new TempDirectory();
+        var path = Path.Combine(dir.Path, "_images", "gba.bin");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await File.WriteAllBytesAsync(path, new byte[100]);
+        var image = new PocketImage(2, 1, [0, 255]);
+
+        await image.SaveAsync(path);
+
+        Assert.Equal(image.Encode(), await File.ReadAllBytesAsync(path));
+        Assert.Equal([path], Directory.GetFiles(Path.GetDirectoryName(path)!));
+    }
+
+    [Fact]
     public void FromBgra32_UsesLuminosity()
     {
         byte[] bgra = [255, 255, 255, 255, 0, 0, 255, 255, 0, 255, 0, 255];

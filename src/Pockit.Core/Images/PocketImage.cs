@@ -77,6 +77,37 @@ public sealed record PocketImage(int Width, int Height, byte[] Pixels)
         return data;
     }
 
+    /// <summary>Writes the image in the <c>.bin</c> format</summary>
+    /// <exception cref="IOException">The file can't be written</exception>
+    /// <exception cref="UnauthorizedAccessException">The folder can't be written</exception>
+    public async Task SaveAsync(string path, CancellationToken cancellationToken = default)
+    {
+        var directory = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        // Write to temp file to prevent breaking files
+        var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            await using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, useAsync: true))
+            {
+                await stream.WriteAsync(Encode(), cancellationToken).ConfigureAwait(false);
+
+                // Force the device to write the file NOW
+                stream.Flush(flushToDisk: true);
+            }
+
+            File.Move(tempPath, path, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(tempPath);
+        }
+    }
+
     public byte[] ToBgra32()
     {
         var bgra = new byte[Pixels.Length * 4];

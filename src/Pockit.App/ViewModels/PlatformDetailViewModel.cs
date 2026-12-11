@@ -9,6 +9,7 @@ using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Pockit.App.Services;
+using Pockit.Core.Images;
 using Pockit.Core.Platforms;
 
 namespace Pockit.App.ViewModels;
@@ -191,7 +192,7 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase
         var crop = new ImageCropViewModel(Title, picture);
         if (await _owner.Services.Dialogs.CropAsync(crop))
         {
-            await WriteImageAsync(crop.Result().Encode());
+            await WriteImageAsync(crop.Result());
         }
     }
 
@@ -202,7 +203,7 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase
         _ = picker.LoadAsync(_owner.Services.Packs, _owner.GetPacksAsync(), Id);
         if (await _owner.Services.Dialogs.ChooseImageAsync(picker) && picker.Selected?.Pocket is { } image)
         {
-            await WriteImageAsync(image.Encode());
+            await WriteImageAsync(image);
         }
     }
 
@@ -275,13 +276,11 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase
         ShowTags();
     }
 
-    private async Task WriteImageAsync(byte[] data)
+    private async Task WriteImageAsync(PocketImage image)
     {
         try
         {
-            var path = _owner.Paths.PlatformImage(Id);
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            await File.WriteAllBytesAsync(path, data);
+            await image.SaveAsync(_owner.Paths.PlatformImage(Id));
             _owner.Services.Images.ForgetPlatform(Id);
             Banner = await _owner.Services.Images.GetPlatformAsync(_owner.Paths, Id);
             _owner.Update(Platform);
