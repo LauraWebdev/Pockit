@@ -1,8 +1,5 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/pockit-logo-on-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/images/pockit-logo-on-light.svg">
-  <img alt="Pockit" src="docs/images/pockit-logo-on-light.svg" height="40">
-</picture>
+![Pockit Logo](docs/images/pockit-logo-on-dark.svg#gh-dark-mode-only)
+![Pockit Logo](docs/images/pockit-logo-on-light.svg#gh-light-mode-only)
 
 Pockit is a desktop app for managing your Analogue Pocket. It is currently in development.
 
