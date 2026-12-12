@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -15,8 +16,12 @@ namespace Pockit.App.ViewModels;
 /// <param name="OpenFolder">Opens the file manager</param>
 public sealed record PaletteServices(IPaletteDialogs Dialogs, Func<string, Task> OpenFolder);
 
+public sealed record PaletteSortOption(string Name, Func<IEnumerable<PaletteItemViewModel>, IEnumerable<PaletteItemViewModel>> Apply);
+
 public sealed partial class PalettesViewModel : ViewModelBase
 {
+    public const string AllFolders = "All folders";
+
     private List<PaletteItemViewModel> _items = [];
     private Task? _firstLoad;
 
@@ -38,6 +43,12 @@ public sealed partial class PalettesViewModel : ViewModelBase
     {
         Library = new PaletteLibrary(paths);
         Services = services;
+        SortOptions =
+        [
+            new PaletteSortOption("Name", items => items.OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase)),
+            new PaletteSortOption("Recently changed", items => items.OrderByDescending(i => i.File.ChangedAt).ThenBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase)),
+        ];
+        SelectedSort = SortOptions[0];
     }
 
     public PaletteLibrary Library { get; }
@@ -54,6 +65,19 @@ public sealed partial class PalettesViewModel : ViewModelBase
     [ObservableProperty]
     public partial int Columns { get; set; } = 5;
 
+    public ObservableCollection<string> FolderFilters { get; } = [AllFolders];
+
+    [ObservableProperty]
+    public partial string SelectedFolder { get; set; } = AllFolders;
+
+    public IReadOnlyList<PaletteSortOption> SortOptions { get; }
+
+    [ObservableProperty]
+    public partial PaletteSortOption SelectedSort { get; set; }
+
+    [ObservableProperty]
+    public partial string? SearchText { get; set; }
+
     [ObservableProperty]
     public partial bool IsLoading { get; private set; }
 
@@ -62,6 +86,9 @@ public sealed partial class PalettesViewModel : ViewModelBase
     public partial bool IsEmpty { get; private set; }
 
     public bool HasPalettes => !IsEmpty;
+
+    [ObservableProperty]
+    public partial bool IsSearchEmpty { get; private set; }
 
     // Message bars
 
@@ -164,16 +191,57 @@ public sealed partial class PalettesViewModel : ViewModelBase
     [RelayCommand]
     private Task DeleteAsync(PaletteItemViewModel? item) => item is null ? Task.CompletedTask : DeleteAsync(item.File);
 
+    [RelayCommand]
+    private void ClearSearch()
+    {
+        SearchText = null;
+        SelectedFolder = AllFolders;
+    }
+
     partial void OnIsLoadingChanged(bool value) => IsEmpty = _items.Count == 0 && !value;
 
-    partial void OnColumnsChanged(int value) => Rebuild();
+    partial void OnSearchTextChanged(string? value) => ApplyFilter();
+
+    partial void OnSelectedFolderChanged(string value) => ApplyFilter();
+
+    partial void OnSelectedSortChanged(PaletteSortOption value) => ApplyFilter();
+
+    partial void OnColumnsChanged(int value) => ApplyFilter();
 
     private PaletteItemViewModel Item(PaletteFile file) => new(file) { Owner = this };
 
     private void Rebuild()
     {
-        var sorted = _items.OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        var selected = SelectedFolder;
+        FolderFilters.Clear();
+        FolderFilters.Add(AllFolders);
+        foreach (var folder in _items.Select(i => i.Folder).Where(f => f.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase))
+        {
+            FolderFilters.Add(folder);
+        }
+
+        if (_items.Any(i => i.Folder.Length == 0))
+        {
+            FolderFilters.Add(PaletteFolderOption.NoFolderTitle);
+        }
+
+        SelectedFolder = FolderFilters.FirstOrDefault(f => f.Equals(selected, StringComparison.OrdinalIgnoreCase)) ?? AllFolders;
+        ApplyFilter();
+    }
+
+    private void ApplyFilter()
+    {
+        if (SelectedSort is null)
+        {
+            return;
+        }
+
+        var search = SearchText?.Trim();
+        var shown = _items.Where(i => (string.IsNullOrEmpty(search) || i.RelativePath.Contains(search, StringComparison.CurrentCultureIgnoreCase)) && (SelectedFolder == AllFolders || (SelectedFolder == PaletteFolderOption.NoFolderTitle ? i.Folder.Length == 0 : i.Folder.Equals(SelectedFolder, StringComparison.OrdinalIgnoreCase))));
+        var sorted = SelectedSort.Apply(shown).ToList();
+
         Items = PaletteRows.Build(sorted, Columns, (folder, cards) => new PaletteGroupViewModel(folder.Length == 0 ? PaletteFolderOption.NoFolderTitle : folder, cards.Count));
+        IsSearchEmpty = sorted.Count == 0 && _items.Count > 0;
         IsEmpty = _items.Count == 0 && !IsLoading;
     }
 

@@ -46,6 +46,7 @@ public sealed class PalettesViewModelTests : IDisposable
         Assert.Equal("Can't be read", Card(vm, "Broken").Caption);
         Assert.Null(Card(vm, "Broken").Picture);
         Assert.NotNull(Card(vm, "Grays").Picture);
+        Assert.Equal([PalettesViewModel.AllFolders, "Classic", PaletteFolderOption.NoFolderTitle], vm.FolderFilters);
     }
 
     [AvaloniaFact]
@@ -58,6 +59,24 @@ public sealed class PalettesViewModelTests : IDisposable
         Assert.All(vm.Items.OfType<PaletteCardRowViewModel>(), r => Assert.Single(r.Cards));
         Assert.Equal(1, PaletteRows.ColumnsFor(100));
         Assert.Equal(5, PaletteRows.ColumnsFor(1000));
+    }
+
+    [AvaloniaFact]
+    public async Task SearchAndFolder_Filter()
+    {
+        var vm = await LoadAsync();
+
+        vm.SearchText = "gray";
+        Assert.Equal(["Grays"], Cards(vm).Select(c => c.Name));
+
+        vm.SearchText = null;
+        vm.SelectedFolder = PaletteFolderOption.NoFolderTitle;
+        Assert.Equal(["Broken", "Campfire"], Cards(vm).Select(c => c.Name));
+
+        vm.SearchText = "nothing";
+        Assert.True(vm.IsSearchEmpty);
+        vm.ClearSearchCommand.Execute(null);
+        Assert.Equal(4, Cards(vm).Count);
     }
 
     [AvaloniaFact]
