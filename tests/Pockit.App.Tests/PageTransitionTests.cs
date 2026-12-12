@@ -21,7 +21,7 @@ public sealed class PageTransitionTests : IDisposable
     {
         var vm = new MainViewModel(
             new PocketFolderCheck(Path.GetTempPath(), PocketFolderProblem.None, new DeviceInfo(null, null, new FirmwareVersion(2, 5), null)),
-            new SettingsViewModel(), new FirmwareViewModel(), new CoresViewModel(), new PlatformsViewModel());
+            new SettingsViewModel(), new FirmwareViewModel(), new CoresViewModel(), new PlatformsViewModel(), new PalettesViewModel());
         var window = new MainWindow { DataContext = vm };
         window.Show();
         Dispatcher.UIThread.RunJobs();

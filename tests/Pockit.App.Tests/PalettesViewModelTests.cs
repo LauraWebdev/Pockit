@@ -1,0 +1,124 @@
+using Avalonia.Headless.XUnit;
+using Pockit.App.ViewModels;
+using Pockit.Core.Palettes;
+
+namespace Pockit.App.Tests;
+
+public sealed class PalettesViewModelTests : IDisposable
+{
+    private readonly CoresTestEnvironment _env = new();
+    private readonly RecordingHost _host = new();
+
+    public PalettesViewModelTests()
+    {
+        _env.WritePalette("Classic/DMG Classic.pal", GbPalette.Classic);
+        _env.WritePalette("Classic/Grays.pal", GbPalette.Grays);
+        _env.WritePalette("Campfire.pal", GbPalette.Classic with { Window = GbPalette.Grays.Background });
+        _env.WriteBytes("Assets/gb/common/Palettes/Broken.pal", [1, 2, 3]);
+    }
+
+    public void Dispose() => _env.Dispose();
+
+    private async Task<PalettesViewModel> LoadAsync()
+    {
+        var vm = _env.CreatePalettes();
+        vm.Host = _host;
+        await vm.LoadAsync();
+        return vm;
+    }
+
+    private static List<PaletteCardViewModel> Cards(PalettesViewModel vm) =>
+        vm.Items.OfType<PaletteCardRowViewModel>().SelectMany(r => r.Cards).ToList();
+
+    private static List<string> Groups(IReadOnlyList<object> items) => items.OfType<PaletteGroupViewModel>().Select(g => g.Title).ToList();
+
+    private static PaletteItemViewModel Card(PalettesViewModel vm, string name) => vm.All.Single(i => i.Name == name);
+
+    [AvaloniaFact]
+    public async Task Load_GroupsByFolderWithLooseOnesLast()
+    {
+        var vm = await LoadAsync();
+
+        Assert.Equal(["Classic", PaletteFolderOption.NoFolderTitle], Groups(vm.Items));
+        Assert.Equal(["DMG Classic", "Grays", "Broken", "Campfire"], Cards(vm).Select(c => c.Name));
+        Assert.Equal("1 color set", Card(vm, "Grays").Caption);
+        Assert.Equal("2 color sets", Card(vm, "Campfire").Caption);
+        Assert.Equal("Can't be read", Card(vm, "Broken").Caption);
+        Assert.Null(Card(vm, "Broken").Picture);
+        Assert.NotNull(Card(vm, "Grays").Picture);
+    }
+
+    [AvaloniaFact]
+    public async Task Rows_HoldAsManyCardsAsColumns()
+    {
+        var vm = await LoadAsync();
+
+        vm.Columns = 1;
+
+        Assert.All(vm.Items.OfType<PaletteCardRowViewModel>(), r => Assert.Single(r.Cards));
+        Assert.Equal(1, PaletteRows.ColumnsFor(100));
+        Assert.Equal(5, PaletteRows.ColumnsFor(1000));
+    }
+
+    [AvaloniaFact]
+    public async Task Empty_ShowsTheEmptyState()
+    {
+        _env.Dispose();
+        using var env = new CoresTestEnvironment();
+        var vm = env.CreatePalettes();
+        await vm.LoadAsync();
+
+        Assert.True(vm.IsEmpty);
+        Assert.False(vm.HasPalettes);
+    }
+
+    [AvaloniaFact]
+    public async Task Delete_AsksFirst()
+    {
+        var vm = await LoadAsync();
+        _env.Dialogs.Answer = false;
+
+        await vm.DeleteCommand.ExecuteAsync(Card(vm, "Grays"));
+        Assert.True(_env.HasPalette("Classic/Grays.pal"));
+
+        _env.Dialogs.Answer = true;
+        await vm.DeleteCommand.ExecuteAsync(Card(vm, "Grays"));
+
+        Assert.False(_env.HasPalette("Classic/Grays.pal"));
+        Assert.Equal(["Delete Grays?", "Delete Grays?"], _env.Dialogs.Asked);
+        Assert.DoesNotContain("Grays", Cards(vm).Select(c => c.Name));
+    }
+
+    [AvaloniaFact]
+    public async Task ShowInFolder_OpensTheFolderOfThePalette()
+    {
+        var vm = await LoadAsync();
+
+        await vm.ShowInFolderCommand.ExecuteAsync(Card(vm, "Grays"));
+
+        Assert.Equal(_env.Paths.Resolve("Assets/gb/common/Palettes/Classic"), _env.OpenedFolders.Single());
+    }
+
+    private sealed class RecordingHost : IPageHost
+    {
+        public List<string> Titles { get; } = [];
+
+        public List<ViewModelBase> Pages { get; } = [];
+
+        public void OpenSubPage(string title, ViewModelBase page)
+        {
+            Titles.Add(title);
+            Pages.Add(page);
+        }
+
+        public void CloseSubPage(ViewModelBase page)
+        {
+            var index = Pages.IndexOf(page);
+            if (index >= 0)
+            {
+                Pages.RemoveAt(index);
+                Titles.RemoveAt(index);
+            }
+        }
+    }
+}

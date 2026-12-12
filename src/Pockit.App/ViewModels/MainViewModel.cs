@@ -17,14 +17,15 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
 
     public MainViewModel() : this(new PocketFolderCheck(@"E:\", PocketFolderProblem.None,
         new DeviceInfo("Analogue Pocket", "2.5", new FirmwareVersion(2, 5), null)), new SettingsViewModel(), new FirmwareViewModel(), new CoresViewModel(),
-        new PlatformsViewModel())
+        new PlatformsViewModel(), new PalettesViewModel())
     {
         Kind = StorageKind.SdCard;
         TotalBytes = 128L * 1000 * 1000 * 1000;
         FreeBytes = 41_300_000_000;
     }
 
-    public MainViewModel(PocketFolderCheck folder, SettingsViewModel settings, FirmwareViewModel firmware, CoresViewModel cores, PlatformsViewModel platforms)
+    public MainViewModel(PocketFolderCheck folder, SettingsViewModel settings, FirmwareViewModel firmware, CoresViewModel cores, PlatformsViewModel platforms,
+        PalettesViewModel palettes)
     {
         Settings = settings;
         Firmware = firmware;
@@ -32,6 +33,8 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         Cores.Host = this;
         Platforms = platforms;
         Platforms.Host = this;
+        Palettes = palettes;
+        Palettes.Host = this;
         RootPath = folder.Path;
         Device = folder.Device!;
 
@@ -55,6 +58,8 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     public CoresViewModel Cores { get; }
 
     public PlatformsViewModel Platforms { get; }
+
+    public PalettesViewModel Palettes { get; }
 
     public ObservableCollection<string> Breadcrumbs { get; } = [];
 
@@ -107,6 +112,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
             "Firmware" => Firmware,
             "Cores" => Cores,
             "Platforms" => Platforms,
+            "Palettes" => Palettes,
             _ => (ViewModelBase?)null, // TODO: Prepare the other pages
         };
 
@@ -129,6 +135,10 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         else if (CurrentPage == Platforms)
         {
             _ = Platforms.EnsureLoadedAsync();
+        }
+        else if (CurrentPage == Palettes)
+        {
+            _ = Palettes.EnsureLoadedAsync();
         }
     }
 

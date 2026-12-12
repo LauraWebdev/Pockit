@@ -7,6 +7,7 @@ using Pockit.Core.Api;
 using Pockit.Core.Cores;
 using Pockit.Core.GitHub;
 using Pockit.Core.Net;
+using Pockit.Core.Palettes;
 using Pockit.Core.Platforms;
 using Pockit.Core.Settings;
 using Pockit.Core.Storage;
@@ -98,7 +99,20 @@ public sealed class CoresTestEnvironment : IDisposable
             path => { OpenedFolders.Add(path); return Task.CompletedTask; });
         PlatformServices = new PlatformServices(new PlatformPackClient(api, new FileDownloader(http), Path.Combine(_temp.Path, "cache"), TimeProvider.System),
             Services.Images, Dialogs, path => { OpenedFolders.Add(path); return Task.CompletedTask; });
+        PaletteServices = new PaletteServices(Dialogs,
+            path => { OpenedFolders.Add(path); return Task.CompletedTask; });
     }
+
+    public PaletteServices PaletteServices { get; }
+
+    public PalettesViewModel CreatePalettes() => new(Paths, PaletteServices);
+
+    public void WritePalette(string relativePath, GbPalette palette) => WriteBytes("Assets/gb/common/Palettes/" + relativePath, palette.ToBytes());
+
+    public byte[] ReadPalette(string relativePath) => File.ReadAllBytes(Paths.Resolve("Assets/gb/common/Palettes/" + relativePath));
+
+    public bool HasPalette(string relativePath) => File.Exists(Paths.Resolve("Assets/gb/common/Palettes/" + relativePath));
+
 
     public PlatformServices PlatformServices { get; }
 
@@ -234,7 +248,7 @@ public sealed class CoresTestEnvironment : IDisposable
     }
 }
 
-public sealed class FakeDialogs : ICoreDialogs, IPlatformDialogs
+public sealed class FakeDialogs : ICoreDialogs, IPlatformDialogs, IPaletteDialogs
 {
     public string? PictureToPick { get; set; }
 

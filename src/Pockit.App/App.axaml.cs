@@ -18,6 +18,7 @@ using Pockit.Core.Cores;
 using Pockit.Core.Firmware;
 using Pockit.Core.GitHub;
 using Pockit.Core.Net;
+using Pockit.Core.Palettes;
 using Pockit.Core.Recents;
 using Pockit.Core.Platforms;
 using Pockit.Core.Settings;
@@ -101,7 +102,8 @@ public partial class App : Application
         var services = new CoreServices(_catalog!, _aiCheck!, _gitHub!, _releaseInstaller!, _coreImages!, dialogs, OpenUriAsync, OpenFolderAsync);
         var cores = new CoresViewModel(paths, folder.Device!, services, _settings!);
         var platforms = new PlatformsViewModel(paths, new PlatformServices(_packs!, _coreImages!, dialogs, OpenFolderAsync), _settings!, cores);
-        var main = new MainViewModel(folder, _settings!, firmware, cores, platforms);
+        var palettes = new PalettesViewModel(paths, new PaletteServices(dialogs, OpenFolderAsync));
+        var main = new MainViewModel(folder, _settings!, firmware, cores, platforms, palettes);
         mainWindow.DataContext = main;
         main.BackToStartRequested += (_, _) => SwitchTo(mainWindow, CreateStartWindow());
         return mainWindow;

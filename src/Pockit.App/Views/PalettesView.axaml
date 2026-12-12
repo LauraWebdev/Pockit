@@ -1,0 +1,127 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:c="using:Pockit.App.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
+             x:Class="Pockit.App.Views.PalettesView"
+             x:DataType="vm:PalettesViewModel">
+
+    <Design.DataContext>
+        <vm:PalettesViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="StackPanel.group">
+            <Setter Property="Margin" Value="1,20,0,8" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:PaletteGroupViewModel">
+            <StackPanel Classes="group" Orientation="Horizontal" Spacing="6">
+                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" />
+                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Count}" VerticalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="vm:PaletteCardRowViewModel">
+            <ItemsControl ItemsSource="{Binding Cards}" Margin="0,0,0,12">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="12" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+        </DataTemplate>
+
+        <DataTemplate DataType="vm:PaletteItemViewModel">
+            <Grid ToolTip.Tip="{Binding Tooltip}">
+                <Grid.Resources>
+                    <MenuFlyout x:Key="Menu" Placement="BottomEdgeAlignedRight">
+                        <MenuItem Header="Show in folder" Command="{Binding Owner.ShowInFolderCommand}" CommandParameter="{Binding}">
+                            <MenuItem.Icon>
+                                <ic:SymbolIcon Symbol="FolderOpen" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="Delete" InputGesture="Delete" Command="{Binding Owner.DeleteCommand}" CommandParameter="{Binding}">
+                            <MenuItem.Icon>
+                                <ic:SymbolIcon Symbol="Delete" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </MenuFlyout>
+                </Grid.Resources>
+
+                <Button Classes="paletteCard" Flyout="{StaticResource Menu}"
+                        ContextFlyout="{StaticResource Menu}"
+                        AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Caption}">
+                    <Button.KeyBindings>
+                        <KeyBinding Gesture="Delete" Command="{Binding Owner.DeleteCommand}" CommandParameter="{Binding}" />
+                    </Button.KeyBindings>
+                    <StackPanel Spacing="10">
+                        <Border Classes="screen" Width="160" Height="144">
+                            <Panel>
+                                <Image Source="{Binding Picture}" RenderOptions.BitmapInterpolationMode="None" />
+                                <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsBroken}">
+                                    <ic:SymbolIcon Symbol="DocumentError" FontSize="24" HorizontalAlignment="Center"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Not a palette file" />
+                                </StackPanel>
+                            </Panel>
+                        </Border>
+                        <StackPanel Margin="0,0,32,0">
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Caption}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+                <Button Classes="subtle" Width="32" Height="32" Padding="0" Margin="0,0,8,12"
+                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Flyout="{StaticResource Menu}"
+                        ToolTip.Tip="More options" AutomationProperties.Name="{Binding Name, StringFormat='More options for {0}'}">
+                    <ic:SymbolIcon Symbol="MoreHorizontal" FontSize="16" />
+                </Button>
+            </Grid>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="36,0,36,36">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="1000" />
+            </Grid.ColumnDefinitions>
+            <StackPanel x:Name="Body">
+
+                <!-- Message bars -->
+                <StackPanel Spacing="8">
+                    <c:StackedInfoBar Severity="Error" Heading="{Binding ErrorTitle}" Text="{Binding ErrorMessage}"
+                                      IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                                      AutomationProperties.LiveSetting="Assertive" />
+                    <Panel IsVisible="{Binding HasPalettes}">
+                        <c:StackedInfoBar Severity="Informational" Heading="Palettes recolor original Game Boy games."
+                                          Text="To use them, open the Load Custom menu on your Analogue Pocket. This only works for Game Boy games (and not with Game Boy Color games)."
+                                          IsOpen="{Binding IsInfoOpen, Mode=TwoWay}" IsClosable="True" />
+                    </Panel>
+                </StackPanel>
+
+                <ItemsControl x:Name="Cards" ItemsSource="{Binding Items}" Margin="0,4,0,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+
+                <!-- Empty states -->
+                <StackPanel Spacing="12" Margin="0,64" MaxWidth="420" HorizontalAlignment="Center" IsVisible="{Binding IsEmpty}">
+                    <ic:SymbolIcon Symbol="Color" FontSize="40" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="No palettes on this card yet" HorizontalAlignment="Center" />
+                    <TextBlock Classes="secondary" TextAlignment="Center" TextWrapping="Wrap"
+                               Text="Palettes change the four shades of original Game Boy games on your Pocket. Put .pal files in Assets/gb/common/Palettes on the card." />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>
