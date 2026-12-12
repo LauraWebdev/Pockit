@@ -11,4 +11,8 @@
         <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
     </ItemGroup>
 
+    <ItemGroup>
+        <EmbeddedResource Include="Palettes\PaletteScene.bin" LogicalName="Pockit.Core.Palettes.PaletteScene.bin" />
+    </ItemGroup>
+
 </Project>

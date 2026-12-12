@@ -74,6 +74,8 @@ Note: JetBrains Rider was used during development that features LLM backed auto-
 ## License
 The source code is licensed under the [MIT License](LICENSE).
 
+The palette preview shows a frame of [Tobu Tobu Girl](https://github.com/SimonLarsen/tobutobugirl) by Tangram Games, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 The Pockit name and logos are not covered by the MIT License. You may use them to refer to Pockit and share unchanged builds. Forks must use their own name and logo.
 
 Analogue and Analogue Pocket are trademarks of Analogue, Inc. Pockit is an independent project and is not affiliated with, endorsed by, or sponsored by Analogue. These names are used only to describe compatibility.
