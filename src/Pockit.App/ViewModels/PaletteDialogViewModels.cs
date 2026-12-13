@@ -13,6 +13,7 @@ namespace Pockit.App.ViewModels;
 public enum PaletteFormKind
 {
     New,
+    Import,
     Rename,
 }
 
@@ -37,6 +38,7 @@ public sealed partial class PaletteFormViewModel : ViewModelBase, IPackChoice
 {
     private readonly PaletteLibrary _library;
     private readonly string? _currentPath;
+    private bool _nameTouched;
     private bool _settingName;
 
     public PaletteFormViewModel() : this(PaletteFormKind.New, new PaletteLibrary(new PocketPaths(@"E:\")), ["Classic", "Colorful"], [new PaletteStartOption("Game Boy greens", GbPalette.Classic), new PaletteStartOption("Grays", GbPalette.Grays)])
@@ -73,34 +75,52 @@ public sealed partial class PaletteFormViewModel : ViewModelBase, IPackChoice
 
     public bool IsNew => Kind == PaletteFormKind.New;
 
+    public bool IsImport => Kind == PaletteFormKind.Import;
+
     public bool IsRename => Kind == PaletteFormKind.Rename;
 
     public string Title => Kind switch
     {
         PaletteFormKind.New => "New palette",
+        PaletteFormKind.Import => "Add from share code",
         _ => "Rename or move",
     };
 
     public string ApplyText => Kind switch
     {
         PaletteFormKind.New => "Create",
+        PaletteFormKind.Import => "Add",
         _ => "Save",
     };
+
+    // Share code
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CodeError), nameof(HasCodeError), nameof(CanApply), nameof(Preview), nameof(HasPreview))]
+    public partial string? Code { get; set; }
+
+    public SharedPalette? Shared => PaletteShareCode.TryParse(Code);
+
+    public string? CodeError => !string.IsNullOrWhiteSpace(Code) && Shared is null ? "This isn't a palette share code. Check that you copied all of it." : null;
+
+    public bool HasCodeError => CodeError is not null;
 
     // Start colors
     public IReadOnlyList<PaletteStartOption> StartOptions { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Preview))]
+    [NotifyPropertyChangedFor(nameof(Preview), nameof(HasPreview))]
     public partial PaletteStartOption? StartOption { get; set; }
 
     public GbPalette? Palette => Kind switch
     {
         PaletteFormKind.New => StartOption?.Palette,
+        PaletteFormKind.Import => Shared?.Palette,
         _ => null,
     };
 
     public Bitmap? Preview => Palette is { } palette ? PalettePictures.Render(palette) : null;
+
+    public bool HasPreview => Palette is not null;
 
     // Name and folder
     [ObservableProperty]
@@ -135,13 +155,33 @@ public sealed partial class PaletteFormViewModel : ViewModelBase, IPackChoice
 
     public bool HasClash => RelativePath is { } path && !string.Equals(path, _currentPath, StringComparison.OrdinalIgnoreCase) && Exists(path);
 
-    public string? ClashText => !HasClash ? null : "A palette with this name is already in that folder. Choose another name.";
+    public string? ClashText => !HasClash ? null : IsImport ? "A palette with this name is already in that folder. Adding replaces it." : "A palette with this name is already in that folder. Choose another name.";
 
-    public bool CanApply => RelativePath is not null && !HasClash && Kind switch
+    public bool CanApply => RelativePath is not null && (IsImport || !HasClash) && Kind switch
     {
         PaletteFormKind.New => StartOption is not null,
+        PaletteFormKind.Import => Shared is not null,
         _ => !string.Equals(RelativePath, _currentPath, StringComparison.Ordinal),
     };
+
+    partial void OnCodeChanged(string? value)
+    {
+        // Uses the shared name until the user types one
+        if (Shared?.Name is { } name && (!_nameTouched || string.IsNullOrWhiteSpace(Name)))
+        {
+            _settingName = true;
+            Name = name;
+            _settingName = false;
+        }
+    }
+
+    partial void OnNameChanged(string? value)
+    {
+        if (!_settingName)
+        {
+            _nameTouched = true;
+        }
+    }
 
     private bool Exists(string path)
     {

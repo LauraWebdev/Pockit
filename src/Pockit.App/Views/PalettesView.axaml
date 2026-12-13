@@ -73,6 +73,11 @@
                                 <ic:SymbolIcon Symbol="Copy" />
                             </MenuItem.Icon>
                         </MenuItem>
+                        <MenuItem Header="Copy share code" Command="{Binding Owner.CopyShareCodeCommand}" CommandParameter="{Binding}" IsEnabled="{Binding HasPalette}">
+                            <MenuItem.Icon>
+                                <ic:SymbolIcon Symbol="Share" />
+                            </MenuItem.Icon>
+                        </MenuItem>
                         <MenuItem Header="Show in folder" Command="{Binding Owner.ShowInFolderCommand}" CommandParameter="{Binding}">
                             <MenuItem.Icon>
                                 <ic:SymbolIcon Symbol="FolderOpen" />

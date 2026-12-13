@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input.Platform;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
@@ -102,7 +103,9 @@ public partial class App : Application
         var services = new CoreServices(_catalog!, _aiCheck!, _gitHub!, _releaseInstaller!, _coreImages!, dialogs, OpenUriAsync, OpenFolderAsync);
         var cores = new CoresViewModel(paths, folder.Device!, services, _settings!);
         var platforms = new PlatformsViewModel(paths, new PlatformServices(_packs!, _coreImages!, dialogs, OpenFolderAsync), _settings!, cores);
-        var palettes = new PalettesViewModel(paths, new PaletteServices(dialogs, OpenFolderAsync));
+        var palettes = new PalettesViewModel(paths, new PaletteServices(dialogs, OpenFolderAsync,
+            text => mainWindow.Clipboard?.SetTextAsync(text) ?? Task.CompletedTask,
+            () => mainWindow.Clipboard?.TryGetTextAsync() ?? Task.FromResult<string?>(null)));
         var main = new MainViewModel(folder, _settings!, firmware, cores, platforms, palettes);
         mainWindow.DataContext = main;
         main.BackToStartRequested += (_, _) => SwitchTo(mainWindow, CreateStartWindow());

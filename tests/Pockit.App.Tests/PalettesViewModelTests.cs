@@ -110,6 +110,23 @@ public sealed class PalettesViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task AddFromShareCode_FillsInACopiedCode()
+    {
+        var vm = await LoadAsync();
+        var palette = GbPalette.Classic with { ScreenOff = RgbColor.Black };
+        _env.Clipboard = PaletteShareCode.Create(palette, "Shared/Night.pal");
+        _env.Dialogs.OnForm = _ => true;
+
+        await vm.AddFromShareCodeCommand.ExecuteAsync(null);
+
+        var form = _env.Dialogs.Forms.Single();
+        Assert.Equal("Night", form.Name);
+        Assert.Equal(palette.ToBytes(), _env.ReadPalette("Night.pal"));
+        Assert.True(vm.IsNoticeOpen);
+        Assert.Equal("Added Night", vm.NoticeTitle);
+    }
+
+    [AvaloniaFact]
     public async Task Rename_MovesTheFile()
     {
         var vm = await LoadAsync();
@@ -159,6 +176,17 @@ public sealed class PalettesViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task CopyShareCode_PutsTheCodeOnTheClipboard()
+    {
+        var vm = await LoadAsync();
+
+        await vm.CopyShareCodeCommand.ExecuteAsync(Card(vm, "Grays"));
+
+        Assert.Equal(PaletteShareCode.Create(GbPalette.Grays, "Classic/Grays.pal"), _env.Clipboard);
+        Assert.Equal("Share code copied", vm.NoticeTitle);
+    }
+
+    [AvaloniaFact]
     public async Task ShowInFolder_OpensTheFolderOfThePalette()
     {
         var vm = await LoadAsync();
@@ -195,6 +223,35 @@ public sealed class PalettesViewModelTests : IDisposable
         Assert.False(form.CanApply);
         form.NewFolder = "Bad|Name";
         Assert.True(form.HasFolderError);
+    }
+
+    [AvaloniaFact]
+    public async Task ImportForm_AllowsReplacingAndExplains()
+    {
+        var vm = await LoadAsync();
+        var form = new PaletteFormViewModel(PaletteFormKind.Import, vm.Library, vm.Folders) { Code = "not a code" };
+
+        Assert.True(form.HasCodeError);
+        Assert.False(form.CanApply);
+
+        form.Code = PaletteShareCode.Create(GbPalette.Grays, "Campfire.pal");
+
+        Assert.Equal("Campfire", form.Name);
+        Assert.True(form.HasClash);
+        Assert.Contains("Adding replaces it", form.ClashText);
+        Assert.True(form.CanApply);
+        Assert.NotNull(form.Preview);
+    }
+
+    [AvaloniaFact]
+    public async Task ImportForm_KeepsATypedName()
+    {
+        var vm = await LoadAsync();
+        var form = new PaletteFormViewModel(PaletteFormKind.Import, vm.Library, vm.Folders) { Name = "Typed" };
+
+        form.Code = PaletteShareCode.Create(GbPalette.Grays, "Shared.pal");
+
+        Assert.Equal("Typed", form.Name);
     }
 
     [AvaloniaFact]

@@ -17,8 +17,15 @@ public partial class PaletteFormView : UserControl
         base.OnLoaded(e);
         Dispatcher.UIThread.Post(() =>
         {
-            NameBox.Focus();
-            NameBox.SelectAll();
+            if (DataContext is PaletteFormViewModel { IsImport: true, Shared: null })
+            {
+                CodeBox.Focus();
+            }
+            else
+            {
+                NameBox.Focus();
+                NameBox.SelectAll();
+            }
         }, DispatcherPriority.Input);
     }
 }

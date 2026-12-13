@@ -100,12 +100,17 @@ public sealed class CoresTestEnvironment : IDisposable
         PlatformServices = new PlatformServices(new PlatformPackClient(api, new FileDownloader(http), Path.Combine(_temp.Path, "cache"), TimeProvider.System),
             Services.Images, Dialogs, path => { OpenedFolders.Add(path); return Task.CompletedTask; });
         PaletteServices = new PaletteServices(Dialogs,
-            path => { OpenedFolders.Add(path); return Task.CompletedTask; });
+            path => { OpenedFolders.Add(path); return Task.CompletedTask; },
+            text => { Clipboard = text; return Task.CompletedTask; },
+            () => Task.FromResult(Clipboard));
     }
 
     public PaletteServices PaletteServices { get; }
 
     public PalettesViewModel CreatePalettes() => new(Paths, PaletteServices);
+
+    /// <summary>Fake clipboard for tests</summary>
+    public string? Clipboard { get; set; }
 
     public void WritePalette(string relativePath, GbPalette palette) => WriteBytes("Assets/gb/common/Palettes/" + relativePath, palette.ToBytes());
 

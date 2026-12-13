@@ -14,7 +14,9 @@ namespace Pockit.App.ViewModels;
 
 /// <summary>What the Palettes pages need</summary>
 /// <param name="OpenFolder">Opens the file manager</param>
-public sealed record PaletteServices(IPaletteDialogs Dialogs, Func<string, Task> OpenFolder);
+/// <param name="CopyText">Puts text on the clipboard</param>
+/// <param name="PasteText">Reads text from the clipboard, <see langword="null"/> when there is none</param>
+public sealed record PaletteServices(IPaletteDialogs Dialogs, Func<string, Task> OpenFolder, Func<string, Task> CopyText, Func<Task<string?>> PasteText);
 
 public sealed record PaletteSortOption(string Name, Func<IEnumerable<PaletteItemViewModel>, IEnumerable<PaletteItemViewModel>> Apply);
 
@@ -267,6 +269,17 @@ public sealed partial class PalettesViewModel : ViewModelBase
         }
     }
 
+    public async Task CopyShareCodeAsync(PaletteFile file, GbPalette? colors = null)
+    {
+        if ((colors ?? file.Palette) is not { } palette)
+        {
+            return;
+        }
+
+        await Services.CopyText(PaletteShareCode.Create(palette, file.RelativePath));
+        ShowNotice("Share code copied", "Share it with your friends, it also works with Pocket Sync.");
+    }
+
     public async Task ShowInFolderAsync(PaletteFile file)
     {
         try
@@ -317,10 +330,37 @@ public sealed partial class PalettesViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private async Task AddFromShareCodeAsync()
+    {
+        var form = new PaletteFormViewModel(PaletteFormKind.Import, Library, Folders);
+
+        try
+        {
+            var clipboard = await Services.PasteText();
+            if (PaletteShareCode.TryParse(clipboard) is not null)
+            {
+                form.Code = clipboard!.Trim();
+            }
+        }
+        catch (Exception e) when (e is InvalidOperationException or NotSupportedException)
+        {
+        }
+
+        if (await Services.Dialogs.ShowFormAsync(form) && form.RelativePath is { } path && form.Palette is { } palette
+            && await SaveAsync(path, palette) is { } file)
+        {
+            ShowNotice($"Added {file.Name}", $"It's in {(file.Folder.Length == 0 ? "the palettes folder" : file.Folder)} on the card.");
+        }
+    }
+
+    [RelayCommand]
     private Task RenameAsync(PaletteItemViewModel? item) => item is null ? Task.CompletedTask : RenameAsync(item.File);
 
     [RelayCommand]
     private Task DuplicateAsync(PaletteItemViewModel? item) => item is null ? Task.CompletedTask : DuplicateAsync(item.File);
+
+    [RelayCommand]
+    private Task CopyShareCodeAsync(PaletteItemViewModel? item) => item is null ? Task.CompletedTask : CopyShareCodeAsync(item.File);
 
     [RelayCommand]
     private Task ShowInFolderAsync(PaletteItemViewModel? item) => item is null ? Task.CompletedTask : ShowInFolderAsync(item.File);
@@ -396,7 +436,7 @@ public sealed partial class PalettesViewModel : ViewModelBase
 
     private static PaletteServices DesignServices()
     {
-        return new PaletteServices(new NoDialogs(), _ => Task.CompletedTask);
+        return new PaletteServices(new NoDialogs(), _ => Task.CompletedTask, _ => Task.CompletedTask, () => Task.FromResult<string?>(null));
     }
 
     private sealed class NoDialogs : IPaletteDialogs

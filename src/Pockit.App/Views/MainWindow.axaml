@@ -138,6 +138,12 @@
                                 <Button Command="{Binding LoadCommand}" ToolTip.Tip="Read the palettes again" AutomationProperties.Name="Refresh">
                                     <ic:SymbolIcon Symbol="ArrowClockwise" FontSize="16" />
                                 </Button>
+                                <Button Command="{Binding AddFromShareCodeCommand}" ToolTip.Tip="Add a palette someone shared as a code">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <ic:SymbolIcon Symbol="ClipboardPaste" FontSize="16" />
+                                        <TextBlock Text="Add from share code" />
+                                    </StackPanel>
+                                </Button>
                                 <Button Classes="accent" Command="{Binding NewPaletteCommand}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <ic:SymbolIcon Symbol="Add" FontSize="16" />

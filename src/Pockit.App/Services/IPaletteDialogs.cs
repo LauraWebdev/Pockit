@@ -6,7 +6,7 @@ namespace Pockit.App.Services;
 
 public interface IPaletteDialogs
 {
-    /// <summary>New palette, and Rename or move</summary>
+    /// <summary>New palette, Add from share code, and Rename or move</summary>
     /// <returns><see langword="true"/> if applied</returns>
     Task<bool> ShowFormAsync(PaletteFormViewModel form);
 

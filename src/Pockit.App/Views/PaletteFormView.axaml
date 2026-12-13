@@ -25,10 +25,30 @@
 
     <StackPanel Spacing="16">
 
+        <!-- Share code -->
+        <StackPanel Spacing="4" IsVisible="{Binding IsImport}">
+            <TextBlock Text="Share code" />
+            <TextBox x:Name="CodeBox" Text="{Binding Code}" TextWrapping="Wrap" MaxHeight="96" FontFamily="Cascadia Mono, Consolas, monospace" FontSize="12"
+                     PlaceholderText="0818203468568..." AutomationProperties.Name="Share code"
+                     AutomationProperties.HelpText="Paste a code someone shared from Pockit or Pocket Sync." />
+            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Paste a code someone shared from Pockit or Pocket Sync."
+                       IsVisible="{Binding !HasCodeError}" TextWrapping="Wrap" />
+            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="error" Text="{Binding CodeError}" IsVisible="{Binding HasCodeError}"
+                       AutomationProperties.LiveSetting="Assertive" />
+        </StackPanel>
+
         <Grid ColumnDefinitions="Auto,*">
             <Border Classes="screen" Width="160" Height="144" VerticalAlignment="Top" Margin="0,0,20,0"
                     IsVisible="{Binding IsNew}">
                 <Image Source="{Binding Preview}" RenderOptions.BitmapInterpolationMode="None" />
+            </Border>
+            <Border Classes="screen" Width="160" Height="144" VerticalAlignment="Top" Margin="0,0,20,0"
+                    IsVisible="{Binding IsImport}">
+                <Panel>
+                    <Image Source="{Binding Preview}" RenderOptions.BitmapInterpolationMode="None" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="The preview shows here" TextWrapping="Wrap" TextAlignment="Center"
+                               Margin="12" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasPreview}" />
+                </Panel>
             </Border>
 
             <StackPanel Grid.Column="1" Spacing="16">

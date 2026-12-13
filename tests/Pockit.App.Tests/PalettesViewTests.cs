@@ -109,7 +109,7 @@ public sealed class PalettesViewTests : IDisposable
 
         var menu = Assert.IsType<MenuFlyout>(more.Flyout);
         Assert.True(menu.IsOpen);
-        Assert.Equal(["Rename or move", "Duplicate", "Show in folder", "Delete"],
+        Assert.Equal(["Rename or move", "Duplicate", "Copy share code", "Show in folder", "Delete"],
             menu.Items.OfType<MenuItem>().Select(i => i.Header));
     }
 
@@ -142,6 +142,7 @@ public sealed class PalettesViewTests : IDisposable
 
     [AvaloniaTheory]
     [InlineData(PaletteFormKind.New)]
+    [InlineData(PaletteFormKind.Import)]
     [InlineData(PaletteFormKind.Rename)]
     public async Task Form_ShowsTheFieldsOfEachKind(PaletteFormKind kind)
     {
@@ -149,6 +150,7 @@ public sealed class PalettesViewTests : IDisposable
         var form = kind switch
         {
             PaletteFormKind.New => new PaletteFormViewModel(kind, vm.Library, vm.Folders, [new PaletteStartOption("Game Boy greens", GbPalette.Classic)]),
+            PaletteFormKind.Import => new PaletteFormViewModel(kind, vm.Library, vm.Folders) { Code = PaletteShareCode.Create(GbPalette.Grays, "Campfire.pal") },
             _ => new PaletteFormViewModel(kind, vm.Library, vm.Folders, current: vm.All.Single(i => i.Name == "Grays").File),
         };
 
@@ -159,7 +161,12 @@ public sealed class PalettesViewTests : IDisposable
         var texts = VisibleTexts(window);
         Assert.Contains("Name", texts);
         Assert.Contains("Folder", texts);
+        Assert.Equal(kind == PaletteFormKind.Import, texts.Contains("Share code"));
         Assert.Equal(kind == PaletteFormKind.New, texts.Contains("Start with"));
+        if (kind == PaletteFormKind.Import)
+        {
+            Assert.Contains("A palette with this name is already in that folder. Adding replaces it.", texts);
+        }
     }
 
     [AvaloniaFact]
@@ -177,6 +184,7 @@ public sealed class PalettesViewTests : IDisposable
         Screenshot(window, "palettes-window");
 
         var texts = VisibleTexts(window);
+        Assert.Contains("Add from share code", texts);
         Assert.Contains("New palette", texts);
         Assert.Contains("Campfire", texts);
     }
