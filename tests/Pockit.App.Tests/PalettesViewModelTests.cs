@@ -110,6 +110,25 @@ public sealed class PalettesViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Rename_MovesTheFile()
+    {
+        var vm = await LoadAsync();
+        _env.Dialogs.OnForm = form =>
+        {
+            form.Name = "Gray Mono";
+            form.SelectedFolder = form.FolderOptions.Single(f => f.IsNew);
+            form.NewFolder = "Mono";
+            return true;
+        };
+
+        await vm.RenameCommand.ExecuteAsync(Card(vm, "Grays"));
+
+        Assert.True(_env.HasPalette("Mono/Gray Mono.pal"));
+        Assert.False(_env.HasPalette("Classic/Grays.pal"));
+        Assert.Contains("Mono", Groups(vm.Items));
+    }
+
+    [AvaloniaFact]
     public async Task Duplicate_AddsACopy()
     {
         var vm = await LoadAsync();
@@ -176,6 +195,25 @@ public sealed class PalettesViewModelTests : IDisposable
         Assert.False(form.CanApply);
         form.NewFolder = "Bad|Name";
         Assert.True(form.HasFolderError);
+    }
+
+    [AvaloniaFact]
+    public async Task RenameForm_NeedsAChange_AndAllowsChangingTheCase()
+    {
+        var vm = await LoadAsync();
+        var form = new PaletteFormViewModel(PaletteFormKind.Rename, vm.Library, vm.Folders, current: Card(vm, "Grays").File);
+
+        Assert.Equal("Grays", form.Name);
+        Assert.Equal("Classic", form.SelectedFolder.Value);
+        Assert.False(form.CanApply);
+
+        form.Name = "grays";
+        Assert.False(form.HasClash);
+        Assert.True(form.CanApply);
+
+        form.Name = "DMG Classic";
+        Assert.True(form.HasClash);
+        Assert.False(form.CanApply);
     }
 
     private sealed class RecordingHost : IPageHost

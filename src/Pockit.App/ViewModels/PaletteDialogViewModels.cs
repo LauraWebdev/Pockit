@@ -13,6 +13,7 @@ namespace Pockit.App.ViewModels;
 public enum PaletteFormKind
 {
     New,
+    Rename,
 }
 
 /// <summary>A folder in the folder box</summary>
@@ -35,6 +36,8 @@ public sealed record PaletteStartOption(string Title, GbPalette Palette)
 public sealed partial class PaletteFormViewModel : ViewModelBase, IPackChoice
 {
     private readonly PaletteLibrary _library;
+    private readonly string? _currentPath;
+    private bool _settingName;
 
     public PaletteFormViewModel() : this(PaletteFormKind.New, new PaletteLibrary(new PocketPaths(@"E:\")), ["Classic", "Colorful"], [new PaletteStartOption("Game Boy greens", GbPalette.Classic), new PaletteStartOption("Grays", GbPalette.Grays)])
     {
@@ -42,10 +45,12 @@ public sealed partial class PaletteFormViewModel : ViewModelBase, IPackChoice
 
     /// <param name="folders">The folders on the card</param>
     /// <param name="startOptions">For <see cref="PaletteFormKind.New"/></param>
-    public PaletteFormViewModel(PaletteFormKind kind, PaletteLibrary library, IReadOnlyList<string> folders, IReadOnlyList<PaletteStartOption>? startOptions = null)
+    /// <param name="current">For <see cref="PaletteFormKind.Rename"/>: the palette to rename</param>
+    public PaletteFormViewModel(PaletteFormKind kind, PaletteLibrary library, IReadOnlyList<string> folders, IReadOnlyList<PaletteStartOption>? startOptions = null, PaletteFile? current = null)
     {
         Kind = kind;
         _library = library;
+        _currentPath = current?.RelativePath;
         StartOptions = startOptions ?? [];
         StartOption = StartOptions.FirstOrDefault();
 
@@ -55,16 +60,32 @@ public sealed partial class PaletteFormViewModel : ViewModelBase, IPackChoice
             .. folders.Order(StringComparer.CurrentCultureIgnoreCase).Select(f => new PaletteFolderOption(f, f)),
             new PaletteFolderOption("New folder", null),
         ];
-        SelectedFolder = FolderOptions[0];
+        SelectedFolder = FolderOptions.FirstOrDefault(f => current is not null && string.Equals(f.Value, current.Folder, StringComparison.OrdinalIgnoreCase)) ?? FolderOptions[0];
+        if (current is not null)
+        {
+            _settingName = true;
+            Name = current.Name;
+            _settingName = false;
+        }
     }
 
     public PaletteFormKind Kind { get; }
 
     public bool IsNew => Kind == PaletteFormKind.New;
 
-    public string Title => "New palette";
+    public bool IsRename => Kind == PaletteFormKind.Rename;
 
-    public string ApplyText => "Create";
+    public string Title => Kind switch
+    {
+        PaletteFormKind.New => "New palette",
+        _ => "Rename or move",
+    };
+
+    public string ApplyText => Kind switch
+    {
+        PaletteFormKind.New => "Create",
+        _ => "Save",
+    };
 
     // Start colors
     public IReadOnlyList<PaletteStartOption> StartOptions { get; }
@@ -73,7 +94,11 @@ public sealed partial class PaletteFormViewModel : ViewModelBase, IPackChoice
     [NotifyPropertyChangedFor(nameof(Preview))]
     public partial PaletteStartOption? StartOption { get; set; }
 
-    public GbPalette? Palette => StartOption?.Palette;
+    public GbPalette? Palette => Kind switch
+    {
+        PaletteFormKind.New => StartOption?.Palette,
+        _ => null,
+    };
 
     public Bitmap? Preview => Palette is { } palette ? PalettePictures.Render(palette) : null;
 
@@ -108,11 +133,15 @@ public sealed partial class PaletteFormViewModel : ViewModelBase, IPackChoice
 
     public string? PathText => RelativePath is { } path ? $"Saved as {_library.RelativeFolderPath}/{path}" : null;
 
-    public bool HasClash => RelativePath is { } path && Exists(path);
+    public bool HasClash => RelativePath is { } path && !string.Equals(path, _currentPath, StringComparison.OrdinalIgnoreCase) && Exists(path);
 
     public string? ClashText => !HasClash ? null : "A palette with this name is already in that folder. Choose another name.";
 
-    public bool CanApply => RelativePath is not null && !HasClash && StartOption is not null;
+    public bool CanApply => RelativePath is not null && !HasClash && Kind switch
+    {
+        PaletteFormKind.New => StartOption is not null,
+        _ => !string.Equals(RelativePath, _currentPath, StringComparison.Ordinal),
+    };
 
     private bool Exists(string path)
     {

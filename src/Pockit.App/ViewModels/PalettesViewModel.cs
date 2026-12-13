@@ -189,6 +189,32 @@ public sealed partial class PalettesViewModel : ViewModelBase
         }
     }
 
+    /// <returns>The moved file, or <see langword="null"/> when cancelled or it failed</returns>
+    public async Task<PaletteFile?> RenameAsync(PaletteFile file)
+    {
+        var form = new PaletteFormViewModel(PaletteFormKind.Rename, Library, Folders, current: file);
+        if (!await Services.Dialogs.ShowFormAsync(form) || form.RelativePath is not { } path)
+        {
+            return null;
+        }
+
+        try
+        {
+            var moved = Library.Move(file, path);
+            moved = moved with { ChangedAt = File.GetLastWriteTimeUtc(Library.FullPath(path)) };
+            Find(file.RelativePath)?.Update(moved);
+            _emptyFolders = Library.LoadFolders();
+            IsErrorOpen = false;
+            Rebuild();
+            return moved;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowCardError();
+            return null;
+        }
+    }
+
     public async Task<PaletteFile?> DuplicateAsync(PaletteFile file, GbPalette? colors = null)
     {
         if ((colors ?? file.Palette) is not { } palette)
@@ -289,6 +315,9 @@ public sealed partial class PalettesViewModel : ViewModelBase
             await SaveAsync(path, palette);
         }
     }
+
+    [RelayCommand]
+    private Task RenameAsync(PaletteItemViewModel? item) => item is null ? Task.CompletedTask : RenameAsync(item.File);
 
     [RelayCommand]
     private Task DuplicateAsync(PaletteItemViewModel? item) => item is null ? Task.CompletedTask : DuplicateAsync(item.File);

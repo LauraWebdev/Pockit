@@ -109,7 +109,7 @@ public sealed class PalettesViewTests : IDisposable
 
         var menu = Assert.IsType<MenuFlyout>(more.Flyout);
         Assert.True(menu.IsOpen);
-        Assert.Equal(["Duplicate", "Show in folder", "Delete"],
+        Assert.Equal(["Rename or move", "Duplicate", "Show in folder", "Delete"],
             menu.Items.OfType<MenuItem>().Select(i => i.Header));
     }
 
@@ -140,20 +140,26 @@ public sealed class PalettesViewTests : IDisposable
         Assert.Equal(2, vm.Columns);
     }
 
-    [AvaloniaFact]
-    public async Task Form_ShowsTheFields()
+    [AvaloniaTheory]
+    [InlineData(PaletteFormKind.New)]
+    [InlineData(PaletteFormKind.Rename)]
+    public async Task Form_ShowsTheFieldsOfEachKind(PaletteFormKind kind)
     {
         var vm = await LoadAsync();
-        var form = new PaletteFormViewModel(PaletteFormKind.New, vm.Library, vm.Folders, [new PaletteStartOption("Game Boy greens", GbPalette.Classic)]);
+        var form = kind switch
+        {
+            PaletteFormKind.New => new PaletteFormViewModel(kind, vm.Library, vm.Folders, [new PaletteStartOption("Game Boy greens", GbPalette.Classic)]),
+            _ => new PaletteFormViewModel(kind, vm.Library, vm.Folders, current: vm.All.Single(i => i.Name == "Grays").File),
+        };
 
         var window = Show(new PaletteFormView { DataContext = form }, 600, 420);
         await SettleAsync();
-        Screenshot(window, "palette-form-new");
+        Screenshot(window, "palette-form-" + kind.ToString().ToLowerInvariant());
 
         var texts = VisibleTexts(window);
         Assert.Contains("Name", texts);
         Assert.Contains("Folder", texts);
-        Assert.Contains("Start with", texts);
+        Assert.Equal(kind == PaletteFormKind.New, texts.Contains("Start with"));
     }
 
     [AvaloniaFact]

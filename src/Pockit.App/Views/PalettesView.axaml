@@ -63,6 +63,11 @@
             <Grid ToolTip.Tip="{Binding Tooltip}">
                 <Grid.Resources>
                     <MenuFlyout x:Key="Menu" Placement="BottomEdgeAlignedRight">
+                        <MenuItem Header="Rename or move" InputGesture="F2" Command="{Binding Owner.RenameCommand}" CommandParameter="{Binding}">
+                            <MenuItem.Icon>
+                                <ic:SymbolIcon Symbol="Rename" />
+                            </MenuItem.Icon>
+                        </MenuItem>
                         <MenuItem Header="Duplicate" InputGesture="Ctrl+D" Command="{Binding Owner.DuplicateCommand}" CommandParameter="{Binding}" IsEnabled="{Binding HasPalette}">
                             <MenuItem.Icon>
                                 <ic:SymbolIcon Symbol="Copy" />
@@ -86,6 +91,7 @@
                         ContextFlyout="{StaticResource Menu}"
                         AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Caption}">
                     <Button.KeyBindings>
+                        <KeyBinding Gesture="F2" Command="{Binding Owner.RenameCommand}" CommandParameter="{Binding}" />
                         <KeyBinding Gesture="Ctrl+D" Command="{Binding Owner.DuplicateCommand}" CommandParameter="{Binding}" />
                         <KeyBinding Gesture="Delete" Command="{Binding Owner.DeleteCommand}" CommandParameter="{Binding}" />
                     </Button.KeyBindings>
