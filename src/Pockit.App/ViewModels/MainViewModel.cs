@@ -159,6 +159,15 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         }
     }
 
+    public void RenameSubPage(ViewModelBase page, string title)
+    {
+        var index = _pages.IndexOf(page);
+        if (index > 0)
+        {
+            Breadcrumbs[index] = title;
+        }
+    }
+
     public void GoBackTo(int index)
     {
         if (index < 0 || index >= _pages.Count - 1)

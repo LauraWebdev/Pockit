@@ -399,6 +399,33 @@ public sealed class PalettesViewModelTests : IDisposable
         Assert.Equal("Saved", editor.Owner.NoticeTitle);
     }
 
+    [AvaloniaFact]
+    public async Task Editor_RenameUpdatesTheBreadcrumb()
+    {
+        var editor = await EditAsync("Campfire");
+        _env.Dialogs.OnForm = form =>
+        {
+            form.Name = "Bonfire";
+            return true;
+        };
+
+        await editor.RenameCommand.ExecuteAsync(null);
+
+        Assert.Equal("Bonfire", _host.Titles.Single());
+        Assert.Equal("Bonfire", editor.Title);
+    }
+
+    [AvaloniaFact]
+    public async Task Editor_DeleteClosesThePage()
+    {
+        var editor = await EditAsync("Campfire");
+
+        await editor.DeleteCommand.ExecuteAsync(null);
+
+        Assert.Empty(_host.Pages);
+        Assert.False(_env.HasPalette("Campfire.pal"));
+    }
+
     private sealed class RecordingHost : IPageHost
     {
         public List<string> Titles { get; } = [];
@@ -420,5 +447,7 @@ public sealed class PalettesViewModelTests : IDisposable
                 Titles.RemoveAt(index);
             }
         }
+
+        public void RenameSubPage(ViewModelBase page, string title) => Titles[Pages.IndexOf(page)] = title;
     }
 }

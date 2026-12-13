@@ -152,6 +152,44 @@
                                 </Button>
                             </StackPanel>
                         </DataTemplate>
+                        <DataTemplate DataType="vm:PaletteEditorViewModel">
+                            <Button AutomationProperties.Name="More options">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ic:SymbolIcon Symbol="MoreHorizontal" FontSize="16" />
+                                    <TextBlock Text="More" />
+                                </StackPanel>
+                                <Button.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                        <MenuItem Header="Rename or move" InputGesture="F2" Command="{Binding RenameCommand}">
+                                            <MenuItem.Icon>
+                                                <ic:SymbolIcon Symbol="Rename" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Duplicate" Command="{Binding DuplicateCommand}">
+                                            <MenuItem.Icon>
+                                                <ic:SymbolIcon Symbol="Copy" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Copy share code" Command="{Binding CopyShareCodeCommand}">
+                                            <MenuItem.Icon>
+                                                <ic:SymbolIcon Symbol="Share" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <MenuItem Header="Show in folder" Command="{Binding ShowInFolderCommand}">
+                                            <MenuItem.Icon>
+                                                <ic:SymbolIcon Symbol="FolderOpen" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                        <Separator />
+                                        <MenuItem Header="Delete" Command="{Binding DeleteCommand}">
+                                            <MenuItem.Icon>
+                                                <ic:SymbolIcon Symbol="Delete" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                        </DataTemplate>
                         <DataTemplate DataType="vm:ViewModelBase">
                             <Panel />
                         </DataTemplate>

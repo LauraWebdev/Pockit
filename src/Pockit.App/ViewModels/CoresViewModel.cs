@@ -718,4 +718,6 @@ public interface IPageHost
     void OpenSubPage(string title, ViewModelBase page);
 
     void CloseSubPage(ViewModelBase page);
+
+    void RenameSubPage(ViewModelBase page, string title);
 }

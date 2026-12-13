@@ -365,6 +365,40 @@ public sealed partial class PaletteEditorViewModel : ViewModelBase
         Show(Saved);
     }
 
+    [RelayCommand]
+    private async Task RenameAsync()
+    {
+        if (await _owner.RenameAsync(File) is { } moved)
+        {
+            File = moved;
+            _owner.Host?.RenameSubPage(this, moved.Name);
+        }
+    }
+
+    [RelayCommand]
+    private async Task DuplicateAsync()
+    {
+        if (await _owner.DuplicateAsync(File, Current) is { } copy)
+        {
+            _owner.OpenEditorInstead(this, copy);
+        }
+    }
+
+    [RelayCommand]
+    private Task CopyShareCodeAsync() => _owner.CopyShareCodeAsync(File, Current);
+
+    [RelayCommand]
+    private Task ShowInFolderAsync() => _owner.ShowInFolderAsync(File);
+
+    [RelayCommand]
+    private async Task DeleteAsync()
+    {
+        if (await _owner.DeleteAsync(File))
+        {
+            _owner.Host?.CloseSubPage(this);
+        }
+    }
+
     partial void OnUseBackgroundEverywhereChanged(bool value)
     {
         if (_updating)

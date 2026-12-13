@@ -173,6 +173,12 @@ public sealed partial class PalettesViewModel : ViewModelBase
         Host.OpenSubPage(file.Name, new PaletteEditorViewModel(this, file));
     }
 
+    public void OpenEditorInstead(PaletteEditorViewModel editor, PaletteFile file)
+    {
+        Host?.CloseSubPage(editor);
+        OpenEditor(file);
+    }
+
     /// <summary>Writes a palette and shows it in the list</summary>
     /// <returns>The file, or <see langword="null"/> when the card can't be written</returns>
     public async Task<PaletteFile?> SaveAsync(string relativePath, GbPalette palette)
