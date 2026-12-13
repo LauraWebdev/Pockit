@@ -109,7 +109,7 @@ public sealed class PalettesViewTests : IDisposable
 
         var menu = Assert.IsType<MenuFlyout>(more.Flyout);
         Assert.True(menu.IsOpen);
-        Assert.Equal(["Show in folder", "Delete"],
+        Assert.Equal(["Duplicate", "Show in folder", "Delete"],
             menu.Items.OfType<MenuItem>().Select(i => i.Header));
     }
 

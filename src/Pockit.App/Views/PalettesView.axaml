@@ -63,6 +63,11 @@
             <Grid ToolTip.Tip="{Binding Tooltip}">
                 <Grid.Resources>
                     <MenuFlyout x:Key="Menu" Placement="BottomEdgeAlignedRight">
+                        <MenuItem Header="Duplicate" InputGesture="Ctrl+D" Command="{Binding Owner.DuplicateCommand}" CommandParameter="{Binding}" IsEnabled="{Binding HasPalette}">
+                            <MenuItem.Icon>
+                                <ic:SymbolIcon Symbol="Copy" />
+                            </MenuItem.Icon>
+                        </MenuItem>
                         <MenuItem Header="Show in folder" Command="{Binding Owner.ShowInFolderCommand}" CommandParameter="{Binding}">
                             <MenuItem.Icon>
                                 <ic:SymbolIcon Symbol="FolderOpen" />
@@ -81,6 +86,7 @@
                         ContextFlyout="{StaticResource Menu}"
                         AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Caption}">
                     <Button.KeyBindings>
+                        <KeyBinding Gesture="Ctrl+D" Command="{Binding Owner.DuplicateCommand}" CommandParameter="{Binding}" />
                         <KeyBinding Gesture="Delete" Command="{Binding Owner.DeleteCommand}" CommandParameter="{Binding}" />
                     </Button.KeyBindings>
                     <StackPanel Spacing="10">
@@ -151,6 +157,9 @@
                     <c:StackedInfoBar Severity="Error" Heading="{Binding ErrorTitle}" Text="{Binding ErrorMessage}"
                                       IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
                                       AutomationProperties.LiveSetting="Assertive" />
+                    <c:StackedInfoBar Severity="Success" Heading="{Binding NoticeTitle}" Text="{Binding NoticeMessage}"
+                                      IsOpen="{Binding IsNoticeOpen, Mode=TwoWay}" IsClosable="True"
+                                      AutomationProperties.LiveSetting="Polite" />
                     <Panel IsVisible="{Binding HasPalettes}">
                         <c:StackedInfoBar Severity="Informational" Heading="Palettes recolor original Game Boy games."
                                           Text="To use them, open the Load Custom menu on your Analogue Pocket. This only works for Game Boy games (and not with Game Boy Color games)."

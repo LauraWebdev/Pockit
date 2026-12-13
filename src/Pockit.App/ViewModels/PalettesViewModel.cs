@@ -22,9 +22,12 @@ public sealed partial class PalettesViewModel : ViewModelBase
 {
     public const string AllFolders = "All folders";
 
+    public static TimeSpan NoticeDuration { get; } = TimeSpan.FromSeconds(7);
+
     private List<PaletteItemViewModel> _items = [];
     private IReadOnlyList<string> _emptyFolders = [];
     private Task? _firstLoad;
+    private int _notice;
 
     public PalettesViewModel() : this(new PocketPaths(@"E:\"), DesignServices())
     {
@@ -114,6 +117,15 @@ public sealed partial class PalettesViewModel : ViewModelBase
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
 
+    [ObservableProperty]
+    public partial bool IsNoticeOpen { get; set; }
+
+    [ObservableProperty]
+    public partial string? NoticeTitle { get; private set; }
+
+    [ObservableProperty]
+    public partial string? NoticeMessage { get; private set; }
+
     public Task EnsureLoadedAsync() => _firstLoad ??= LoadAsync();
 
     /// <summary>Reads the palettes from the card</summary>
@@ -177,6 +189,33 @@ public sealed partial class PalettesViewModel : ViewModelBase
         }
     }
 
+    public async Task<PaletteFile?> DuplicateAsync(PaletteFile file, GbPalette? colors = null)
+    {
+        if ((colors ?? file.Palette) is not { } palette)
+        {
+            return null;
+        }
+
+        string path;
+        try
+        {
+            path = PaletteLibrary.PathOf(file.Folder, Library.FreeName(file.Folder, $"{file.Name} copy"));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowCardError();
+            return null;
+        }
+
+        var copy = await SaveAsync(path, palette);
+        if (copy is not null)
+        {
+            ShowNotice("Duplicated", $"{copy.Name} is ready to edit.");
+        }
+
+        return copy;
+    }
+
     /// <returns><see langword="true"/> when the palette is deleted</returns>
     public async Task<bool> DeleteAsync(PaletteFile file)
     {
@@ -214,6 +253,15 @@ public sealed partial class PalettesViewModel : ViewModelBase
         }
     }
 
+    internal void ShowNotice(string title, string message)
+    {
+        NoticeTitle = title;
+        NoticeMessage = message;
+        IsNoticeOpen = true;
+        var notice = ++_notice;
+        _ = CloseNoticeLaterAsync(notice);
+    }
+
     internal void ShowError(string title, string message)
     {
         ErrorTitle = title;
@@ -241,6 +289,9 @@ public sealed partial class PalettesViewModel : ViewModelBase
             await SaveAsync(path, palette);
         }
     }
+
+    [RelayCommand]
+    private Task DuplicateAsync(PaletteItemViewModel? item) => item is null ? Task.CompletedTask : DuplicateAsync(item.File);
 
     [RelayCommand]
     private Task ShowInFolderAsync(PaletteItemViewModel? item) => item is null ? Task.CompletedTask : ShowInFolderAsync(item.File);
@@ -303,6 +354,15 @@ public sealed partial class PalettesViewModel : ViewModelBase
         Items = PaletteRows.Build(sorted, Columns, (folder, cards) => new PaletteGroupViewModel(folder.Length == 0 ? PaletteFolderOption.NoFolderTitle : folder, cards.Count));
         IsSearchEmpty = sorted.Count == 0 && _items.Count > 0;
         IsEmpty = _items.Count == 0 && !IsLoading;
+    }
+
+    private async Task CloseNoticeLaterAsync(int notice)
+    {
+        await Task.Delay(NoticeDuration);
+        if (notice == _notice)
+        {
+            IsNoticeOpen = false;
+        }
     }
 
     private static PaletteServices DesignServices()

@@ -110,6 +110,19 @@ public sealed class PalettesViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Duplicate_AddsACopy()
+    {
+        var vm = await LoadAsync();
+
+        await vm.DuplicateCommand.ExecuteAsync(Card(vm, "Grays"));
+        await vm.DuplicateCommand.ExecuteAsync(Card(vm, "Grays"));
+
+        Assert.True(_env.HasPalette("Classic/Grays copy.pal"));
+        Assert.True(_env.HasPalette("Classic/Grays copy 2.pal"));
+        Assert.Equal("Duplicated", vm.NoticeTitle);
+    }
+
+    [AvaloniaFact]
     public async Task Delete_AsksFirst()
     {
         var vm = await LoadAsync();
