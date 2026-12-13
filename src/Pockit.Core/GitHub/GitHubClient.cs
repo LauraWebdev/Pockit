@@ -49,9 +49,18 @@ public sealed class GitHubClient(CachedApiClient api, Func<string?> token)
 
         return result.Map<IReadOnlyList<GitHubRelease>>(items => items
             .OfType<ReleaseItem>()
-            .Select(item => new GitHubRelease(item.Name, item.TagName, item.PublishedAt, item.Body, ParseHttpsUrl(item.HtmlUrl), (item.Assets ?? []).OfType<AssetItem>().Select(a => new GitHubAsset(a.Name, ParseHttpsUrl(a.BrowserDownloadUrl), a.DownloadCount)).ToArray()))
+            .Select(ToRelease)
             .OrderByDescending(release => release.PublishedAt)
             .ToArray());
+    }
+
+    /// <summary>The newest release that isn't a draft or prerelease</summary>
+    /// <exception cref="ApiException">GitHub can't be reached or the repo has no release</exception>
+    public async Task<ApiResult<GitHubRelease>> GetLatestReleaseAsync(string owner, string repository, CancellationToken cancellationToken = default)
+    {
+        var url = $"{ApiUrl}/repos/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repository)}/releases/latest";
+        var result = await GetAsync<ReleaseItem>(url, ReleasesMaxAge, cancellationToken).ConfigureAwait(false);
+        return result.Map(ToRelease);
     }
 
     private async Task<ApiResult<T>> GetAsync<T>(string url, TimeSpan maxAge, CancellationToken cancellationToken)
@@ -94,6 +103,9 @@ public sealed class GitHubClient(CachedApiClient api, Func<string?> token)
         var base64 = item.Content.Replace("\n", string.Empty).Replace("\r", string.Empty);
         return Encoding.UTF8.GetString(Convert.FromBase64String(base64));
     }
+
+    private static GitHubRelease ToRelease(ReleaseItem item) =>
+        new(item.Name, item.TagName, item.PublishedAt, item.Body, ParseHttpsUrl(item.HtmlUrl), (item.Assets ?? []).OfType<AssetItem>().Select(a => new GitHubAsset(a.Name, ParseHttpsUrl(a.BrowserDownloadUrl), a.DownloadCount)).ToArray());
 
     private static Uri? ParseHttpsUrl(string? text)
     {
