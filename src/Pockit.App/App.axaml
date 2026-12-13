@@ -23,6 +23,11 @@
                     <Color x:Key="SystemAccentColorLight3">#F66466</Color>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
+
+            <SolidColorBrush x:Key="SystemControlForegroundBaseHighBrush" Color="{DynamicResource TextFillColorPrimary}" />
+            <SolidColorBrush x:Key="SystemControlBackgroundBaseLowBrush" Color="{DynamicResource ControlStrongStrokeColorDisabled}" />
+            <SolidColorBrush x:Key="SystemControlForegroundListLowBrush" Color="{DynamicResource SubtleFillColorSecondary}" />
+            <SolidColorBrush x:Key="SystemControlHighlightListAccentLowBrush" Color="{DynamicResource SubtleFillColorTertiary}" />
         </ResourceDictionary>
     </Application.Resources>
 
@@ -38,6 +43,7 @@
 
     <Application.Styles>
         <sty:FluentAvaloniaTheme PreferSystemTheme="False" PreferUserAccentColor="False" CustomAccentColor="#EC3C45" />
+        <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
 
         <Style Selector=":is(TextBlock).secondary">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />

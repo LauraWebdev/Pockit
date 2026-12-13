@@ -92,7 +92,7 @@ public sealed class PalettesViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task NewPalette_Saves()
+    public async Task NewPalette_SavesAndOpensTheEditor()
     {
         var vm = await LoadAsync();
         _env.Dialogs.OnForm = form =>
@@ -106,6 +106,8 @@ public sealed class PalettesViewModelTests : IDisposable
         await vm.NewPaletteCommand.ExecuteAsync(null);
 
         Assert.Equal(GbPalette.Grays.ToBytes(), _env.ReadPalette("Classic/Mine.pal"));
+        Assert.Equal("Mine", _host.Titles.Single());
+        Assert.IsType<PaletteEditorViewModel>(_host.Pages.Single());
         Assert.Contains("Copy of Campfire", _env.Dialogs.Forms.Single().StartOptions.Select(o => o.Title));
     }
 
@@ -196,6 +198,18 @@ public sealed class PalettesViewModelTests : IDisposable
         Assert.Equal(_env.Paths.Resolve("Assets/gb/common/Palettes/Classic"), _env.OpenedFolders.Single());
     }
 
+    [AvaloniaFact]
+    public async Task Edit_OpensTheEditor_ButNotForBrokenFiles()
+    {
+        var vm = await LoadAsync();
+
+        vm.EditCommand.Execute(Card(vm, "Broken"));
+        Assert.Empty(_host.Pages);
+
+        vm.EditCommand.Execute(Card(vm, "Grays"));
+        Assert.Equal("Grays", _host.Titles.Single());
+    }
+
     // Form
 
     [AvaloniaFact]
@@ -271,6 +285,118 @@ public sealed class PalettesViewModelTests : IDisposable
         form.Name = "DMG Classic";
         Assert.True(form.HasClash);
         Assert.False(form.CanApply);
+    }
+
+    // Editor
+
+    private async Task<PaletteEditorViewModel> EditAsync(string name)
+    {
+        var vm = await LoadAsync();
+        vm.EditCommand.Execute(Card(vm, name));
+        return (PaletteEditorViewModel)_host.Pages.Single();
+    }
+
+    private static PaletteLayerRowViewModel Row(PaletteEditorViewModel editor, PaletteLayer? layer) => editor.Rows.Single(r => r.Layer == layer);
+
+    [AvaloniaFact]
+    public async Task Editor_StartsLinkedForSingleSets()
+    {
+        var editor = await EditAsync("Grays");
+
+        Assert.True(editor.UseBackgroundEverywhere);
+        Assert.False(Row(editor, PaletteLayer.Sprites1).IsEditable);
+        Assert.Equal(5, editor.Rows.Count);
+        Assert.Single(Row(editor, null).Swatches);
+    }
+
+    [AvaloniaFact]
+    public async Task Editor_BackgroundColorsChangeLinkedLayers()
+    {
+        var editor = await EditAsync("Grays");
+
+        Row(editor, PaletteLayer.Background).Swatches[1].CommitHex("#FF0000");
+
+        Assert.Equal(new RgbColor(255, 0, 0), editor.Current.Background.Light);
+        Assert.Equal(new RgbColor(255, 0, 0), editor.Current.Window.Light);
+        Assert.True(editor.IsDirty);
+        Assert.Equal("#FF0000", Row(editor, PaletteLayer.Window).Swatches[1].Hex);
+    }
+
+    [AvaloniaFact]
+    public async Task Editor_UnlinkingBringsBackTheLayers()
+    {
+        var editor = await EditAsync("Campfire");
+        Assert.False(editor.UseBackgroundEverywhere);
+
+        editor.UseBackgroundEverywhere = true;
+        Assert.True(editor.Current.IsSingleSet);
+
+        editor.UseBackgroundEverywhere = false;
+        Assert.Equal(GbPalette.Grays.Background, editor.Current.Window);
+        Assert.False(editor.IsDirty);
+    }
+
+    [AvaloniaFact]
+    public async Task Editor_LayerMenu()
+    {
+        var editor = await EditAsync("Campfire");
+        var window = Row(editor, PaletteLayer.Window);
+
+        window.ReverseCommand.Execute(null);
+        Assert.Equal(GbPalette.Grays.Background.Reversed(), editor.Current.Window);
+        Assert.True(window.IsChanged);
+
+        window.UndoCommand.Execute(null);
+        Assert.Equal(GbPalette.Grays.Background, editor.Current.Window);
+
+        window.CopyBackgroundCommand.Execute(null);
+        Assert.Equal(GbPalette.Classic.Background, editor.Current.Window);
+        Assert.False(Row(editor, PaletteLayer.Background).CopyBackgroundCommand.CanExecute(null));
+    }
+
+    [AvaloniaFact]
+    public async Task Editor_HexMistakesStayInTheField()
+    {
+        var editor = await EditAsync("Campfire");
+        var swatch = Row(editor, PaletteLayer.Background).Swatches[0];
+
+        swatch.CommitHex("#12");
+
+        Assert.True(swatch.HasHexError);
+        Assert.Equal("#12", swatch.HexText);
+        Assert.False(editor.IsDirty);
+    }
+
+    [AvaloniaFact]
+    public async Task Editor_PickerAndPaletteColors()
+    {
+        var editor = await EditAsync("Campfire");
+        var swatch = Row(editor, PaletteLayer.Window).Swatches[0];
+
+        swatch.PickCommand.Execute(swatch.PaletteColors.Last());
+        Assert.Equal(editor.Current.ScreenOff, editor.Current.Window.Lightest);
+
+        swatch.Hsv = new Avalonia.Media.HsvColor(1, 120, 1, 1);
+        Assert.Equal(new RgbColor(0, 255, 0), editor.Current.Window.Lightest);
+        Assert.Equal("#00FF00", swatch.HexText);
+    }
+
+    [AvaloniaFact]
+    public async Task Editor_SaveWritesAndDiscardResets()
+    {
+        var editor = await EditAsync("Campfire");
+        Row(editor, null).Swatches[0].CommitHex("#000000");
+
+        editor.DiscardCommand.Execute(null);
+        Assert.False(editor.IsDirty);
+        Assert.Equal(GbPalette.Classic.ScreenOff, editor.Current.ScreenOff);
+
+        Row(editor, null).Swatches[0].CommitHex("#000000");
+        await editor.SaveCommand.ExecuteAsync(null);
+
+        Assert.False(editor.IsDirty);
+        Assert.Equal(RgbColor.Black, GbPalette.Read(_env.ReadPalette("Campfire.pal")).ScreenOff);
+        Assert.Equal("Saved", editor.Owner.NoticeTitle);
     }
 
     private sealed class RecordingHost : IPageHost

@@ -1,0 +1,256 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:c="using:Pockit.App.Controls"
+             xmlns:cp="using:Avalonia.Controls.Primitives"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:icf="using:FluentIcons.Avalonia.Fluent.Markup"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="900"
+             x:Class="Pockit.App.Views.PaletteEditorView"
+             x:DataType="vm:PaletteEditorViewModel">
+
+    <Design.DataContext>
+        <vm:PaletteEditorViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Border.card">
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Border.bezel">
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorBaseBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.layer">
+            <Setter Property="Padding" Value="16,12,8,12" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+
+        <Style Selector="Button.swatch">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+        </Style>
+        <Style Selector="Button.swatch:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.choice:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{Binding $parent[Button].Background}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        </Style>
+        <Style Selector="Button.swatch:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.choice:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{Binding $parent[Button].Background}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="Button.swatch:disabled">
+            <Setter Property="Opacity" Value="0.4" />
+        </Style>
+        <Style Selector="Button.choice">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+
+        <Style Selector="Grid.columns > Border.preview">
+            <Setter Property="Margin" Value="0,0,24,0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+        <Style Selector="Grid.columns > StackPanel.layers">
+            <Setter Property="Grid.Column" Value="1" />
+        </Style>
+        <Style Selector="Grid.columns.narrow > Border.preview">
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="Margin" Value="0,0,0,24" />
+        </Style>
+        <Style Selector="Grid.columns.narrow > StackPanel.layers">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="Grid.Row" Value="1" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:PaletteSwatchViewModel">
+            <Button Classes="swatch" Background="{Binding Brush}" IsEnabled="{Binding Row.IsEditable}"
+                    ToolTip.Tip="{Binding Tooltip}" AutomationProperties.Name="{Binding Tooltip}">
+                <Button.Flyout>
+                    <Flyout Placement="BottomEdgeAlignedLeft">
+                        <StackPanel Width="288" Spacing="12">
+                            <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Label}" />
+                            <cp:ColorSpectrum Height="168" Components="SaturationValue" Shape="Box" CornerRadius="{DynamicResource ControlCornerRadius}"
+                                              HsvColor="{Binding Hsv}" AutomationProperties.Name="Saturation and brightness" />
+                            <cp:ColorSlider ColorComponent="Component1" ColorModel="Hsva" Orientation="Horizontal" IsAlphaVisible="False"
+                                            IsRoundingEnabled="True" HsvColor="{Binding Hsv}" AutomationProperties.Name="Hue" />
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Hex" />
+                                <TextBox x:Name="HexBox" Text="{Binding HexText, UpdateSourceTrigger=LostFocus}" MaxLength="7"
+                                         FontFamily="Cascadia Mono, Consolas, monospace" AutomationProperties.Name="Hex color">
+                                    <TextBox.KeyBindings>
+                                        <KeyBinding Gesture="Enter" Command="{Binding CommitHexCommand}" CommandParameter="{Binding #HexBox.Text}" />
+                                    </TextBox.KeyBindings>
+                                </TextBox>
+                                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Text="{Binding HexError}" IsVisible="{Binding HasHexError}"
+                                           Foreground="{DynamicResource SystemFillColorCriticalBrush}" AutomationProperties.LiveSetting="Assertive" />
+                            </StackPanel>
+                            <StackPanel Spacing="6">
+                                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Colors in this palette" />
+                                <ItemsControl ItemsSource="{Binding PaletteColors}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel ItemSpacing="6" LineSpacing="6" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:PaletteColorChoice">
+                                            <Button Classes="choice" Background="{Binding Brush}"
+                                                    Command="{Binding $parent[ItemsControl].((vm:PaletteSwatchViewModel)DataContext).PickCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    ToolTip.Tip="{Binding Hex}" AutomationProperties.Name="{Binding Hex, StringFormat='Use {0}'}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+        </DataTemplate>
+
+        <DataTemplate DataType="vm:PaletteLayerRowViewModel">
+            <Border Classes="layer">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                    <StackPanel VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{Binding Name}" />
+                            <Border Classes="tag" IsVisible="{Binding HasTag}">
+                                <TextBlock Text="{Binding Tag}" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Description}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ItemsControl Grid.Column="1" ItemsSource="{Binding Swatches}" VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="8" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <Panel Grid.Column="2" Width="32">
+                        <Button Classes="subtle" Width="32" Height="32" Padding="0" VerticalAlignment="Center" IsVisible="{Binding HasLayerMenu}"
+                                ToolTip.Tip="More options" AutomationProperties.Name="{Binding Name, StringFormat='More options for {0}'}">
+                            <ic:SymbolIcon Symbol="MoreHorizontal" FontSize="16" />
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="Copy the background colors" Command="{Binding CopyBackgroundCommand}" IsVisible="{Binding CanCopyBackground}">
+                                        <MenuItem.Icon>
+                                            <ic:SymbolIcon Symbol="Copy" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Reverse the shades" Command="{Binding ReverseCommand}">
+                                        <MenuItem.Icon>
+                                            <ic:SymbolIcon Symbol="ArrowSwap" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Undo changes to this layer" Command="{Binding UndoCommand}">
+                                        <MenuItem.Icon>
+                                            <ic:SymbolIcon Symbol="ArrowUndo" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Panel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <Grid RowDefinitions="*,Auto">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="36,0,36,24">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="1000" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <!-- Message bars -->
+                    <StackPanel Spacing="8" Margin="0,0,0,8">
+                        <c:StackedInfoBar Severity="Error" Heading="{Binding Owner.ErrorTitle}" Text="{Binding Owner.ErrorMessage}"
+                                          IsOpen="{Binding Owner.IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                                          AutomationProperties.LiveSetting="Assertive" />
+                        <c:StackedInfoBar Severity="Success" Heading="{Binding Owner.NoticeTitle}" Text="{Binding Owner.NoticeMessage}"
+                                          IsOpen="{Binding Owner.IsNoticeOpen, Mode=TwoWay}" IsClosable="True"
+                                          AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+
+                    <Grid Classes="columns" c:Adaptive.NarrowBelow="900" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+
+                        <!-- Preview -->
+                        <Border Classes="card preview">
+                            <StackPanel Spacing="12">
+                                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Preview" />
+                                <Border Classes="bezel">
+                                    <Border Classes="screen" Width="320" Height="288">
+                                        <Image x:Name="PreviewImage" Source="{Binding Preview}" RenderOptions.BitmapInterpolationMode="None" AutomationProperties.Name="Sample scene with this palette" />
+                                    </Border>
+                                </Border>
+                                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" MaxWidth="352" TextWrapping="Wrap"
+                                           Text="Tobu Tobu Girl by Tangram Games, CC BY 4.0" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Layers -->
+                        <StackPanel Classes="layers" Spacing="4">
+                            <ui:FASettingsExpander Margin="0,0,0,16" Header="Use the background colors everywhere"
+                                                   Description="Sprites and window get the same four shades, like the original Game Boy."
+                                                   IconSource="{icf:SymbolIconSource Symbol=Link}">
+                                <ui:FASettingsExpander.Footer>
+                                    <ToggleSwitch IsChecked="{Binding UseBackgroundEverywhere}"
+                                                  AutomationProperties.Name="Use the background colors everywhere" />
+                                </ui:FASettingsExpander.Footer>
+                            </ui:FASettingsExpander>
+                            <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="12" Margin="1,0,9,4">
+                                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Layers" />
+                                <Grid Grid.Column="1" Width="168" ColumnDefinitions="*,*">
+                                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Lightest" VerticalAlignment="Bottom" />
+                                    <TextBlock Grid.Column="1" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Darkest"
+                                               HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                                </Grid>
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding Rows}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- Save bar -->
+        <Border Grid.Row="1" IsVisible="{Binding IsDirty}" Padding="36,12" BorderThickness="0,1,0,0"
+                Background="{DynamicResource LayerFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+            <Grid MaxWidth="1000" HorizontalAlignment="Stretch" ColumnDefinitions="*,Auto">
+                <TextBlock Text="Unsaved changes. Saving writes the palette to the card." VerticalAlignment="Center" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
+                    <Button Content="Discard" Command="{Binding DiscardCommand}" MinWidth="96" />
+                    <Button Classes="accent" Content="Save" Command="{Binding SaveCommand}" MinWidth="96" HotKey="Ctrl+S" ToolTip.Tip="Save (Ctrl+S)" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

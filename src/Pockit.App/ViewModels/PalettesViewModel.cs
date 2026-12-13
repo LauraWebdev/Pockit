@@ -163,6 +163,16 @@ public sealed partial class PalettesViewModel : ViewModelBase
         }
     }
 
+    public void OpenEditor(PaletteFile file)
+    {
+        if (Host is null || file.Palette is null)
+        {
+            return;
+        }
+
+        Host.OpenSubPage(file.Name, new PaletteEditorViewModel(this, file));
+    }
+
     /// <summary>Writes a palette and shows it in the list</summary>
     /// <returns>The file, or <see langword="null"/> when the card can't be written</returns>
     public async Task<PaletteFile?> SaveAsync(string relativePath, GbPalette palette)
@@ -323,9 +333,10 @@ public sealed partial class PalettesViewModel : ViewModelBase
         ];
         var form = new PaletteFormViewModel(PaletteFormKind.New, Library, Folders, starts);
 
-        if (await Services.Dialogs.ShowFormAsync(form) && form.RelativePath is { } path && form.Palette is { } palette)
+        if (await Services.Dialogs.ShowFormAsync(form) && form.RelativePath is { } path && form.Palette is { } palette
+            && await SaveAsync(path, palette) is { } file)
         {
-            await SaveAsync(path, palette);
+            OpenEditor(file);
         }
     }
 
@@ -350,6 +361,15 @@ public sealed partial class PalettesViewModel : ViewModelBase
             && await SaveAsync(path, palette) is { } file)
         {
             ShowNotice($"Added {file.Name}", $"It's in {(file.Folder.Length == 0 ? "the palettes folder" : file.Folder)} on the card.");
+        }
+    }
+
+    [RelayCommand]
+    private void Edit(PaletteItemViewModel? item)
+    {
+        if (item is not null)
+        {
+            OpenEditor(item.File);
         }
     }
 

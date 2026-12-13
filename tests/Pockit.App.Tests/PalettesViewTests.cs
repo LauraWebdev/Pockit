@@ -109,7 +109,7 @@ public sealed class PalettesViewTests : IDisposable
 
         var menu = Assert.IsType<MenuFlyout>(more.Flyout);
         Assert.True(menu.IsOpen);
-        Assert.Equal(["Rename or move", "Duplicate", "Copy share code", "Show in folder", "Delete"],
+        Assert.Equal(["Edit colors", "Rename or move", "Duplicate", "Copy share code", "Show in folder", "Delete"],
             menu.Items.OfType<MenuItem>().Select(i => i.Header));
     }
 
@@ -138,6 +138,89 @@ public sealed class PalettesViewTests : IDisposable
         await SettleAsync();
 
         Assert.Equal(2, vm.Columns);
+    }
+
+    private async Task<(Window Window, PaletteEditorViewModel Editor)> ShowEditorAsync(string name)
+    {
+        var vm = await LoadAsync();
+        var editor = new PaletteEditorViewModel(vm, vm.All.Single(i => i.Name == name).File);
+        var window = Show(new PaletteEditorView { DataContext = editor }, 1000, 1000);
+        await SettleAsync();
+        return (window, editor);
+    }
+
+    [AvaloniaFact]
+    public async Task Editor_ShowsPreviewLayersAndTheSaveBarOnlyWhenChanged()
+    {
+        var (window, editor) = await ShowEditorAsync("Campfire");
+        Screenshot(window, "palette-editor");
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("Preview", texts);
+        Assert.Contains("Sprites 1", texts);
+        Assert.Contains("OBJ0", texts);
+        Assert.Contains("Screen off", texts);
+        Assert.DoesNotContain("Unsaved changes. Saving writes the palette to the card.", texts);
+        Assert.Equal(17, window.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("swatch")));
+
+        editor.Rows[1].Swatches[2].CommitHex("#3366FF");
+        await SettleAsync();
+        Screenshot(window, "palette-editor-changed");
+
+        Assert.Contains("Unsaved changes. Saving writes the palette to the card.", VisibleTexts(window));
+    }
+
+    [AvaloniaFact]
+    public async Task Editor_LinkedLayersCantBeEdited()
+    {
+        var (window, _) = await ShowEditorAsync("Grays");
+
+        var swatches = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("swatch")).ToList();
+        Assert.Equal(4 + 1, swatches.Count(b => b.IsEffectivelyEnabled));
+    }
+
+    [AvaloniaFact]
+    public async Task Editor_SwatchKeepsItsColorOnHover()
+    {
+        var (window, _) = await ShowEditorAsync("Campfire");
+
+        var swatch = window.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("swatch") && b.IsEffectivelyEnabled);
+        window.MouseMove(CenterOf(swatch, window));
+        await SettleAsync();
+
+        Assert.True(swatch.IsPointerOver);
+        var presenter = swatch.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>().First(p => p.Name == "PART_ContentPresenter");
+        Assert.Equal(swatch.Background, presenter.Background);
+    }
+
+    [AvaloniaFact]
+    public async Task Editor_SwatchOpensTheColorPicker()
+    {
+        var (window, editor) = await ShowEditorAsync("Campfire");
+
+        var swatch = window.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("swatch"));
+        var point = CenterOf(swatch, window);
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+        await SettleAsync();
+        Screenshot(window, "palette-color-flyout");
+
+        var flyout = Assert.IsType<Flyout>(swatch.Flyout);
+        Assert.True(flyout.IsOpen);
+        var presenter = TopLevel.GetTopLevel(window)!.GetVisualDescendants().OfType<FlyoutPresenter>().Single();
+        Assert.True(presenter.Bounds.Width > 0);
+        Assert.Single(presenter.GetVisualDescendants().OfType<ColorSpectrum>());
+        Assert.Single(presenter.GetVisualDescendants().OfType<ColorSlider>());
+        Assert.Contains("Colors in this palette", VisibleTexts(presenter));
+
+        // Enter commits the hex field
+        var hex = presenter.GetVisualDescendants().OfType<TextBox>().Single();
+        hex.Focus();
+        hex.Text = "#123456";
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(new RgbColor(0x12, 0x34, 0x56), editor.Current.Background.Lightest);
     }
 
     [AvaloniaTheory]
