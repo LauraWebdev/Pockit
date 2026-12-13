@@ -92,6 +92,24 @@ public sealed class PalettesViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task NewPalette_Saves()
+    {
+        var vm = await LoadAsync();
+        _env.Dialogs.OnForm = form =>
+        {
+            form.Name = "Mine";
+            form.StartOption = form.StartOptions.Single(o => o.Title == "Grays");
+            form.SelectedFolder = form.FolderOptions.Single(f => f.Value == "Classic");
+            return true;
+        };
+
+        await vm.NewPaletteCommand.ExecuteAsync(null);
+
+        Assert.Equal(GbPalette.Grays.ToBytes(), _env.ReadPalette("Classic/Mine.pal"));
+        Assert.Contains("Copy of Campfire", _env.Dialogs.Forms.Single().StartOptions.Select(o => o.Title));
+    }
+
+    [AvaloniaFact]
     public async Task Delete_AsksFirst()
     {
         var vm = await LoadAsync();
@@ -116,6 +134,35 @@ public sealed class PalettesViewModelTests : IDisposable
         await vm.ShowInFolderCommand.ExecuteAsync(Card(vm, "Grays"));
 
         Assert.Equal(_env.Paths.Resolve("Assets/gb/common/Palettes/Classic"), _env.OpenedFolders.Single());
+    }
+
+    // Form
+
+    [AvaloniaFact]
+    public async Task Form_ChecksNameFolderAndClashes()
+    {
+        var vm = await LoadAsync();
+        var form = new PaletteFormViewModel(PaletteFormKind.New, vm.Library, vm.Folders, [new PaletteStartOption("Grays", GbPalette.Grays)]);
+
+        Assert.False(form.CanApply);
+
+        form.Name = "a:b";
+        Assert.True(form.HasNameError);
+        Assert.False(form.CanApply);
+
+        form.Name = "Grays";
+        form.SelectedFolder = form.FolderOptions.Single(f => f.Value == "Classic");
+        Assert.True(form.HasClash);
+        Assert.False(form.CanApply);
+
+        form.Name = "Fresh";
+        Assert.True(form.CanApply);
+        Assert.Equal("Saved as Assets/gb/common/Palettes/Classic/Fresh.pal", form.PathText);
+
+        form.SelectedFolder = form.FolderOptions.Single(f => f.IsNew);
+        Assert.False(form.CanApply);
+        form.NewFolder = "Bad|Name";
+        Assert.True(form.HasFolderError);
     }
 
     private sealed class RecordingHost : IPageHost

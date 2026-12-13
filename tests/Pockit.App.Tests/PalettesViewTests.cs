@@ -127,6 +127,7 @@ public sealed class PalettesViewTests : IDisposable
         var texts = VisibleTexts(window);
         Assert.Contains("No palettes on this card yet", texts);
         Assert.DoesNotContain("Palettes recolor original Game Boy games.", texts);
+        Assert.Single(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, "New palette") && b.IsEffectivelyVisible);
     }
 
     [AvaloniaFact]
@@ -137,6 +138,22 @@ public sealed class PalettesViewTests : IDisposable
         await SettleAsync();
 
         Assert.Equal(2, vm.Columns);
+    }
+
+    [AvaloniaFact]
+    public async Task Form_ShowsTheFields()
+    {
+        var vm = await LoadAsync();
+        var form = new PaletteFormViewModel(PaletteFormKind.New, vm.Library, vm.Folders, [new PaletteStartOption("Game Boy greens", GbPalette.Classic)]);
+
+        var window = Show(new PaletteFormView { DataContext = form }, 600, 420);
+        await SettleAsync();
+        Screenshot(window, "palette-form-new");
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("Name", texts);
+        Assert.Contains("Folder", texts);
+        Assert.Contains("Start with", texts);
     }
 
     [AvaloniaFact]
@@ -154,6 +171,7 @@ public sealed class PalettesViewTests : IDisposable
         Screenshot(window, "palettes-window");
 
         var texts = VisibleTexts(window);
+        Assert.Contains("New palette", texts);
         Assert.Contains("Campfire", texts);
     }
 }

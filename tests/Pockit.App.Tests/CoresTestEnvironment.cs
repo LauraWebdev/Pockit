@@ -250,6 +250,16 @@ public sealed class CoresTestEnvironment : IDisposable
 
 public sealed class FakeDialogs : ICoreDialogs, IPlatformDialogs, IPaletteDialogs
 {
+    public Func<PaletteFormViewModel, bool>? OnForm { get; set; }
+
+    public List<PaletteFormViewModel> Forms { get; } = [];
+
+    public Task<bool> ShowFormAsync(PaletteFormViewModel form)
+    {
+        Forms.Add(form);
+        return Task.FromResult(OnForm?.Invoke(form) ?? false);
+    }
+
     public string? PictureToPick { get; set; }
 
     public Func<ImageCropViewModel, bool>? OnCrop { get; set; }

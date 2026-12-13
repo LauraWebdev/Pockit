@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="552" d:DesignHeight="320"
+             x:Class="Pockit.App.Views.PaletteFormView"
+             x:DataType="vm:PaletteFormViewModel"
+             Width="552">
+
+    <Design.DataContext>
+        <vm:PaletteFormViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.error">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.caution">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="16">
+
+        <Grid ColumnDefinitions="Auto,*">
+            <Border Classes="screen" Width="160" Height="144" VerticalAlignment="Top" Margin="0,0,20,0"
+                    IsVisible="{Binding IsNew}">
+                <Image Source="{Binding Preview}" RenderOptions.BitmapInterpolationMode="None" />
+            </Border>
+
+            <StackPanel Grid.Column="1" Spacing="16">
+                <!-- Start colors -->
+                <StackPanel Spacing="4" IsVisible="{Binding IsNew}">
+                    <TextBlock Text="Start with" />
+                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding StartOptions}" SelectedItem="{Binding StartOption}"
+                              AutomationProperties.Name="Start with">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PaletteStartOption">
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+
+                <!-- Name -->
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Name" />
+                    <TextBox x:Name="NameBox" Text="{Binding Name}" MaxLength="100" AutomationProperties.Name="Name" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="error" Text="{Binding NameError}" IsVisible="{Binding HasNameError}"
+                               AutomationProperties.LiveSetting="Assertive" />
+                </StackPanel>
+
+                <!-- Folder -->
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Folder" />
+                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding FolderOptions}" SelectedItem="{Binding SelectedFolder}"
+                              AutomationProperties.Name="Folder">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PaletteFolderOption">
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBox Text="{Binding NewFolder}" PlaceholderText="For example: Favorites" IsVisible="{Binding IsNewFolder}"
+                             AutomationProperties.Name="New folder name" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="error" Text="{Binding FolderError}" IsVisible="{Binding HasFolderError}"
+                               AutomationProperties.LiveSetting="Assertive" />
+                </StackPanel>
+
+                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="caution" Text="{Binding ClashText}" IsVisible="{Binding HasClash}"
+                           AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding PathText}" TextWrapping="Wrap" />
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+</UserControl>

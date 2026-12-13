@@ -23,6 +23,7 @@ public sealed partial class PalettesViewModel : ViewModelBase
     public const string AllFolders = "All folders";
 
     private List<PaletteItemViewModel> _items = [];
+    private IReadOnlyList<string> _emptyFolders = [];
     private Task? _firstLoad;
 
     public PalettesViewModel() : this(new PocketPaths(@"E:\"), DesignServices())
@@ -90,6 +91,15 @@ public sealed partial class PalettesViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IsSearchEmpty { get; private set; }
 
+    /// <summary>The folders that have palettes or are empty</summary>
+    public IReadOnlyList<string> Folders => _items
+        .Select(i => i.Folder)
+        .Where(f => f.Length > 0)
+        .Concat(_emptyFolders)
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .Order(StringComparer.CurrentCultureIgnoreCase)
+        .ToArray();
+
     // Message bars
 
     [ObservableProperty]
@@ -121,6 +131,7 @@ public sealed partial class PalettesViewModel : ViewModelBase
             try
             {
                 var files = await Task.Run(() => Library.LoadAllAsync());
+                _emptyFolders = await Task.Run(Library.LoadFolders);
                 _items = files.Select(Item).ToList();
                 IsErrorOpen = false;
             }
@@ -138,6 +149,34 @@ public sealed partial class PalettesViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Writes a palette and shows it in the list</summary>
+    /// <returns>The file, or <see langword="null"/> when the card can't be written</returns>
+    public async Task<PaletteFile?> SaveAsync(string relativePath, GbPalette palette)
+    {
+        try
+        {
+            var file = await Library.SaveAsync(relativePath, palette);
+            var existing = Find(relativePath);
+            if (existing is null)
+            {
+                _items.Add(Item(file));
+            }
+            else
+            {
+                existing.Update(file);
+            }
+
+            IsErrorOpen = false;
+            Rebuild();
+            return file;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowCardError();
+            return null;
+        }
+    }
+
     /// <returns><see langword="true"/> when the palette is deleted</returns>
     public async Task<bool> DeleteAsync(PaletteFile file)
     {
@@ -151,6 +190,7 @@ public sealed partial class PalettesViewModel : ViewModelBase
         {
             Library.Delete(file.RelativePath);
             _items.RemoveAll(i => i.RelativePath.Equals(file.RelativePath, StringComparison.OrdinalIgnoreCase));
+            _emptyFolders = Library.LoadFolders();
             IsErrorOpen = false;
             Rebuild();
             return true;
@@ -186,6 +226,23 @@ public sealed partial class PalettesViewModel : ViewModelBase
     // Commands
 
     [RelayCommand]
+    private async Task NewPaletteAsync()
+    {
+        IReadOnlyList<PaletteStartOption> starts =
+        [
+            new("Game Boy greens", GbPalette.Classic),
+            new("Grays", GbPalette.Grays),
+            .. _items.Where(i => i.Palette is not null).OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase).Select(i => new PaletteStartOption($"Copy of {i.Name}", i.Palette!)),
+        ];
+        var form = new PaletteFormViewModel(PaletteFormKind.New, Library, Folders, starts);
+
+        if (await Services.Dialogs.ShowFormAsync(form) && form.RelativePath is { } path && form.Palette is { } palette)
+        {
+            await SaveAsync(path, palette);
+        }
+    }
+
+    [RelayCommand]
     private Task ShowInFolderAsync(PaletteItemViewModel? item) => item is null ? Task.CompletedTask : ShowInFolderAsync(item.File);
 
     [RelayCommand]
@@ -209,6 +266,9 @@ public sealed partial class PalettesViewModel : ViewModelBase
     partial void OnColumnsChanged(int value) => ApplyFilter();
 
     private PaletteItemViewModel Item(PaletteFile file) => new(file) { Owner = this };
+
+    private PaletteItemViewModel? Find(string relativePath) =>
+        _items.FirstOrDefault(i => i.RelativePath.Equals(relativePath, StringComparison.OrdinalIgnoreCase));
 
     private void Rebuild()
     {
@@ -252,6 +312,8 @@ public sealed partial class PalettesViewModel : ViewModelBase
 
     private sealed class NoDialogs : IPaletteDialogs
     {
+        public Task<bool> ShowFormAsync(PaletteFormViewModel form) => Task.FromResult(false);
+
         public Task<bool> ConfirmAsync(string title, string message, string action) => Task.FromResult(false);
     }
 }
