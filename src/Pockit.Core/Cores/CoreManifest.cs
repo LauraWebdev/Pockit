@@ -80,11 +80,14 @@ public sealed record CoreLicense(string? Filename);
 /// <param name="CartridgeAdapter"><see langword="null"/> when unknown</param>
 public sealed record CoreFeatures(bool SleepAndSaveStates, bool Dock, bool AnalogDockOutput, bool? CartridgeAdapter)
 {
+    // Bit 31 of cartridge_adapter means "Leave cart power off". The Pocket turns -1 into 0x80000000
+    private const long CartPowerOffBit = 1L << 31;
+
     public static CoreFeatures From(CoreFramework framework) => new(
         framework.SleepSupported,
         framework.Dock?.Supported == true,
         framework.Dock?.AnalogOutput == true,
-        framework.Hardware?.CartridgeAdapter is { } adapter ? adapter >= 0 : null);
+        framework.Hardware?.CartridgeAdapter is { } adapter ? (adapter & CartPowerOffBit) == 0 : null);
 }
 
 /// <summary>Reads the JSON files in <c>Cores/{id}</c></summary>

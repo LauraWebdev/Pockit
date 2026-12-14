@@ -46,6 +46,23 @@ public sealed class CoreFilesTests : IDisposable
         Assert.Equal(new CoreFeatures(true, true, false, false), cores[1].Features);
     }
 
+    [Theory]
+    [InlineData("-1", false)]
+    [InlineData("\"0x80000000\"", false)]
+    [InlineData("2147483648", false)]
+    [InlineData("\"0xC1000000\"", false)]
+    [InlineData("0", true)]
+    [InlineData("\"0x01000000\"", true)]
+    [InlineData("\"0x40020001\"", true)]
+    public async Task CartridgeAdapter_IsOffWhenBit31IsSet(string value, bool supported)
+    {
+        Write("Cores/jotego.CPS1/core.json", CoreJson.Replace("\"cartridge_adapter\":-1", $"\"cartridge_adapter\":{value}"));
+
+        var core = await InstalledCore.LoadAsync(_paths, "jotego.CPS1");
+
+        Assert.Equal(supported, core.Features.CartridgeAdapter);
+    }
+
     [Fact]
     public async Task RequiredFiles_CombineDataSlotsAndInstanceFiles()
     {
