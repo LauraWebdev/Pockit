@@ -127,6 +127,17 @@
                     </ui:FASettingsExpander.ItemTemplate>
                 </ui:FASettingsExpander>
 
+                <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Palettes" />
+
+                <ui:FASettingsExpander Header="Also save as .gbp"
+                                       Description="Writes palettes in the MiSTer .gbp format next to Analogue's .pal format"
+                                       IconSource="{icf:SymbolIconSource Symbol=Color}">
+                    <ui:FASettingsExpander.Footer>
+                        <ToggleSwitch IsChecked="{Binding WritePaletteGbp}" OnContent="On" OffContent="Off"
+                                      AutomationProperties.Name="Also save palettes as .gbp" />
+                    </ui:FASettingsExpander.Footer>
+                </ui:FASettingsExpander>
+
                 <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Data" />
 
                 <ui:FASettingsExpander Header="App data folder"

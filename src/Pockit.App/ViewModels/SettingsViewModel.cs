@@ -71,6 +71,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         DataFolder = dataFolder;
         SelectedTheme = ThemeOptions.First(o => o.Value == settings.Theme);
         HasGitHubToken = SecretProtector.Unprotect(settings.GitHubToken) is not null;
+        WritePaletteGbp = settings.WritePaletteGbp;
         foreach (var id in settings.HiddenCores.Order(StringComparer.OrdinalIgnoreCase))
         {
             HiddenCoreList.Add(id);
@@ -150,6 +151,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public string GitHubTokenDescription => HasGitHubToken
         ? "A token is saved. GitHub allows more requests for READMEs and release notes"
         : "Optional. Without a token GitHub allows 60 requests per hour for READMEs and release notes";
+
+    [ObservableProperty]
+    public partial bool WritePaletteGbp { get; set; }
 
     public string? GetGitHubToken() => SecretProtector.Unprotect(_settings.GitHubToken);
 
@@ -255,6 +259,17 @@ public sealed partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(HiddenCoresDescription));
         LastSave = SaveAsync();
         HiddenCoresChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    partial void OnWritePaletteGbpChanged(bool value)
+    {
+        if (!_ready || value == _settings.WritePaletteGbp)
+        {
+            return;
+        }
+
+        _settings = _settings with { WritePaletteGbp = value };
+        LastSave = SaveAsync();
     }
 
     partial void OnSelectedThemeChanged(ThemeOption value)

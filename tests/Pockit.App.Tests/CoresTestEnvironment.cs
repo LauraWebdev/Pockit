@@ -110,7 +110,7 @@ public sealed class CoresTestEnvironment : IDisposable
 
     public PaletteServices PaletteServices { get; }
 
-    public PalettesViewModel CreatePalettes() => new(Paths, PaletteServices);
+    public PalettesViewModel CreatePalettes() => new(Paths, PaletteServices, Settings);
 
     /// <summary>Fake clipboard for tests</summary>
     public string? Clipboard { get; set; }

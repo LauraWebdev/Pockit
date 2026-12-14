@@ -112,6 +112,23 @@ public sealed class PalettesViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task NewPalette_WritesTheGbpWhenTheSettingIsOn()
+    {
+        var vm = await LoadAsync();
+        _env.Settings.WritePaletteGbp = true;
+        _env.Dialogs.OnForm = form =>
+        {
+            form.Name = "Mine";
+            return true;
+        };
+
+        await vm.NewPaletteCommand.ExecuteAsync(null);
+
+        Assert.True(File.Exists(_env.Paths.Resolve("Assets/gb/common/Palettes/Mine.gbp")));
+        Assert.True(_env.Settings.Settings.WritePaletteGbp);
+    }
+
+    [AvaloniaFact]
     public async Task AddFromShareCode_FillsInACopiedCode()
     {
         var vm = await LoadAsync();
@@ -518,6 +535,15 @@ public sealed class PalettesViewModelTests : IDisposable
         await page.ViewOnGitHubCommand.ExecuteAsync(null);
 
         Assert.Equal(PaletteCatalogClient.RepositoryUrl, _env.OpenedUris.Single());
+    }
+
+    [AvaloniaFact]
+    public async Task Settings_GbpIsSaved()
+    {
+        _env.Settings.WritePaletteGbp = true;
+        await _env.Settings.LastSave;
+
+        Assert.Contains("\"writePaletteGbp\": true", File.ReadAllText(Path.Combine(Path.GetDirectoryName(_env.Paths.Root)!, "settings.json")));
     }
 
     private sealed class RecordingHost : IPageHost

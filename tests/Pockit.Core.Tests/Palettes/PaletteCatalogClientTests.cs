@@ -61,7 +61,7 @@ public sealed class PaletteCatalogClientTests : IDisposable
             LatestUrl => StubHttpHandler.Json(Release),
             ZipUrl => StubHttpHandler.Bytes(Zip(
                 ("Assets/gb/common/Palettes/Analogue Palettes/Analogue Blue.pal", GbPaletteTests.AnalogueBlue),
-                ("Assets/gb/common/Palettes/Analogue Palettes/Analogue Blue.gbp", new byte[16]),
+                ("Assets/gb/common/Palettes/Analogue Palettes/Analogue Blue.gbp", GbPalette.Grays.ToGbpBytes()),
                 ("Assets/gb/common/Palettes/TheWolfBunny64/Pastels/Mint.pal", GbPalette.Classic.ToBytes()),
                 ("Assets/gb/common/Palettes/Loose.pal", GbPalette.Grays.ToBytes()),
                 ("Assets/gb/common/Palettes/TheWolfBunny64/Legacy Palette Pack/DMG Ver..pal", GbPalette.Classic.ToBytes()),

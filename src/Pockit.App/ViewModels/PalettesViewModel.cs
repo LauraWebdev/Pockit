@@ -31,12 +31,13 @@ public sealed partial class PalettesViewModel : ViewModelBase
 
     public static TimeSpan NoticeDuration { get; } = TimeSpan.FromSeconds(7);
 
+    private readonly SettingsViewModel _settings;
     private List<PaletteItemViewModel> _items = [];
     private IReadOnlyList<string> _emptyFolders = [];
     private Task? _firstLoad;
     private int _notice;
 
-    public PalettesViewModel() : this(new PocketPaths(@"E:\"), DesignServices())
+    public PalettesViewModel() : this(new PocketPaths(@"E:\"), DesignServices(), new SettingsViewModel())
     {
         _firstLoad = Task.CompletedTask;
         _items =
@@ -50,10 +51,12 @@ public sealed partial class PalettesViewModel : ViewModelBase
 
     /// <param name="paths">The card</param>
     /// <param name="services">Clients and dialogs</param>
-    public PalettesViewModel(PocketPaths paths, PaletteServices services)
+    /// <param name="settings">Says whether to write .gbp files</param>
+    public PalettesViewModel(PocketPaths paths, PaletteServices services, SettingsViewModel settings)
     {
         Library = new PaletteLibrary(paths);
         Services = services;
+        _settings = settings;
         SortOptions =
         [
             new PaletteSortOption("Name", items => items.OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase)),
@@ -192,7 +195,7 @@ public sealed partial class PalettesViewModel : ViewModelBase
     {
         try
         {
-            var file = await Library.SaveAsync(relativePath, palette);
+            var file = await Library.SaveAsync(relativePath, palette, _settings.WritePaletteGbp);
             var existing = Find(relativePath);
             if (existing is null)
             {

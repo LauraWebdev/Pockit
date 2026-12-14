@@ -22,6 +22,8 @@ public sealed record AppSettings
     public IReadOnlyList<string> PackSources { get; init; } = [];
 
     public bool UseBuiltInPackSource { get; init; } = true;
+
+    public bool WritePaletteGbp { get; init; }
 }
 
 /// <summary>Encrypts secrets in the settings file</summary>

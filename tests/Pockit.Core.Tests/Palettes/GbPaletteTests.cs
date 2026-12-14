@@ -8,6 +8,9 @@ public sealed class GbPaletteTests
     public static readonly byte[] AnalogueBlue = Convert.FromHexString(
         "0000005251" + "8c8c8edeffffff" + "000000943839ff8684ffffff" + "0000005251" + "8c8c8edeffffff" + "0000005251" + "8c8c8edeffffff" + "ffffff" + "8141504742");
 
+    /// <summary>Analogue Blue.gbp of the same repo</summary>
+    private static readonly byte[] AnalogueBlueGbp = Convert.FromHexString("ffffff8c8ede52518c00000000000000");
+
     [Fact]
     public void Read_StoresTheDarkestShadeFirst()
     {
@@ -25,6 +28,12 @@ public sealed class GbPaletteTests
     {
         Assert.Equal(AnalogueBlue, GbPalette.Read(AnalogueBlue).ToBytes());
         Assert.Equal(GbPalette.FileLength, GbPalette.Classic.ToBytes().Length);
+    }
+
+    [Fact]
+    public void ToGbpBytes_MatchesTheGbpOfTheRepo()
+    {
+        Assert.Equal(AnalogueBlueGbp, GbPalette.Read(AnalogueBlue).ToGbpBytes());
     }
 
     [Theory]

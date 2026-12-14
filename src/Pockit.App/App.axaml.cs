@@ -107,7 +107,7 @@ public partial class App : Application
         var platforms = new PlatformsViewModel(paths, new PlatformServices(_packs!, _coreImages!, dialogs, OpenFolderAsync), _settings!, cores);
         var palettes = new PalettesViewModel(paths, new PaletteServices(_paletteCatalog!, dialogs, OpenFolderAsync, OpenUriAsync,
             text => mainWindow.Clipboard?.SetTextAsync(text) ?? Task.CompletedTask,
-            () => mainWindow.Clipboard?.TryGetTextAsync() ?? Task.FromResult<string?>(null)));
+            () => mainWindow.Clipboard?.TryGetTextAsync() ?? Task.FromResult<string?>(null)), _settings!);
         var main = new MainViewModel(folder, _settings!, firmware, cores, platforms, palettes);
         mainWindow.DataContext = main;
         main.BackToStartRequested += (_, _) => SwitchTo(mainWindow, CreateStartWindow());

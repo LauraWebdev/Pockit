@@ -17,6 +17,8 @@ public sealed class PaletteLibrary(PocketPaths paths)
 {
     public const string Extension = ".pal";
 
+    public const string GbpExtension = ".gbp";
+
     public const string DefaultFolderName = "Palettes";
 
     public const int MaxNameLength = 100;
@@ -161,11 +163,15 @@ public sealed class PaletteLibrary(PocketPaths paths)
     /// <summary>Writes a palette</summary>
     /// <exception cref="IOException">The card can't be written</exception>
     /// <exception cref="UnauthorizedAccessException">The card can't be written</exception>
-    public async Task<PaletteFile> SaveAsync(string relativePath, GbPalette palette, CancellationToken cancellationToken = default)
+    public async Task<PaletteFile> SaveAsync(string relativePath, GbPalette palette, bool writeGbp, CancellationToken cancellationToken = default)
     {
         var full = FullPath(relativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
         await File.WriteAllBytesAsync(full, palette.ToBytes(), cancellationToken).ConfigureAwait(false);
+        if (writeGbp)
+        {
+            await File.WriteAllBytesAsync(Path.ChangeExtension(full, GbpExtension), palette.ToGbpBytes(), cancellationToken).ConfigureAwait(false);
+        }
 
         return new PaletteFile(relativePath, palette, File.GetLastWriteTimeUtc(full));
     }
@@ -180,6 +186,12 @@ public sealed class PaletteLibrary(PocketPaths paths)
         Directory.CreateDirectory(Path.GetDirectoryName(to)!);
         File.Move(from, to);
 
+        var gbp = Path.ChangeExtension(from, GbpExtension);
+        if (File.Exists(gbp))
+        {
+            File.Move(gbp, Path.ChangeExtension(to, GbpExtension), overwrite: true);
+        }
+
         DeleteEmptyFolders(Path.GetDirectoryName(from)!);
         return file with { RelativePath = newRelativePath };
     }
@@ -191,6 +203,7 @@ public sealed class PaletteLibrary(PocketPaths paths)
     {
         var full = FullPath(relativePath);
         File.Delete(full);
+        File.Delete(Path.ChangeExtension(full, GbpExtension));
         DeleteEmptyFolders(Path.GetDirectoryName(full)!);
     }
 

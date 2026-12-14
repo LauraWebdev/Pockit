@@ -71,11 +71,13 @@ public readonly record struct PaletteShades(RgbColor Lightest, RgbColor Light, R
 }
 
 /// <summary>
-/// A custom Game Boy palette in the Analogue Pocket <c>.pal</c> format
+/// A custom Game Boy palette in the Analogue Pocket <c>.pal</c> format with support for the MiSTer <c>.gbp</c> format
 /// </summary>
 public sealed record GbPalette(PaletteShades Background, PaletteShades Sprites1, PaletteShades Sprites2, PaletteShades Window, RgbColor ScreenOff)
 {
     public const int FileLength = 56;
+
+    public const int GbpLength = 16;
 
     private static readonly byte[] Footer = [0x81, (byte)'A', (byte)'P', (byte)'G', (byte)'B'];
 
@@ -137,6 +139,19 @@ public sealed record GbPalette(PaletteShades Background, PaletteShades Sprites1,
 
         WriteColor(data, offset, ScreenOff);
         Footer.CopyTo(data, 51);
+        return data;
+    }
+
+    public byte[] ToGbpBytes()
+    {
+        var data = new byte[GbpLength];
+        var offset = 0;
+        foreach (var color in Background.All())
+        {
+            WriteColor(data, offset, color);
+            offset += 3;
+        }
+
         return data;
     }
 

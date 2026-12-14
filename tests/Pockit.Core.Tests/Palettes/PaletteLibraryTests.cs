@@ -32,7 +32,7 @@ public sealed class PaletteLibraryTests : IDisposable
         Write("Classic/More/Deep.PAL", GbPalette.Classic.ToBytes());
         Write("Broken.pal", [1, 2, 3]);
         Write("._Grays.pal", GbPalette.Grays.ToBytes());
-        Write("Grays.gbp", new byte[16]);
+        Write("Grays.gbp", GbPalette.Grays.ToGbpBytes());
         Write("notes.txt", [1]);
 
         var files = (await _library.LoadAllAsync()).OrderBy(f => f.RelativePath, StringComparer.Ordinal).ToList();
@@ -70,24 +70,28 @@ public sealed class PaletteLibraryTests : IDisposable
     }
 
     [Fact]
-    public async Task Save_WritesThePalette()
+    public async Task Save_WritesThePaletteAndOptionallyTheGbp()
     {
-        var file = await _library.SaveAsync("New/Mine.pal", GbPalette.Classic);
+        await _library.SaveAsync("New/Mine.pal", GbPalette.Classic, writeGbp: false);
+        var file = await _library.SaveAsync("Other.pal", GbPalette.Grays, writeGbp: true);
 
         Assert.Equal(GbPalette.Classic.ToBytes(), await File.ReadAllBytesAsync(Path.Combine(Folder, "New", "Mine.pal")));
-        Assert.Equal(GbPalette.Classic, file.Palette);
+        Assert.False(File.Exists(Path.Combine(Folder, "New", "Mine.gbp")));
+        Assert.Equal(GbPalette.Grays.ToGbpBytes(), await File.ReadAllBytesAsync(Path.Combine(Folder, "Other.gbp")));
+        Assert.Equal(GbPalette.Grays, file.Palette);
     }
 
     [Fact]
-    public async Task Move_RemovesTheEmptyFolder()
+    public async Task Move_TakesTheGbpAlongAndRemovesTheEmptyFolder()
     {
-        await _library.SaveAsync("Old/Mine.pal", GbPalette.Classic);
+        await _library.SaveAsync("Old/Mine.pal", GbPalette.Classic, writeGbp: true);
         var file = (await _library.LoadAllAsync()).Single();
 
         var moved = _library.Move(file, "New/Renamed.pal");
 
         Assert.Equal("New/Renamed.pal", moved.RelativePath);
         Assert.True(File.Exists(Path.Combine(Folder, "New", "Renamed.pal")));
+        Assert.True(File.Exists(Path.Combine(Folder, "New", "Renamed.gbp")));
         Assert.False(Directory.Exists(Path.Combine(Folder, "Old")));
         Assert.True(Directory.Exists(Folder));
     }
@@ -95,8 +99,8 @@ public sealed class PaletteLibraryTests : IDisposable
     [Fact]
     public async Task Move_DoesNotReplaceAnotherPalette()
     {
-        await _library.SaveAsync("A.pal", GbPalette.Classic);
-        await _library.SaveAsync("B.pal", GbPalette.Grays);
+        await _library.SaveAsync("A.pal", GbPalette.Classic, false);
+        await _library.SaveAsync("B.pal", GbPalette.Grays, false);
         var a = (await _library.LoadAllAsync()).Single(f => f.Name == "A");
 
         Assert.ThrowsAny<IOException>(() => _library.Move(a, "B.pal"));
@@ -104,10 +108,10 @@ public sealed class PaletteLibraryTests : IDisposable
     }
 
     [Fact]
-    public async Task Delete_RemovesTheEmptyFolder()
+    public async Task Delete_RemovesTheGbpToo()
     {
-        await _library.SaveAsync("Classic/Mine.pal", GbPalette.Classic);
-        await _library.SaveAsync("Keep.pal", GbPalette.Classic);
+        await _library.SaveAsync("Classic/Mine.pal", GbPalette.Classic, writeGbp: true);
+        await _library.SaveAsync("Keep.pal", GbPalette.Classic, writeGbp: false);
 
         _library.Delete("Classic/Mine.pal");
 
@@ -118,8 +122,8 @@ public sealed class PaletteLibraryTests : IDisposable
     [Fact]
     public async Task FreeName_CountsUp()
     {
-        await _library.SaveAsync("Mine copy.pal", GbPalette.Classic);
-        await _library.SaveAsync("Mine copy 2.pal", GbPalette.Classic);
+        await _library.SaveAsync("Mine copy.pal", GbPalette.Classic, false);
+        await _library.SaveAsync("Mine copy 2.pal", GbPalette.Classic, false);
 
         Assert.Equal("Mine copy 3", _library.FreeName(null, "Mine copy"));
         Assert.Equal("Other", _library.FreeName(null, "Other"));
@@ -177,7 +181,7 @@ public sealed class PaletteLibraryTests : IDisposable
     [Fact]
     public async Task NamesEndingWithADot_AreSavedAndRead()
     {
-        await _library.SaveAsync(PaletteLibrary.PathOf("Legacy", "DMG Ver."), GbPalette.Classic);
+        await _library.SaveAsync(PaletteLibrary.PathOf("Legacy", "DMG Ver."), GbPalette.Classic, false);
 
         Assert.Equal("DMG Ver.", (await _library.LoadAllAsync()).Single().Name);
     }
