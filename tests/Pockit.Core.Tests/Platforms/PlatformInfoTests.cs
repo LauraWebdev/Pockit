@@ -63,6 +63,19 @@ public sealed class PlatformInfoTests : IDisposable
     }
 
     [Fact]
+    public async Task Save_KeepsSpecialCharactersReadable()
+    {
+        var platform = (await PlatformInfo.LoadAsync(_paths, "snes"))!;
+
+        await (platform with { Name = "Genesis & Mega Drive", Manufacturer = "Séga + Co's" }).SaveAsync(_paths);
+
+        var text = File.ReadAllText(_paths.Platform("snes"));
+        Assert.Contains("\"Genesis & Mega Drive\"", text);
+        Assert.Contains("\"Séga + Co's\"", text);
+        Assert.DoesNotContain("\\u", text);
+    }
+
+    [Fact]
     public async Task Save_WritesArchivedPlatformsIntoTheArchive()
     {
         var platform = (await PlatformInfo.LoadAsync(_paths, "ws"))!;
