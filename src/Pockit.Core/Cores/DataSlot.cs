@@ -16,6 +16,8 @@ public sealed record DataSlot
 
     public SlotParameters Parameters { get; init; }
 
+    public bool Nonvolatile { get; init; }
+
     /// <summary>A fixed file the core loads, eg: <c>bios.rom</c></summary>
     public string? Filename { get; init; }
 

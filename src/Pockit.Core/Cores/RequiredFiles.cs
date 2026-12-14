@@ -17,7 +17,7 @@ public sealed record RequiredFile(string FileName, string Folder, IReadOnlyList<
 /// <summary>Finds the files a core needs in <c>Assets</c> from its <c>data.json</c></summary>
 public static class RequiredFiles
 {
-    // Cores with example instance JSONs
+    // Cores that ship example instance JSONs for games
     private static readonly HashSet<string> SkipInstanceFiles = new(StringComparer.OrdinalIgnoreCase)
     {
         "Mazamars312.NeoGeo",
@@ -47,7 +47,7 @@ public static class RequiredFiles
         var slots = await CoreFiles.ReadDataSlotsAsync(coreFolder, cancellationToken).ConfigureAwait(false);
         var files = new List<RequiredFile>();
 
-        foreach (var slot in slots.Where(s => !string.IsNullOrWhiteSpace(s.Filename)))
+        foreach (var slot in slots.Where(s => !s.Nonvolatile && !string.IsNullOrWhiteSpace(s.Filename)))
         {
             var folder = AssetFolder(paths, platforms, coreId, slot.Parameters, null);
             if (folder is not null)
@@ -56,9 +56,12 @@ public static class RequiredFiles
             }
         }
 
-        if (!SkipInstanceFiles.Contains(coreId))
+
+        if (slots.FirstOrDefault()?.Parameters is { InstanceJson: true, CoreSpecific: true } instanceSlot
+            && instanceSlot.PlatformIndex < platforms.Count
+            && !SkipInstanceFiles.Contains(coreId))
         {
-            foreach (var instance in FindInstanceFiles(paths.PlatformAssets(platforms[0], coreId)))
+            foreach (var instance in FindInstanceFiles(paths.PlatformAssets(platforms[instanceSlot.PlatformIndex], coreId)))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 files.AddRange(await ReadInstanceAsync(paths, instance, platforms, coreId, slots, cancellationToken).ConfigureAwait(false));
@@ -110,7 +113,7 @@ public static class RequiredFiles
         foreach (var instanceSlot in instanceSlots.Where(s => !string.IsNullOrWhiteSpace(s.Filename)))
         {
             var coreSlot = coreSlots.FirstOrDefault(s => s.Id == instanceSlot.Id);
-            if (coreSlot is null)
+            if (coreSlot is null || coreSlot.Nonvolatile)
             {
                 continue;
             }

@@ -72,11 +72,13 @@ public sealed class CoreFilesTests : IDisposable
               {"name":"BIOS","id":1,"required":true,"parameters":2,"filename":"bios.rom","alternate_filenames":["bios_alt.rom"]},
               {"name":"Key","id":2,"required":false,"parameters":"0x1000000","filename":"jtbeta.zip"},
               {"name":"Save","id":3,"parameters":0,"filename":"game.sav"},
-              {"name":"ROM","id":4,"required":true,"parameters":"0x2"}]}}
+              {"name":"ROM","id":4,"required":true,"parameters":"0x2"},
+              {"name":"Backup","id":5,"nonvolatile":true,"parameters":2,"filename":"backup.ram"},
+              {"name":"Memory card","id":6,"nonvolatile":true,"parameters":2}]}}
             """);
         Write("Assets/cps1/jotego.CPS1/bios_alt.rom");
         Write("Assets/cps1/jotego.CPS1/Games/sf2.json", """
-            {"instance":{"data_path":"roms/","data_slots":[{"id":4,"filename":"sf2.rom"},{"id":9,"filename":"unknown.rom"}]}}
+            {"instance":{"data_path":"roms/","data_slots":[{"id":4,"filename":"sf2.rom"},{"id":9,"filename":"unknown.rom"},{"id":6,"filename":"sf2.mcd"}]}}
             """);
         Write("Assets/cps1/jotego.CPS1/roms/sf2.rom");
         Write("Assets/cps1/jotego.CPS1/_alternatives/x.json", """{"instance":{"data_slots":[{"id":4,"filename":"alt.rom"}]}}""");
@@ -96,10 +98,41 @@ public sealed class CoreFilesTests : IDisposable
     [Fact]
     public async Task RequiredFiles_IgnoreDataPathsOutsideTheCard()
     {
-        Write("Cores/jotego.CPS1/data.json", """{"data":{"data_slots":[{"name":"ROM","id":4,"parameters":"0x2"}]}}""");
+        Write("Cores/jotego.CPS1/data.json", """{"data":{"data_slots":[{"name":"Game","id":0,"parameters":"0x12"},{"name":"ROM","id":4,"parameters":"0x2"}]}}""");
         Write("Assets/cps1/jotego.CPS1/evil.json", """{"instance":{"data_path":"../../../../..","data_slots":[{"id":4,"filename":"x.rom"}]}}""");
 
         Assert.Empty(await RequiredFiles.FindAsync(_paths, "jotego.CPS1"));
+    }
+
+    [Theory]
+    [InlineData("0x2")]   // Not an instance JSON slot
+    [InlineData("0x10")]  // Instance JSON, but not core-specific
+    public async Task RequiredFiles_ReadInstanceFilesOnlyWhenTheFirstSlotTakesThem(string firstSlotParameters)
+    {
+        Write("Cores/jotego.CPS1/data.json", $$$"""
+            {"data":{"data_slots":[
+              {"name":"Game","id":0,"parameters":"{{{firstSlotParameters}}}","extensions":["json"]},
+              {"name":"ROM","id":4,"parameters":"0x12"}]}}
+            """);
+        Write("Assets/cps1/jotego.CPS1/sf2.json", """{"instance":{"data_slots":[{"id":4,"filename":"sf2.rom"}]}}""");
+
+        Assert.Empty(await RequiredFiles.FindAsync(_paths, "jotego.CPS1"));
+    }
+
+    [Fact]
+    public async Task RequiredFiles_ReadInstanceFilesFromThePlatformOfTheSlot()
+    {
+        Write("Cores/jotego.CPS1/data.json", """
+            {"data":{"data_slots":[
+              {"name":"Game","id":0,"parameters":"0x1000012","extensions":["json"]},
+              {"name":"ROM","id":4,"parameters":"0x1000002"}]}}
+            """);
+        Write("Assets/cps1/jotego.CPS1/sf2.json", """{"instance":{"data_slots":[{"id":4,"filename":"sf2.rom"}]}}""");
+        Write("Assets/cps2/jotego.CPS1/ssf2.json", """{"instance":{"data_slots":[{"id":4,"filename":"ssf2.rom"}]}}""");
+
+        var files = await RequiredFiles.FindAsync(_paths, "jotego.CPS1");
+
+        Assert.Equal(["Assets/cps2/jotego.CPS1/ssf2.rom"], files.Select(f => f.RelativePath));
     }
 
     [Fact]
