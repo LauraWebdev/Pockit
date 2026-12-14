@@ -99,11 +99,14 @@ public sealed class CoresTestEnvironment : IDisposable
             path => { OpenedFolders.Add(path); return Task.CompletedTask; });
         PlatformServices = new PlatformServices(new PlatformPackClient(api, new FileDownloader(http), Path.Combine(_temp.Path, "cache"), TimeProvider.System),
             Services.Images, Dialogs, path => { OpenedFolders.Add(path); return Task.CompletedTask; });
-        PaletteServices = new PaletteServices(Dialogs,
+        PaletteServices = new PaletteServices(new PaletteCatalogClient(Services.GitHub, new FileDownloader(http), Path.Combine(_temp.Path, "cache")), Dialogs,
             path => { OpenedFolders.Add(path); return Task.CompletedTask; },
+            uri => { OpenedUris.Add(uri); return Task.CompletedTask; },
             text => { Clipboard = text; return Task.CompletedTask; },
             () => Task.FromResult(Clipboard));
     }
+
+    public const string PaletteZipUrl = "https://example.test/openfpga-palettes.zip";
 
     public PaletteServices PaletteServices { get; }
 
@@ -118,6 +121,26 @@ public sealed class CoresTestEnvironment : IDisposable
 
     public bool HasPalette(string relativePath) => File.Exists(Paths.Resolve("Assets/gb/common/Palettes/" + relativePath));
 
+    public static byte[] PaletteZip()
+    {
+        using var stream = new MemoryStream();
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var (path, palette) in new[]
+                     {
+                         ("Classic/DMG Classic.pal", GbPalette.Classic),
+                         ("Classic/Grays.pal", GbPalette.Grays),
+                         ("Classic/Mixed.pal", GbPalette.Classic with { Sprites1 = GbPalette.Grays.Background }),
+                         ("Pastel/Mint.pal", GbPalette.Same(new PaletteShades(new(0xF0, 0xFF, 0xF4), new(0x9B, 0xE3, 0xC0), new(0x3F, 0x8F, 0x7A), new(0x10, 0x30, 0x2A)), RgbColor.White)),
+                     })
+            {
+                using var entry = zip.CreateEntry("Assets/gb/common/Palettes/" + path).Open();
+                entry.Write(palette.ToBytes());
+            }
+        }
+
+        return stream.ToArray();
+    }
 
     public PlatformServices PlatformServices { get; }
 
@@ -239,6 +262,9 @@ public sealed class CoresTestEnvironment : IDisposable
             PlatformPackClient.DefaultSource + "/platforms.zip" => StubHttpHandler.Bytes(PackZip()),
             CoreCatalogClient.CoresUrl => StubHttpHandler.Json(ExtraLibraryCores == 0 ? CoresJson : WithExtraCores(CoresJson, ExtraLibraryCores)),
             CoreCatalogClient.PlatformsUrl => StubHttpHandler.Json(PlatformsJson),
+            "https://api.github.com/repos/davewongillies/openfpga-palettes/releases/latest" => StubHttpHandler.Json(
+                $$"""{"tag_name":"2026-03-13","published_at":"2026-03-13T10:00:00Z","assets":[{"name":"palettes.zip","browser_download_url":"{{PaletteZipUrl}}","download_count":1}]}"""),
+            PaletteZipUrl => StubHttpHandler.Bytes(PaletteZip()),
             AiCheckClient.ReportUrl => StubHttpHandler.Json(AiReport ?? AiReportJson),
             "https://example.test/snes-0.5.0.zip" => StubHttpHandler.Bytes(Zip(("Cores/agg23.SNES/core.json", CoreJson("agg23", "SNES", "snes", "0.5.0")))),
             "https://example.test/gg.zip" => StubHttpHandler.Bytes(Zip(("Cores/spiritualized.GG/core.json", CoreJson("spiritualized", "GG", "gg", "1.2.0")))),

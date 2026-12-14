@@ -3,10 +3,14 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Pockit.App.Services;
+using Pockit.Core.Api;
+using Pockit.Core.GitHub;
+using Pockit.Core.Net;
 using Pockit.Core.Palettes;
 using Pockit.Core.Storage;
 
@@ -14,9 +18,10 @@ namespace Pockit.App.ViewModels;
 
 /// <summary>What the Palettes pages need</summary>
 /// <param name="OpenFolder">Opens the file manager</param>
+/// <param name="OpenUri">Opens the browser</param>
 /// <param name="CopyText">Puts text on the clipboard</param>
 /// <param name="PasteText">Reads text from the clipboard, <see langword="null"/> when there is none</param>
-public sealed record PaletteServices(IPaletteDialogs Dialogs, Func<string, Task> OpenFolder, Func<string, Task> CopyText, Func<Task<string?>> PasteText);
+public sealed record PaletteServices(PaletteCatalogClient Catalog, IPaletteDialogs Dialogs, Func<string, Task> OpenFolder, Func<Uri, Task> OpenUri, Func<string, Task> CopyText, Func<Task<string?>> PasteText);
 
 public sealed record PaletteSortOption(string Name, Func<IEnumerable<PaletteItemViewModel>, IEnumerable<PaletteItemViewModel>> Apply);
 
@@ -178,6 +183,8 @@ public sealed partial class PalettesViewModel : ViewModelBase
         Host?.CloseSubPage(editor);
         OpenEditor(file);
     }
+
+    public bool IsOnCard(string relativePath) => _items.Any(i => i.RelativePath.Equals(relativePath, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Writes a palette and shows it in the list</summary>
     /// <returns>The file, or <see langword="null"/> when the card can't be written</returns>
@@ -371,6 +378,19 @@ public sealed partial class PalettesViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void GetPalettes()
+    {
+        if (Host is null)
+        {
+            return;
+        }
+
+        var page = new GetPalettesViewModel(this);
+        Host.OpenSubPage("Get palettes", page);
+        _ = page.EnsureLoadedAsync();
+    }
+
+    [RelayCommand]
     private void Edit(PaletteItemViewModel? item)
     {
         if (item is not null)
@@ -462,7 +482,10 @@ public sealed partial class PalettesViewModel : ViewModelBase
 
     private static PaletteServices DesignServices()
     {
-        return new PaletteServices(new NoDialogs(), _ => Task.CompletedTask, _ => Task.CompletedTask, () => Task.FromResult<string?>(null));
+        var http = new HttpClient();
+        var api = new CachedApiClient(http, new ApiCache(Path.GetTempPath()), TimeProvider.System);
+        return new PaletteServices(new PaletteCatalogClient(new GitHubClient(api, () => null), new FileDownloader(http), Path.GetTempPath()), new NoDialogs(),
+            _ => Task.CompletedTask, _ => Task.CompletedTask, _ => Task.CompletedTask, () => Task.FromResult<string?>(null));
     }
 
     private sealed class NoDialogs : IPaletteDialogs

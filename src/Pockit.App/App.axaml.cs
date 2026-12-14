@@ -40,6 +40,7 @@ public partial class App : Application
     private CoreReleaseInstaller? _releaseInstaller;
     private CoreImages? _coreImages;
     private PlatformPackClient? _packs;
+    private PaletteCatalogClient? _paletteCatalog;
 
     public override void Initialize()
     {
@@ -70,6 +71,7 @@ public partial class App : Application
             _releaseInstaller = new CoreReleaseInstaller(downloader, AppPaths.DownloadsFolder);
             _coreImages = new CoreImages(_catalog);
             _packs = new PlatformPackClient(api, downloader, AppPaths.CacheFolder, TimeProvider.System);
+            _paletteCatalog = new PaletteCatalogClient(_gitHub, downloader, AppPaths.CacheFolder);
 
             desktop.MainWindow = CreateStartWindow();
         }
@@ -103,7 +105,7 @@ public partial class App : Application
         var services = new CoreServices(_catalog!, _aiCheck!, _gitHub!, _releaseInstaller!, _coreImages!, dialogs, OpenUriAsync, OpenFolderAsync);
         var cores = new CoresViewModel(paths, folder.Device!, services, _settings!);
         var platforms = new PlatformsViewModel(paths, new PlatformServices(_packs!, _coreImages!, dialogs, OpenFolderAsync), _settings!, cores);
-        var palettes = new PalettesViewModel(paths, new PaletteServices(dialogs, OpenFolderAsync,
+        var palettes = new PalettesViewModel(paths, new PaletteServices(_paletteCatalog!, dialogs, OpenFolderAsync, OpenUriAsync,
             text => mainWindow.Clipboard?.SetTextAsync(text) ?? Task.CompletedTask,
             () => mainWindow.Clipboard?.TryGetTextAsync() ?? Task.FromResult<string?>(null)));
         var main = new MainViewModel(folder, _settings!, firmware, cores, platforms, palettes);

@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Windows.Input;
 using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Pockit.App.Services;
 using Pockit.Core.Palettes;
 
@@ -59,11 +61,41 @@ public sealed partial class PaletteItemViewModel(PaletteFile file) : PaletteCard
     }
 }
 
-public sealed partial class PaletteGroupViewModel(string title, int count) : ViewModelBase
+public sealed partial class CommunityPaletteViewModel(CommunityPalette palette, bool isOnCard) : PaletteCardViewModel(palette.RelativePath, palette.Palette)
+{
+    public CommunityPalette Community { get; } = palette;
+
+    public GetPalettesViewModel? Owner { get; init; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanAdd))]
+    public partial bool IsOnCard { get; set; } = isOnCard;
+
+    public bool CanAdd => !IsOnCard;
+}
+
+public sealed partial class PaletteGroupViewModel(string title, int count, ICommand? addAll = null) : ViewModelBase
 {
     public string Title { get; } = title;
 
     public int Count { get; } = count;
+
+    public ICommand? AddAll { get; } = addAll;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AddAllText), nameof(CanAddAll))]
+    public partial int MissingCount { get; set; }
+
+    public bool HasAddAll => AddAll is not null;
+
+    public bool CanAddAll => MissingCount > 0;
+
+    public string AddAllText => MissingCount switch
+    {
+        0 => "All on card",
+        1 => "Add 1",
+        var n => string.Create(CultureInfo.CurrentCulture, $"Add all {n}"),
+    };
 }
 
 public sealed record PaletteCardRowViewModel(IReadOnlyList<PaletteCardViewModel> Cards);

@@ -144,6 +144,12 @@
                                         <TextBlock Text="Add from share code" />
                                     </StackPanel>
                                 </Button>
+                                <Button Command="{Binding GetPalettesCommand}" ToolTip.Tip="Add palettes made by the community">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <ic:SymbolIcon Symbol="ArrowDownload" FontSize="16" />
+                                        <TextBlock Text="Get palettes" />
+                                    </StackPanel>
+                                </Button>
                                 <Button Classes="accent" Command="{Binding NewPaletteCommand}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <ic:SymbolIcon Symbol="Add" FontSize="16" />
@@ -189,6 +195,15 @@
                                     </MenuFlyout>
                                 </Button.Flyout>
                             </Button>
+                        </DataTemplate>
+                        <DataTemplate DataType="vm:GetPalettesViewModel">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ui:FAProgressRing Width="20" Height="20" IsIndeterminate="True" IsVisible="{Binding IsLoading}"
+                                                   AutomationProperties.Name="Loading palettes" />
+                                <Button Command="{Binding LoadCommand}" ToolTip.Tip="Check GitHub again" AutomationProperties.Name="Refresh">
+                                    <ic:SymbolIcon Symbol="ArrowClockwise" FontSize="16" />
+                                </Button>
+                            </StackPanel>
                         </DataTemplate>
                         <DataTemplate DataType="vm:ViewModelBase">
                             <Panel />

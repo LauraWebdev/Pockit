@@ -1,0 +1,185 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:c="using:Pockit.App.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
+             x:Class="Pockit.App.Views.GetPalettesView"
+             x:DataType="vm:GetPalettesViewModel">
+
+    <Design.DataContext>
+        <vm:GetPalettesViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Grid.filters > TextBox.search">
+            <Setter Property="Width" Value="280" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid.filters > StackPanel.filterBar">
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid.filters.narrow > TextBox.search">
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+        </Style>
+        <Style Selector="Grid.filters.narrow > StackPanel.filterBar">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,12,0,0" />
+        </Style>
+        <Style Selector="Grid.group">
+            <Setter Property="Margin" Value="1,20,0,8" />
+        </Style>
+        <Style Selector="Border.card">
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:PaletteGroupViewModel">
+            <Grid Classes="group" ColumnDefinitions="*,Auto">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Count}" VerticalAlignment="Center" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="{Binding AddAllText}" Command="{Binding AddAll}" IsEnabled="{Binding CanAddAll}"
+                        IsVisible="{Binding HasAddAll}" ToolTip.ShowOnDisabled="True"
+                        ToolTip.Tip="{Binding Title, StringFormat='Adds the palettes of {0} that are missing on the card'}" />
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate DataType="vm:PaletteCardRowViewModel">
+            <ItemsControl ItemsSource="{Binding Cards}" Margin="0,0,0,12">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="12" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+        </DataTemplate>
+
+        <DataTemplate DataType="vm:CommunityPaletteViewModel">
+            <Border Classes="paletteCard" ToolTip.Tip="{Binding RelativePath}">
+                <StackPanel Spacing="10">
+                    <Border Classes="screen" Width="160" Height="144">
+                        <Image Source="{Binding Picture}" RenderOptions.BitmapInterpolationMode="None" />
+                    </Border>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Caption}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Add" VerticalAlignment="Center" IsVisible="{Binding CanAdd}"
+                                Command="{Binding Owner.AddCommand}" CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding Name, StringFormat='Add {0}'}" />
+                        <Border Grid.Column="1" Classes="tag success" IsVisible="{Binding IsOnCard}">
+                            <TextBlock Text="On card" />
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="36,0,36,36">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="1000" />
+            </Grid.ColumnDefinitions>
+            <StackPanel x:Name="Body">
+
+                <!-- Source -->
+                <Border Classes="card" Margin="0,4,0,16">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+                        <ic:SymbolIcon Symbol="Color" FontSize="28" VerticalAlignment="Center" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding RepositoryName}" />
+                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" TextWrapping="Wrap"
+                                       Text="{Binding SourceText, TargetNullValue='Community palettes from GitHub'}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Command="{Binding ViewOnGitHubCommand}" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="View on GitHub" />
+                                <ic:SymbolIcon Symbol="Open" FontSize="16" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- Message bars -->
+                <StackPanel Spacing="8">
+                    <c:StackedInfoBar Severity="Error" Heading="{Binding Owner.ErrorTitle}" Text="{Binding Owner.ErrorMessage}"
+                                      IsOpen="{Binding Owner.IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                                      AutomationProperties.LiveSetting="Assertive" />
+                    <c:StackedInfoBar Severity="Success" Heading="{Binding Owner.NoticeTitle}" Text="{Binding Owner.NoticeMessage}"
+                                      IsOpen="{Binding Owner.IsNoticeOpen, Mode=TwoWay}" IsClosable="True"
+                                      AutomationProperties.LiveSetting="Polite" />
+                    <Panel IsVisible="{Binding IsOffline}">
+                        <c:StackedInfoBar Severity="Error" Heading="Couldn't reach GitHub."
+                                          Text="Check your internet connection, then try again."
+                                          IsOpen="True" IsClosable="False" AutomationProperties.LiveSetting="Assertive">
+                            <c:StackedInfoBar.Actions>
+                                <Button Content="Try again" Command="{Binding LoadCommand}" />
+                            </c:StackedInfoBar.Actions>
+                        </c:StackedInfoBar>
+                    </Panel>
+                    <Panel IsVisible="{Binding IsStale}">
+                        <c:StackedInfoBar Severity="Warning" Heading="GitHub can't be reached right now."
+                                          Text="These are the palettes Pockit got last time. Newer ones may be missing."
+                                          IsOpen="True" IsClosable="True" />
+                    </Panel>
+                </StackPanel>
+
+                <!-- Loading -->
+                <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,48" HorizontalAlignment="Center" IsVisible="{Binding IsLoading}">
+                    <ui:FAProgressRing Width="20" Height="20" IsIndeterminate="True" AutomationProperties.Name="Loading palettes" />
+                    <TextBlock Classes="secondary" Text="Getting the newest palettes from GitHub" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <!-- Search and filters -->
+                <Grid Classes="filters" c:Adaptive.NarrowBelow="760" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                      ColumnSpacing="12" Margin="0,8,0,0" IsVisible="{Binding IsReady}">
+                    <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search palettes"
+                             AutomationProperties.Name="Search palettes">
+                        <TextBox.InnerRightContent>
+                            <ic:SymbolIcon Symbol="Search" FontSize="16" Margin="0,0,10,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                           IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                        </TextBox.InnerRightContent>
+                    </TextBox>
+                    <StackPanel Classes="filterBar" Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="Folder" VerticalAlignment="Center" />
+                        <ComboBox MinWidth="200" MaxWidth="320" ItemsSource="{Binding FolderFilters}" SelectedItem="{Binding SelectedFolder}"
+                                  AutomationProperties.Name="Folder" />
+                    </StackPanel>
+                </Grid>
+
+                <ItemsControl x:Name="Cards" ItemsSource="{Binding Items}" Margin="0,4,0,0" IsVisible="{Binding IsReady}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+
+                <StackPanel Spacing="12" Margin="0,48" HorizontalAlignment="Center" IsVisible="{Binding IsSearchEmpty}">
+                    <TextBlock Classes="secondary" Text="No palettes match the search and folder." HorizontalAlignment="Center" />
+                    <Button Content="Clear search and folder" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

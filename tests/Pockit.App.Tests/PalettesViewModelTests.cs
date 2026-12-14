@@ -426,6 +426,100 @@ public sealed class PalettesViewModelTests : IDisposable
         Assert.False(_env.HasPalette("Campfire.pal"));
     }
 
+    // Get palettes
+
+    private async Task<GetPalettesViewModel> GetAsync()
+    {
+        var vm = await LoadAsync();
+        vm.GetPalettesCommand.Execute(null);
+        var page = (GetPalettesViewModel)_host.Pages.Single();
+        await page.EnsureLoadedAsync();
+        return page;
+    }
+
+    private static List<CommunityPaletteViewModel> Community(GetPalettesViewModel page) =>
+        page.Items.OfType<PaletteCardRowViewModel>().SelectMany(r => r.Cards).Cast<CommunityPaletteViewModel>().ToList();
+
+    [AvaloniaFact]
+    public async Task Get_ShowsTheReleaseAndWhatIsOnTheCard()
+    {
+        var page = await GetAsync();
+
+        Assert.True(page.IsReady);
+        Assert.Equal(["Classic", "Pastel"], Groups(page.Items));
+        Assert.Contains("4 palettes", page.SourceText);
+        Assert.True(Community(page).Single(c => c.Name == "Grays").IsOnCard);
+        Assert.False(Community(page).Single(c => c.Name == "Mint").IsOnCard);
+        Assert.Equal("Add 1", page.Items.OfType<PaletteGroupViewModel>().First().AddAllText);
+    }
+
+    [AvaloniaFact]
+    public async Task Get_AddWritesThePalette()
+    {
+        var page = await GetAsync();
+        var mint = Community(page).Single(c => c.Name == "Mint");
+
+        await page.AddCommand.ExecuteAsync(mint);
+
+        Assert.True(mint.IsOnCard);
+        Assert.True(_env.HasPalette("Pastel/Mint.pal"));
+        Assert.True(page.Owner.IsOnCard("Pastel/Mint.pal"));
+        Assert.Equal("Added Mint", page.Owner.NoticeTitle);
+    }
+
+    [AvaloniaFact]
+    public async Task Get_AddAllAddsTheMissingOnes()
+    {
+        var page = await GetAsync();
+        var classic = page.Items.OfType<PaletteGroupViewModel>().First();
+
+        classic.AddAll!.Execute(null);
+        await Task.Delay(50);
+
+        Assert.True(_env.HasPalette("Classic/Mixed.pal"));
+        Assert.Equal(0, classic.MissingCount);
+        Assert.False(classic.CanAddAll);
+        Assert.Equal("Added 1 palette", page.Owner.NoticeTitle);
+    }
+
+    [AvaloniaFact]
+    public async Task Get_FolderAndSearch()
+    {
+        var page = await GetAsync();
+
+        page.SelectedFolder = "Pastel";
+        Assert.Equal(["Mint"], Community(page).Select(c => c.Name));
+
+        page.SelectedFolder = PalettesViewModel.AllFolders;
+        page.SearchText = "dmg";
+        Assert.Equal(["DMG Classic"], Community(page).Select(c => c.Name));
+    }
+
+    [AvaloniaFact]
+    public async Task Get_Offline()
+    {
+        _env.Offline = true;
+
+        var page = await GetAsync();
+
+        Assert.True(page.IsOffline);
+        Assert.False(page.IsReady);
+
+        _env.Offline = false;
+        await page.LoadCommand.ExecuteAsync(null);
+        Assert.True(page.IsReady);
+    }
+
+    [AvaloniaFact]
+    public async Task Get_ViewOnGitHub()
+    {
+        var page = await GetAsync();
+
+        await page.ViewOnGitHubCommand.ExecuteAsync(null);
+
+        Assert.Equal(PaletteCatalogClient.RepositoryUrl, _env.OpenedUris.Single());
+    }
+
     private sealed class RecordingHost : IPageHost
     {
         public List<string> Titles { get; } = [];

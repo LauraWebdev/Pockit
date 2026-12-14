@@ -200,8 +200,11 @@
                     <ic:SymbolIcon Symbol="Color" FontSize="40" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="No palettes on this card yet" HorizontalAlignment="Center" />
                     <TextBlock Classes="secondary" TextAlignment="Center" TextWrapping="Wrap"
-                               Text="Palettes change the four shades of original Game Boy games on your Pocket. Make your own to get started." />
-                    <Button Content="New palette" Command="{Binding NewPaletteCommand}" HorizontalAlignment="Center" Margin="0,8,0,0" />
+                               Text="Palettes change the four shades of original Game Boy games on your Pocket. Get some made by the community, or make your own." />
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,8,0,0">
+                        <Button Content="Get palettes" Command="{Binding GetPalettesCommand}" />
+                        <Button Content="New palette" Command="{Binding NewPaletteCommand}" />
+                    </StackPanel>
                 </StackPanel>
             </StackPanel>
         </Grid>

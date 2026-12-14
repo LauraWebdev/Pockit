@@ -127,7 +127,7 @@ public sealed class PalettesViewTests : IDisposable
         var texts = VisibleTexts(window);
         Assert.Contains("No palettes on this card yet", texts);
         Assert.DoesNotContain("Palettes recolor original Game Boy games.", texts);
-        Assert.Single(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, "New palette") && b.IsEffectivelyVisible);
+        Assert.Single(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, "Get palettes") && b.IsEffectivelyVisible);
     }
 
     [AvaloniaFact]
@@ -253,6 +253,40 @@ public sealed class PalettesViewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task GetPalettes_ShowsTheCommunityCards()
+    {
+        var vm = await LoadAsync();
+        var page = new GetPalettesViewModel(vm);
+        await page.EnsureLoadedAsync();
+
+        var window = Show(new GetPalettesView { DataContext = page });
+        await SettleAsync();
+        Screenshot(window, "get-palettes");
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("openfpga-palettes", texts);
+        Assert.Contains("On card", texts);
+        Assert.Contains("Pastel", texts);
+        Assert.Contains("Mint", texts);
+        Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, "Add 1") && b.IsEffectivelyEnabled);
+    }
+
+    [AvaloniaFact]
+    public async Task GetPalettes_OfflineOffersTryAgain()
+    {
+        _env.Offline = true;
+        var page = new GetPalettesViewModel(await LoadAsync());
+        await page.EnsureLoadedAsync();
+
+        var window = Show(new GetPalettesView { DataContext = page });
+        await SettleAsync();
+        Screenshot(window, "get-palettes-offline");
+
+        Assert.Contains("Couldn't reach GitHub.", VisibleTexts(window));
+        Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, "Try again") && b.IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
     public async Task MainWindow_ShowsThePaletteActions()
     {
         var vm = new MainViewModel(
@@ -268,6 +302,7 @@ public sealed class PalettesViewTests : IDisposable
 
         var texts = VisibleTexts(window);
         Assert.Contains("Add from share code", texts);
+        Assert.Contains("Get palettes", texts);
         Assert.Contains("New palette", texts);
         Assert.Contains("Campfire", texts);
     }
