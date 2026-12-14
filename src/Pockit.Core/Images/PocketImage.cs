@@ -23,7 +23,7 @@ public sealed record PocketImage(int Width, int Height, byte[] Pixels)
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
         if (data.Length < width * height * BytesPerPixel)
         {
-            throw new InvalidDataException($"A {width}×{height} image needs {width * height * BytesPerPixel} bytes, got {data.Length}.");
+            throw new InvalidDataException($"A {width}x{height} image needs {width * height * BytesPerPixel} bytes, got {data.Length}.");
         }
 
         var pixels = new byte[width * height];
@@ -48,7 +48,7 @@ public sealed record PocketImage(int Width, int Height, byte[] Pixels)
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
         if (bgra.Length < width * height * 4)
         {
-            throw new ArgumentException($"A {width}×{height} image needs {width * height * 4} bytes, got {bgra.Length}.", nameof(bgra));
+            throw new ArgumentException($"A {width}x{height} image needs {width * height * 4} bytes, got {bgra.Length}.", nameof(bgra));
         }
 
         var pixels = new byte[width * height];
