@@ -70,6 +70,24 @@ public sealed class CoreInstallerTests : IDisposable
     }
 
     [Fact]
+    public void Open_DoesNotSelectFilesOutsideThePocketFolders()
+    {
+        using var package = CorePackage.Open(Zip(
+            ("Cores/me.Core/core.json", "{}"),
+            ("GB Studio/game.pocket", "x"),
+            ("Saves/gb/common/game.sav", "x"),
+            ("System/x.bin", "x"),
+            ("Tools/reverse.exe", "x"),
+            ("bitstream.rbf_r", "x"),
+            ("README.md", "readme")), _paths);
+
+        var files = package.Files.ToDictionary(f => f.Path);
+        Assert.Equal(["bitstream.rbf_r", "System/x.bin", "Tools/reverse.exe"], package.Files.Where(f => f.IsOutsidePocketFolders).Select(f => f.Path).Order(StringComparer.OrdinalIgnoreCase));
+        Assert.Equal(["Cores/me.Core/core.json", "GB Studio/game.pocket", "Saves/gb/common/game.sav"], package.Files.Where(f => f.SelectedByDefault).Select(f => f.Path));
+        Assert.False(files["README.md"].IsOutsidePocketFolders);
+    }
+
+    [Fact]
     public void Open_SkipsEntriesThatLeaveTheCard()
     {
         using var package = CorePackage.Open(Zip(("../evil.txt", "x"), ("Cores/me.Core/core.json", "{}")), _paths);

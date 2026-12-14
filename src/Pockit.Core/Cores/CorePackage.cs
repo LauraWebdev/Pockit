@@ -10,9 +10,30 @@ namespace Pockit.Core.Cores;
 /// <param name="TargetPath">Where the file is written relative to the root</param>
 public sealed record PackageFile(string Path, long Size, bool Exists, bool IsJunk, string TargetPath)
 {
+    // Safe folders for cores to use
+    private static readonly HashSet<string> PocketFolders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Assets", "Cores", "GB Studio", "Memories", "Platforms", "Presets", "Saves", "Settings",
+    };
+
     public bool IsPlatformFile => Path.StartsWith("Platforms/", StringComparison.OrdinalIgnoreCase);
 
-    public bool SelectedByDefault => !IsJunk && !(IsPlatformFile && Exists);
+
+    public bool IsOutsidePocketFolders
+    {
+        get
+        {
+            if (IsJunk)
+            {
+                return false;
+            }
+
+            var slash = Path.IndexOf('/');
+            return slash < 0 || !PocketFolders.Contains(Path[..slash]);
+        }
+    }
+
+    public bool SelectedByDefault => !IsJunk && !IsOutsidePocketFolders && !(IsPlatformFile && Exists);
 }
 
 /// <summary>

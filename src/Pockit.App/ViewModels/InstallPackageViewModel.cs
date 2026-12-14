@@ -41,6 +41,7 @@ public sealed partial class PackageNodeViewModel : ViewModelBase
     {
         null => null,
         { IsJunk: true } => "Not needed on the Pocket",
+        { IsOutsidePocketFolders: true } => "Not in a Pocket folder",
         { IsPlatformFile: true, Exists: true } => "Already on the card",
         { Exists: true } => "Replaces the file on the card",
         _ => null,
