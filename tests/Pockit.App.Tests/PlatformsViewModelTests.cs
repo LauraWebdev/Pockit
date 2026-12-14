@@ -89,6 +89,29 @@ public sealed class PlatformsViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task InstallingAndUninstallingCores_UpdatesTheList()
+    {
+        _env.Write("Platforms/gg.json", """{"platform":{"category":"Handheld","name":"Game Gear","manufacturer":"Sega","year":1990}}""");
+        var cores = _env.CreateCores();
+        await cores.LoadAsync(refresh: false);
+        var vm = new PlatformsViewModel(_env.Paths, _env.PlatformServices, _env.Settings, cores);
+        await vm.EnsureLoadedAsync();
+        Assert.Equal(3, vm.CorelessCount);
+
+        var gg = cores.Catalog.Single(c => c.Id == "spiritualized.GG");
+        await cores.InstallReleaseAsync(gg, gg.Latest);
+        await vm.EnsureLoadedAsync();
+
+        Assert.Equal(2, vm.CorelessCount);
+        Assert.DoesNotContain("No core", Rows(vm).Single(r => r.Title == "Game Gear").Tags.Select(t => t.Text));
+
+        await cores.UninstallAsync("spiritualized.GG");
+        await vm.EnsureLoadedAsync();
+
+        Assert.Equal(3, vm.CorelessCount);
+    }
+
+    [AvaloniaFact]
     public async Task RemoveCoreless_DeletesTheFilesAfterAsking()
     {
         var vm = await LoadAsync();

@@ -91,6 +91,8 @@ public sealed partial class CoresViewModel : ViewModelBase
 
     public IReadOnlyList<InstalledCore> Installed { get; private set; } = [];
 
+    public event EventHandler? InstalledChanged;
+
     public IReadOnlyList<CatalogCore> Catalog { get; private set; } = [];
 
     public IReadOnlyDictionary<string, PlatformInfo> Platforms { get; private set; } = new Dictionary<string, PlatformInfo>();
@@ -241,6 +243,7 @@ public sealed partial class CoresViewModel : ViewModelBase
     {
         await ReadCardAsync();
         Rebuild();
+        InstalledChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Downloads and installs a release</summary>

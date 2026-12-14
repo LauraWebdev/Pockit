@@ -38,6 +38,7 @@ public sealed partial class PlatformsViewModel : ViewModelBase
     private Task<PlatformPackList>? _packs;
     private CancellationTokenSource? _detailsCancel;
     private Task? _firstLoad;
+    private bool _reloadPending;
 
     public PlatformsViewModel() : this(new PocketPaths(@"E:\"), DesignServices(), new SettingsViewModel(), new CoresViewModel())
     {
@@ -67,6 +68,7 @@ public sealed partial class PlatformsViewModel : ViewModelBase
         _settings = settings;
         _cores = cores;
         _settings.PackSourcesChanged += (_, _) => _packs = null;
+        _cores.InstalledChanged += (_, _) => OnInstalledChanged();
 
         ShowOptions =
         [
@@ -152,12 +154,21 @@ public sealed partial class PlatformsViewModel : ViewModelBase
 
     public Task EnsureLoadedAsync() => _firstLoad ??= LoadAsync();
 
+    private void OnInstalledChanged()
+    {
+        if (_firstLoad is not null)
+        {
+            _firstLoad = LoadAsync();
+        }
+    }
+
     /// <summary>Reads the platforms and cores from the card</summary>
     [RelayCommand]
     public async Task LoadAsync()
     {
         if (IsLoading)
         {
+            _reloadPending = true;
             return;
         }
 
@@ -182,6 +193,12 @@ public sealed partial class PlatformsViewModel : ViewModelBase
         finally
         {
             IsLoading = false;
+        }
+
+        if (_reloadPending)
+        {
+            _reloadPending = false;
+            await LoadAsync();
         }
     }
 
