@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using Pockit.Core.Cores;
 using Pockit.Core.Screenshots;
 using Pockit.Core.Storage;
 
@@ -42,6 +43,13 @@ public sealed class ScreenshotLibraryTests : IDisposable
     {
         Directory.CreateDirectory(Folder);
         File.WriteAllBytes(Path.Combine(Folder, name), data);
+    }
+
+    private void WriteVideo(string coreId, string json)
+    {
+        var folder = Path.Combine(_temp.Path, "Cores", coreId);
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "video.json"), json);
     }
 
     [Fact]
@@ -87,5 +95,44 @@ public sealed class ScreenshotLibraryTests : IDisposable
         Write("copied.png", png);
 
         Assert.Equal(ScreenshotMetadata.Empty, Assert.Single(await _library.LoadAllAsync()).Metadata);
+    }
+
+    [Fact]
+    public async Task LoadAll_UsesTheCoresScalerModeForTheDisplaySize()
+    {
+        WriteVideo("agg23.SNES", """
+            {"video":{"magic":"APF_VER_1","scaler_modes":[
+              {"width":256,"height":224,"aspect_w":8,"aspect_h":7,"rotation":0,"mirror":0},
+              {"width":224,"height":256,"aspect_w":3,"aspect_h":4,"rotation":0,"mirror":0}]}}
+            """);
+        Write("a.png", Png(256, 224, "agg23", "SNES"));
+        Write("b.png", Png(224, 256, "agg23", "SNES"));
+        Write("c.png", Png(160, 144, "agg23", "SNES"));
+        Write("d.png", Png(160, 144, "me", "Missing"));
+
+        var sizes = (await _library.LoadAllAsync())
+            .OrderBy(s => s.FileName, StringComparer.Ordinal)
+            .Select(s => (s.DisplayWidth, s.DisplayHeight));
+
+        Assert.Equal([(1600, 1400), (1080, 1440), (1600, 1440), (1600, 1440)], sizes);
+    }
+
+    [Fact]
+    public void DisplaySize_ScalesByTenWithoutAMode()
+    {
+        Assert.Equal((2560, 2240), ScreenshotLibrary.DisplaySize(256, 224, [new ScalerMode(160, 144, 10, 9)]));
+        Assert.Equal((1600, 1440), ScreenshotLibrary.DisplaySize(160, 144, [new ScalerMode(160, 144, 10, 9)]));
+    }
+
+    [Fact]
+    public async Task ScalerModes_SkipsBrokenEntries()
+    {
+        WriteVideo("me.Core", """
+            {"video":{"scaler_modes":[{"width":"0x100","height":224,"aspect_w":4,"aspect_h":3},{"width":0,"height":1,"aspect_w":1,"aspect_h":1},"x"]}}
+            """);
+
+        var modes = await ScalerMode.LoadAsync(new PocketPaths(_temp.Path), "me.Core");
+
+        Assert.Equal([new ScalerMode(256, 224, 4, 3)], modes);
     }
 }

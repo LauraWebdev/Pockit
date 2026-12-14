@@ -39,7 +39,7 @@ public sealed partial record ScreenshotMetadata(string Author, string Core, stri
 /// <summary>A screenshot in <c>Memories/Screenshots</c></summary>
 /// <param name="TakenAt">When the file was last written</param>
 /// <param name="Width">The pixels saved, 0 when the file isn't a PNG</param>
-/// <param name="DisplayWidth">The size on the screen</param>
+/// <param name="DisplayWidth">The size on the screen, see <see cref="ScreenshotLibrary.DisplaySize"/></param>
 public sealed record Screenshot(
     string Path,
     DateTimeOffset TakenAt,

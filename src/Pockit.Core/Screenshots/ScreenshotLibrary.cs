@@ -1,3 +1,4 @@
+using Pockit.Core.Cores;
 using Pockit.Core.Storage;
 
 namespace Pockit.Core.Screenshots;
@@ -5,6 +6,12 @@ namespace Pockit.Core.Screenshots;
 /// <summary>The screenshots in <c>Memories/Screenshots</c></summary>
 public sealed class ScreenshotLibrary(PocketPaths paths)
 {
+    /// <summary>The Pocket's screen</summary>
+    public const int ScreenWidth = 1600;
+    public const int ScreenHeight = 1440;
+
+    public const int FallbackScale = 10;
+
     // The Pocket adds metadata in the PNG, this sequence is used to check for the actual end of the screenshot
     private static readonly byte[] PngEnd = [0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82];
 
@@ -22,6 +29,7 @@ public sealed class ScreenshotLibrary(PocketPaths paths)
             return [];
         }
 
+        var modes = new Dictionary<string, IReadOnlyList<ScalerMode>>(StringComparer.OrdinalIgnoreCase);
         var screenshots = new List<Screenshot>();
         foreach (var file in new DirectoryInfo(FolderPath).EnumerateFiles())
         {
@@ -31,10 +39,26 @@ public sealed class ScreenshotLibrary(PocketPaths paths)
                 continue;
             }
 
-            screenshots.Add(await ReadAsync(file, cancellationToken).ConfigureAwait(false));
+            var screenshot = await ReadAsync(file, cancellationToken).ConfigureAwait(false);
+            var coreModes = screenshot.Metadata.CoreId is { } coreId ? await ModesAsync(coreId, modes, cancellationToken).ConfigureAwait(false) : [];
+            var (width, height) = DisplaySize(screenshot.Width, screenshot.Height, coreModes);
+            screenshots.Add(screenshot with { DisplayWidth = width, DisplayHeight = height });
         }
 
         return screenshots;
+    }
+
+    public static (int Width, int Height) DisplaySize(int width, int height, IEnumerable<ScalerMode> modes)
+    {
+        var mode = modes.FirstOrDefault(m => m.Width == width && m.Height == height);
+        if (mode is null)
+        {
+            return (width * FallbackScale, height * FallbackScale);
+        }
+
+        return mode.AspectHeight > mode.AspectWidth
+            ? ((int)Math.Round((double)ScreenHeight * mode.AspectWidth / mode.AspectHeight), ScreenHeight)
+            : (ScreenWidth, (int)Math.Round((double)ScreenWidth * mode.AspectHeight / mode.AspectWidth));
     }
 
     private static async Task<Screenshot> ReadAsync(FileInfo file, CancellationToken cancellationToken)
@@ -58,5 +82,29 @@ public sealed class ScreenshotLibrary(PocketPaths paths)
         }
 
         return new Screenshot(file.FullName, new DateTimeOffset(file.LastWriteTimeUtc), length, width, height, width, height, metadata);
+    }
+
+    private async Task<IReadOnlyList<ScalerMode>> ModesAsync(
+        string coreId,
+        Dictionary<string, IReadOnlyList<ScalerMode>> cache,
+        CancellationToken cancellationToken)
+    {
+        if (cache.TryGetValue(coreId, out var modes))
+        {
+            return modes;
+        }
+
+        try
+        {
+            modes = await ScalerMode.LoadAsync(Paths, coreId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is InvalidDataException or ArgumentException)
+        {
+            // Unknown or broken core: the fallback scale
+            modes = [];
+        }
+
+        cache[coreId] = modes;
+        return modes;
     }
 }
