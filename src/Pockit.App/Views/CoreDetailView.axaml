@@ -393,7 +393,7 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:DisplayModeViewModel">
-                                        <CheckBox Width="220" IsChecked="{Binding IsEnabled}" Content="{Binding Name}" ToolTip.Tip="{Binding ToolTip}" />
+                                        <CheckBox Width="220" IsChecked="{Binding IsEnabled}" IsEnabled="{Binding CanChange}" Content="{Binding Name}" ToolTip.Tip="{Binding ToolTip}" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

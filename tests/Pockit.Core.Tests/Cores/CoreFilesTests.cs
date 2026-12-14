@@ -136,12 +136,37 @@ public sealed class CoreFilesTests : IDisposable
     {
         var modes = await CoreDisplayModes.LoadAsync(_paths, "jotego.CPS1");
 
-        await modes.SaveAsync(Enumerable.Range(0x10, 17));
+        await modes.SaveAsync(Enumerable.Range(0x10, 16));
 
-        Assert.True(modes.IsOverLimit);
+        Assert.False(modes.IsOverLimit);
         var file = JsonNode.Parse(File.ReadAllText(modes.Path))!["video"]!;
         Assert.Equal("APF_VER_1", (string?)file["magic"]);
-        Assert.Equal(17, file["display_modes"]!.AsArray().Count);
+        Assert.Equal(16, file["display_modes"]!.AsArray().Count);
+    }
+
+    [Fact]
+    public async Task DisplayModes_RefuseMoreThan16()
+    {
+        var modes = await CoreDisplayModes.LoadAsync(_paths, "jotego.CPS1");
+
+        await Assert.ThrowsAsync<ArgumentException>(() => modes.SaveAsync(Enumerable.Range(0x10, 17)));
+
+        Assert.False(File.Exists(modes.Path));
+        Assert.Empty(modes.Enabled);
+    }
+
+    [Fact]
+    public async Task DisplayModes_OverTheLimit_CanStillTurnModesOff()
+    {
+        var ids = string.Join(',', Enumerable.Range(0x10, 18).Select(id => $"{{\"id\":\"0x{id:X2}\"}}"));
+        Write("Cores/jotego.CPS1/video.json", $$$"""{"video":{"magic":"APF_VER_1","scaler_modes":[],"display_modes":[{{{ids}}}]}}""");
+        var modes = await CoreDisplayModes.LoadAsync(_paths, "jotego.CPS1");
+        Assert.True(modes.IsOverLimit);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => modes.SaveAsync(Enumerable.Range(0x10, 19)));
+        await modes.SaveAsync(Enumerable.Range(0x10, 17));
+
+        Assert.Equal(17, modes.Enabled.Count);
     }
 
     [Fact]

@@ -89,11 +89,17 @@ public sealed class CoreDisplayModes
     }
 
     /// <summary>Replaces the enabled modes</summary>
+    /// <exception cref="ArgumentException">More than <see cref="MaxModes"/> modes</exception>
     /// <exception cref="IOException">The card can't be written</exception>
     /// <exception cref="UnauthorizedAccessException">The card can't be written</exception>
     public async Task SaveAsync(IEnumerable<int> modes, CancellationToken cancellationToken = default)
     {
         var sorted = modes.Distinct().Order().ToArray();
+        if (sorted.Length > MaxModes && sorted.Length > Enabled.Count)
+        {
+            throw new ArgumentException($"The Pocket supports up to {MaxModes} display modes, got {sorted.Length}.", nameof(modes));
+        }
+
         if (_file["video"] is not JsonObject video)
         {
             video = new JsonObject { ["magic"] = "APF_VER_1", ["scaler_modes"] = new JsonArray() };

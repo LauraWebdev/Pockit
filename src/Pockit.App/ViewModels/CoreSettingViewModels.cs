@@ -368,6 +368,10 @@ public sealed partial class DisplayModesSectionViewModel : ViewModelBase
         {
             await _file.SaveAsync(Modes.Where(m => m.IsEnabled).Select(m => m.Mode.Id));
         }
+        catch (ArgumentException)
+        {
+            mode.Set(!mode.IsEnabled);
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             mode.Set(!mode.IsEnabled);
@@ -380,8 +384,19 @@ public sealed partial class DisplayModesSectionViewModel : ViewModelBase
     private void UpdateCount()
     {
         var count = Modes.Count(m => m.IsEnabled);
-        IsOverLimit = count > CoreDisplayModes.MaxModes;
-        CountText = IsOverLimit ? $"{count} of {CoreDisplayModes.MaxModes} on · Turn some off, the Pocket supports up to {CoreDisplayModes.MaxModes}" : $"{count} of {CoreDisplayModes.MaxModes} on";
+        var max = CoreDisplayModes.MaxModes;
+        IsOverLimit = count > max;
+        CountText = count switch
+        {
+            _ when count > max => $"{count} of {max} on · Turn some off, the Pocket supports up to {max}",
+            _ when count == max => $"{count} of {max} on · Turn one off to pick another",
+            _ => $"{count} of {max} on",
+        };
+
+        foreach (var mode in Modes)
+        {
+            mode.CanChange = mode.IsEnabled || count < max;
+        }
     }
 }
 

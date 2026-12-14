@@ -78,6 +78,24 @@ public sealed class CoreDetailViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task DisplayModes_At16_OthersCantBeTurnedOn()
+    {
+        var ids = string.Join(',', Enumerable.Range(0, 16).Select(i => $"{{\"id\":\"0x{Pockit.Core.Cores.DisplayMode.All[i].Id:X2}\"}}"));
+        _env.Write("Cores/agg23.SNES/video.json", $$$"""{"video":{"magic":"APF_VER_1","scaler_modes":[],"display_modes":[{{{ids}}}]}}""");
+        var (_, detail) = await OpenAsync("agg23.SNES");
+        var modes = detail.DisplayModes!;
+
+        Assert.Equal("16 of 16 on · Turn one off to pick another", modes.CountText);
+        Assert.All(modes.Modes.Where(m => !m.IsEnabled), m => Assert.False(m.CanChange));
+        Assert.All(modes.Modes.Where(m => m.IsEnabled), m => Assert.True(m.CanChange));
+
+        modes.Modes.First(m => m.IsEnabled).IsEnabled = false;
+        await Task.Delay(50);
+
+        Assert.All(modes.Modes, m => Assert.True(m.CanChange));
+    }
+
+    [Fact]
     public async Task GameBoyDisplayModes_AskFirst()
     {
         var (_, detail) = await OpenAsync("agg23.SNES");

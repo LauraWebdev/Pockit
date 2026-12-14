@@ -212,6 +212,9 @@ public sealed partial class DisplayModeViewModel(DisplayMode mode, bool isEnable
     [ObservableProperty]
     public partial bool IsEnabled { get; set; } = isEnabled;
 
+    [ObservableProperty]
+    public partial bool CanChange { get; set; } = true;
+
     public void Set(bool value)
     {
         _silent = true;
