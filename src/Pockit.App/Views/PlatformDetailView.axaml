@@ -4,6 +4,7 @@
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:ic="using:FluentIcons.Avalonia"
              xmlns:c="using:Pockit.App.Controls"
+             xmlns:p="using:Pockit.Core.Platforms"
              xmlns:icf="using:FluentIcons.Avalonia.Fluent.Markup"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -234,16 +235,22 @@
                         <UniformGrid Classes="form" c:Adaptive.NarrowBelow="640" ColumnSpacing="16" RowSpacing="16" Margin="16,0,16,16">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="Name" />
-                                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Name" />
+                                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Static p:PlatformInfo.MaxTextLength}" AutomationProperties.Name="Name" />
+                                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Text="{Binding TooLongText}"
+                                           Foreground="{DynamicResource SystemFillColorCriticalBrush}" IsVisible="{Binding HasNameError}" />
                             </StackPanel>
                             <StackPanel Spacing="8">
                                 <TextBlock Text="Category" />
                                 <AutoCompleteBox Text="{Binding Category, UpdateSourceTrigger=PropertyChanged}" ItemsSource="{Binding Categories}" FilterMode="StartsWith"
-                                                 MinimumPrefixLength="0" AutomationProperties.Name="Category" />
+                                                 MinimumPrefixLength="0" MaxLength="{x:Static p:PlatformInfo.MaxTextLength}" AutomationProperties.Name="Category" />
+                                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Text="{Binding TooLongText}"
+                                           Foreground="{DynamicResource SystemFillColorCriticalBrush}" IsVisible="{Binding HasCategoryError}" />
                             </StackPanel>
                             <StackPanel Spacing="8">
                                 <TextBlock Text="Manufacturer" />
-                                <TextBox Text="{Binding Manufacturer, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Manufacturer" />
+                                <TextBox Text="{Binding Manufacturer, UpdateSourceTrigger=PropertyChanged}" MaxLength="{x:Static p:PlatformInfo.MaxTextLength}" AutomationProperties.Name="Manufacturer" />
+                                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Text="{Binding TooLongText}"
+                                           Foreground="{DynamicResource SystemFillColorCriticalBrush}" IsVisible="{Binding HasManufacturerError}" />
                             </StackPanel>
                             <StackPanel Spacing="8">
                                 <TextBlock Text="Year" />

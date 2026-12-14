@@ -123,7 +123,21 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial bool HasYearError { get; private set; }
 
-    public bool CanSave => IsDirty && !HasYearError;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial bool HasNameError { get; private set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial bool HasCategoryError { get; private set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    public partial bool HasManufacturerError { get; private set; }
+
+    public string TooLongText { get; } = $"Use up to {PlatformInfo.MaxTextLength} characters";
+
+    public bool CanSave => IsDirty && !HasYearError && !HasNameError && !HasCategoryError && !HasManufacturerError;
 
     public bool CanRemove => !HasCores;
 
@@ -242,6 +256,12 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase
     partial void OnIsDirtyChanged(bool value) => OnPropertyChanged(nameof(CanSave));
 
     partial void OnHasYearErrorChanged(bool value) => OnPropertyChanged(nameof(CanSave));
+
+    partial void OnHasNameErrorChanged(bool value) => OnPropertyChanged(nameof(CanSave));
+
+    partial void OnHasCategoryErrorChanged(bool value) => OnPropertyChanged(nameof(CanSave));
+
+    partial void OnHasManufacturerErrorChanged(bool value) => OnPropertyChanged(nameof(CanSave));
 
     private async Task SaveAsync(PlatformInfo changed)
     {
@@ -373,6 +393,9 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase
 
         var year = ParseYear(Year);
         HasYearError = !string.IsNullOrWhiteSpace(Year) && year is null;
+        HasNameError = !PlatformInfo.FitsTextLimit(Name);
+        HasCategoryError = !PlatformInfo.FitsTextLimit(Category);
+        HasManufacturerError = !PlatformInfo.FitsTextLimit(Manufacturer);
         IsDirty = !Same(Name, Platform.Name) || !Same(Category, Platform.Category) || !Same(Manufacturer, Platform.Manufacturer) || (HasYearError ? Year?.Trim() : year?.ToString(CultureInfo.InvariantCulture)) != Platform.Year?.ToString(CultureInfo.InvariantCulture);
     }
 

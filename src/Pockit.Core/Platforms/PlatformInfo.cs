@@ -10,7 +10,12 @@ namespace Pockit.Core.Platforms;
 /// <param name="IsArchived">The file is in <c>Platforms/_archive</c>, so the Analogue Pocket hides it</param>
 public sealed record PlatformInfo(string Id, string? Name, string? Category, string? Manufacturer, int? Year, bool IsArchived = false)
 {
+    /// <summary>Character limit for name, category and manufacturer</summary>
+    public const int MaxTextLength = 31;
+
     public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Id : Name;
+
+    public static bool FitsTextLimit(string? value) => (value?.Trim().Length ?? 0) <= MaxTextLength;
 
     /// <summary>Reads <c>Platforms/{id}.json</c>, or <c>Platforms/_archive/{id}.json</c> when archived</summary>
     /// <returns>The platform, or <see langword="null"/></returns>

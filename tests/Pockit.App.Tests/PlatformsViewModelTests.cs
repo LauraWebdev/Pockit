@@ -236,6 +236,22 @@ public sealed class PlatformDetailViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task TextOver31Characters_BlocksSave()
+    {
+        var (_, detail) = await OpenAsync();
+
+        detail.Manufacturer = new string('N', 32);
+
+        Assert.True(detail.HasManufacturerError);
+        Assert.False(detail.HasNameError);
+        Assert.False(detail.SaveCommand.CanExecute(null));
+
+        detail.Manufacturer = " " + new string('N', 31) + " ";
+        Assert.False(detail.HasManufacturerError);
+        Assert.True(detail.SaveCommand.CanExecute(null));
+    }
+
+    [AvaloniaFact]
     public async Task ShowOnPocket_Off_ArchivesThePlatform()
     {
         var (_, detail) = await OpenAsync();
