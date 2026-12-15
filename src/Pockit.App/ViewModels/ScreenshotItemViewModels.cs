@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia.Media.Imaging;
+using CommunityToolkit.Mvvm.ComponentModel;
+using Pockit.App.Services;
+using Pockit.Core.Screenshots;
+
+namespace Pockit.App.ViewModels;
+
+public sealed partial class ScreenshotItemViewModel(Screenshot screenshot) : ViewModelBase
+{
+    public const string UnknownGame = "Unknown game";
+
+    private Task<Bitmap?>? _load;
+    private Bitmap? _picture;
+    private bool _canRead = screenshot.IsPicture;
+
+    public Screenshot Screenshot { get; } = screenshot;
+
+    public string Game => Screenshot.Metadata.GameName is { Length: > 0 } game ? game : UnknownGame;
+
+    public string Platform => Screenshot.Metadata.Platform;
+
+    public bool IsBroken => !_canRead;
+
+    public double Aspect => Screenshot is { DisplayWidth: > 0, DisplayHeight: > 0 } ? (double)Screenshot.DisplayWidth / Screenshot.DisplayHeight : 10.0 / 9;
+
+    [ObservableProperty]
+    public partial string Caption { get; set; } = string.Empty;
+
+    public Bitmap? Picture
+    {
+        get
+        {
+            _ = LoadPictureAsync();
+            return _picture;
+        }
+    }
+
+    public string Tooltip => IsBroken ? $"{Screenshot.FileName} isn't a picture Pockit can read" : Game;
+
+    public Task<Bitmap?> LoadPictureAsync() => _load ??= ReadPictureAsync();
+
+    private async Task<Bitmap?> ReadPictureAsync()
+    {
+        if (!_canRead)
+        {
+            return null;
+        }
+
+        try
+        {
+            _picture = await Task.Run(() => ScreenshotPictures.Open(Screenshot.Path));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            _canRead = false;
+            OnPropertyChanged(nameof(IsBroken));
+            OnPropertyChanged(nameof(Tooltip));
+        }
+
+        OnPropertyChanged(nameof(Picture));
+        return _picture;
+    }
+}
+
+public sealed class ScreenshotGroupViewModel(string title, IReadOnlyList<ScreenshotItemViewModel> items) : ViewModelBase
+{
+    public string Title { get; } = title;
+
+    public IReadOnlyList<ScreenshotItemViewModel> Items { get; } = items;
+
+    public string CountText => ScreenshotsViewModel.CountText(Items.Count);
+}
+
+public sealed record ScreenshotTileViewModel(ScreenshotItemViewModel Item, double Width, double Height);
+
+public sealed record ScreenshotRowViewModel(IReadOnlyList<ScreenshotTileViewModel> Tiles);
+
+public static class ScreenshotRows
+{
+    public const double RowHeight = 150;
+
+    public const double Spacing = 12;
+
+    public static List<ScreenshotRowViewModel> Build(IReadOnlyList<ScreenshotItemViewModel> items, double width)
+    {
+        var rows = new List<ScreenshotRowViewModel>();
+        var row = new List<ScreenshotItemViewModel>();
+        var aspects = 0.0;
+        foreach (var item in items)
+        {
+            row.Add(item);
+            aspects += item.Aspect;
+            if (aspects * RowHeight + Spacing * (row.Count - 1) >= width)
+            {
+                rows.Add(Row(row, (width - Spacing * (row.Count - 1)) / aspects));
+                row.Clear();
+                aspects = 0;
+            }
+        }
+
+        if (row.Count > 0)
+        {
+            rows.Add(Row(row, RowHeight));
+        }
+
+        return rows;
+    }
+
+    private static ScreenshotRowViewModel Row(List<ScreenshotItemViewModel> items, double height) =>
+        new(items.Select(i => new ScreenshotTileViewModel(i, Math.Floor(i.Aspect * height), Math.Floor(height))).ToList());
+}

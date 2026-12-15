@@ -106,6 +106,50 @@ public sealed class CoresTestEnvironment : IDisposable
             () => Task.FromResult(Clipboard));
     }
 
+    public ScreenshotServices ScreenshotServices => new(Time);
+
+    public ScreenshotsViewModel CreateScreenshots() => new(Paths, ScreenshotServices);
+
+    /// <summary>Fake clock for test</summary>
+    public FakeTime Time { get; } = new(new DateTimeOffset(2026, 12, 15, 18, 30, 0, TimeSpan.Zero));
+
+    /// <summary>Writes a PNG with metadata</summary>
+    public void WriteScreenshot(string name, int width, int height, DateTimeOffset takenAt, string game = "", string platform = "", string coreId = "")
+    {
+        using var bitmap = new Avalonia.Media.Imaging.WriteableBitmap(new Avalonia.PixelSize(width, height), new Avalonia.Vector(96, 96),
+            Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque);
+        using (var buffer = bitmap.Lock())
+        {
+            var row = new byte[width * 4];
+            for (var y = 0; y < height; y++)
+            {
+                for (var x = 0; x < width; x++)
+                {
+                    var shade = (byte)(x % 2 == 0 ? 0x20 : 0xD0);
+                    row[x * 4] = shade;
+                    row[x * 4 + 1] = shade;
+                    row[x * 4 + 2] = shade;
+                    row[x * 4 + 3] = 0xFF;
+                }
+
+                System.Runtime.InteropServices.Marshal.Copy(row, 0, buffer.Address + y * buffer.RowBytes, row.Length);
+            }
+        }
+
+        using var stream = new MemoryStream();
+        bitmap.Save(stream, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+        var metadata = new byte[Pockit.Core.Screenshots.ScreenshotMetadata.Length];
+        var (author, core) = coreId.Split('.') is [var a, var c] ? (a, c) : (string.Empty, string.Empty);
+        Encoding.UTF8.GetBytes(author).CopyTo(metadata, 0);
+        Encoding.UTF8.GetBytes(core).CopyTo(metadata, 32);
+        Encoding.UTF8.GetBytes(game).CopyTo(metadata, 96);
+        Encoding.UTF8.GetBytes(platform).CopyTo(metadata, metadata.Length - 160);
+
+        var path = "Memories/Screenshots/" + name;
+        WriteBytes(path, [.. stream.ToArray(), .. metadata]);
+        File.SetLastWriteTimeUtc(Paths.Resolve(path), takenAt.UtcDateTime);
+    }
+
     public const string PaletteZipUrl = "https://example.test/openfpga-palettes.zip";
 
     public PaletteServices PaletteServices { get; }
@@ -277,6 +321,16 @@ public sealed class CoresTestEnvironment : IDisposable
             _ => StubHttpHandler.Status(HttpStatusCode.NotFound),
         };
     }
+}
+
+
+public sealed class FakeTime(DateTimeOffset now) : TimeProvider
+{
+    public DateTimeOffset Now { get; set; } = now;
+
+    public override DateTimeOffset GetUtcNow() => Now;
+
+    public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
 }
 
 public sealed class FakeDialogs : ICoreDialogs, IPlatformDialogs, IPaletteDialogs
