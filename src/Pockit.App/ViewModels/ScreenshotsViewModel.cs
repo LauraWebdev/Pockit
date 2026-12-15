@@ -136,6 +136,14 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
 
     public bool ShowsFilters => HasScreenshots;
 
+    // Viewer
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsViewing))]
+    public partial ScreenshotViewerViewModel? Viewer { get; private set; }
+
+    public bool IsViewing => Viewer is not null;
+
     // Message bars
 
     [ObservableProperty]
@@ -175,6 +183,7 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
                 ShowError("Can't read the card", $"Pockit couldn't read {Library.FolderPath}. Check that the card is inserted.");
             }
 
+            Viewer = null;
             Rebuild();
         }
         finally
@@ -182,6 +191,20 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
             IsLoading = false;
         }
     }
+
+    /// <summary>Opens the viewer</summary>
+    [RelayCommand]
+    public void Open(ScreenshotItemViewModel? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        Viewer = new ScreenshotViewerViewModel(this, Shown, item);
+    }
+
+    public void CloseViewer() => Viewer = null;
 
     internal void ShowError(string title, string message)
     {
@@ -221,7 +244,7 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
 
     partial void OnAvailableWidthChanged(double value) => Layout();
 
-    private static ScreenshotItemViewModel Item(Screenshot screenshot) => new(screenshot);
+    private ScreenshotItemViewModel Item(Screenshot screenshot) => new(screenshot) { Owner = this };
 
     private void Rebuild()
     {

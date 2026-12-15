@@ -36,6 +36,13 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         Palettes = palettes;
         Palettes.Host = this;
         Screenshots = screenshots;
+        Screenshots.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ScreenshotsViewModel.IsViewing))
+            {
+                OnPropertyChanged(nameof(IsHeaderVisible));
+            }
+        };
         RootPath = folder.Path;
         Device = folder.Device!;
 
@@ -67,10 +74,12 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     public ObservableCollection<string> Breadcrumbs { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPage))]
+    [NotifyPropertyChangedFor(nameof(HasPage), nameof(IsHeaderVisible))]
     public partial ViewModelBase? CurrentPage { get; set; }
 
     public bool HasPage => CurrentPage is not null;
+
+    public bool IsHeaderVisible => CurrentPage != Screenshots || !Screenshots.IsViewing;
 
     public PageNavigation LastNavigation { get; private set; }
 

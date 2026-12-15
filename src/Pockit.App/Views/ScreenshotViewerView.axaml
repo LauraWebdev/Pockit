@@ -1,0 +1,175 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:c="using:Pockit.App.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="760"
+             x:Class="Pockit.App.Views.ScreenshotViewerView"
+             x:DataType="vm:ScreenshotViewerViewModel"
+             Focusable="True">
+
+    <UserControl.Styles>
+        <Style Selector="Button.step">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="16" />
+            <Setter Property="CornerRadius" Value="20" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.zoomTool">
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="Margin" Value="16" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SurfaceStrokeColorFlyoutBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
+        </Style>
+        <Style Selector="StackPanel.detail > TextBlock:nth-child(1)">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="LineHeight" Value="16" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="StackPanel.detail > TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="ListBox.strip ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
+        <Style Selector="ListBox.strip ListBoxItem Border.screen">
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.strip ListBoxItem:selected Border.screen">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        </Style>
+        <Style Selector="ListBox.strip ListBoxItem /template/ Rectangle#SelectionIndicator">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,Auto" Background="{DynamicResource SolidBackgroundFillColorBaseAltBrush}">
+
+        <!-- Top bar -->
+        <Grid Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto" Margin="12,8">
+            <Button Classes="subtle" Command="{Binding CloseCommand}" ToolTip.Tip="Back (Esc)" AutomationProperties.Name="Back">
+                <ic:SymbolIcon Symbol="ArrowLeft" FontSize="16" />
+            </Button>
+            <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Current.Game}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                <ToggleButton Classes="subtle" IsChecked="{Binding IsDetailsOpen}" ToolTip.Tip="Details (Alt+Enter)" AutomationProperties.Name="Details">
+                    <ic:SymbolIcon Symbol="Info" FontSize="16" />
+                </ToggleButton>
+            </StackPanel>
+        </Grid>
+
+        <!-- Viewport -->
+        <Panel Grid.Row="1" ClipToBounds="True">
+            <Viewbox Margin="72,16" IsVisible="{Binding IsFit}">
+                <Image Source="{Binding Current.Picture}" Width="{Binding FitWidth}" Height="{Binding FitHeight}" Stretch="Fill"
+                       RenderOptions.BitmapInterpolationMode="None" AutomationProperties.Name="{Binding Current.Game}" />
+            </Viewbox>
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsZoomed}">
+                <Image Source="{Binding Current.Picture}" Width="{Binding ImageWidth}" Height="{Binding ImageHeight}" Stretch="Fill" Margin="16"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="None" />
+            </ScrollViewer>
+            <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding Current.IsBroken}">
+                <ic:SymbolIcon Symbol="ImageOff" FontSize="32" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <TextBlock Classes="secondary" Text="Pockit can't read this screenshot." />
+            </StackPanel>
+
+            <Button Classes="step" HorizontalAlignment="Left" Command="{Binding PreviousCommand}" IsVisible="{Binding HasMany}"
+                    ToolTip.Tip="Previous (Left arrow)" AutomationProperties.Name="Previous">
+                <ic:SymbolIcon Symbol="ChevronLeft" FontSize="16" />
+            </Button>
+            <Button Classes="step" HorizontalAlignment="Right" Command="{Binding NextCommand}" IsVisible="{Binding HasMany}"
+                    ToolTip.Tip="Next (Right arrow)" AutomationProperties.Name="Next">
+                <ic:SymbolIcon Symbol="ChevronRight" FontSize="16" />
+            </Button>
+
+            <!-- Zoom -->
+            <Border Classes="zoomTool">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Button Classes="subtle" Command="{Binding ZoomOutCommand}" ToolTip.Tip="Zoom out" AutomationProperties.Name="Zoom out">
+                        <ic:SymbolIcon Symbol="ZoomOut" FontSize="16" />
+                    </Button>
+                    <ComboBox MinWidth="96" ItemsSource="{x:Static vm:ScreenshotViewerViewModel.Zooms}" SelectedItem="{Binding Zoom}"
+                              AutomationProperties.Name="Zoom" />
+                    <Button Classes="subtle" Command="{Binding ZoomInCommand}" ToolTip.Tip="Zoom in" AutomationProperties.Name="Zoom in">
+                        <ic:SymbolIcon Symbol="ZoomIn" FontSize="16" />
+                    </Button>
+                </StackPanel>
+            </Border>
+
+            <!-- Message bars -->
+            <StackPanel Spacing="8" Margin="72,8" MaxWidth="560" VerticalAlignment="Top">
+                <c:StackedInfoBar Severity="Error" Heading="{Binding Owner.ErrorTitle}" Text="{Binding Owner.ErrorMessage}"
+                                  IsOpen="{Binding Owner.IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                                  AutomationProperties.LiveSetting="Assertive" />
+            </StackPanel>
+        </Panel>
+
+        <!-- Details -->
+        <Border Grid.Row="1" Grid.Column="1" Width="320" IsVisible="{Binding IsDetailsOpen}" Padding="20,16"
+                BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" BorderThickness="1,0,0,0">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="16">
+                    <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Details" />
+                    <StackPanel Classes="detail">
+                        <TextBlock Text="Game" />
+                        <TextBlock Text="{Binding Current.Game}" />
+                    </StackPanel>
+                    <StackPanel Classes="detail" IsVisible="{Binding Current.Platform, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="Platform" />
+                        <TextBlock Text="{Binding Current.Platform}" />
+                    </StackPanel>
+                    <StackPanel Classes="detail">
+                        <TextBlock Text="Core" />
+                        <TextBlock Text="{Binding Core}" />
+                    </StackPanel>
+                    <StackPanel Classes="detail">
+                        <TextBlock Text="Taken" />
+                        <TextBlock Text="{Binding Taken}" />
+                    </StackPanel>
+                    <StackPanel Classes="detail">
+                        <TextBlock Text="Size" />
+                        <TextBlock Text="{Binding PixelSize}" />
+                    </StackPanel>
+                    <StackPanel Classes="detail">
+                        <TextBlock Text="File" />
+                        <TextBlock Text="{Binding Current.Screenshot.FileName}" />
+                        <TextBlock Classes="secondary" Text="{Binding FileSize}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Screenshot bar -->
+        <ListBox Grid.Row="2" Grid.ColumnSpan="2" Classes="strip" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
+                 Background="Transparent" Padding="12,8" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                 AutomationProperties.Name="Screenshots">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <VirtualizingStackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ScreenshotItemViewModel">
+                    <Border Classes="screen" Height="60" Width="{Binding StripWidth}"
+                            ToolTip.Tip="{Binding Game}" AutomationProperties.Name="{Binding Game}">
+                        <Image Source="{Binding Picture}" Stretch="Fill" RenderOptions.BitmapInterpolationMode="None" />
+                    </Border>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </Grid>
+</UserControl>

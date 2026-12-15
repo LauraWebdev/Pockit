@@ -76,7 +76,7 @@
         </ui:FANavigationView.FooterMenuItems>
 
         <Grid RowDefinitions="Auto,*">
-            <Grid Margin="36,28,36,16">
+            <Grid Margin="36,28,36,16" IsVisible="{Binding IsHeaderVisible}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />

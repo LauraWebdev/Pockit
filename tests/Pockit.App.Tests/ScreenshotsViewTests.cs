@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -94,10 +95,34 @@ public sealed class ScreenshotsViewTests : IDisposable
         var window = Show(new ScreenshotsView { DataContext = await LoadAsync() }, 1200);
         await SettleAsync();
 
-        var images = window.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("screen")).ToList();
-        Assert.Equal(4, images.Count);
-        var image = images[0];
+        var tiles = window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("shot")).ToList();
+        Assert.Equal(4, tiles.Count);
+        var image = tiles[0].GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("screen"));
         Assert.Equal(10.0 / 9, image.Bounds.Width / image.Bounds.Height, 1);
+    }
+
+    [AvaloniaFact]
+    public async Task Viewer_ShowsTheScreenshotAndDetails()
+    {
+        var vm = await LoadAsync();
+        var window = Show(new ScreenshotsView { DataContext = vm }, 1200, 800);
+        await SettleAsync();
+
+        vm.OpenCommand.Execute(vm.Shown[0]);
+        await SettleAsync();
+        Screenshot(window, "screenshots-viewer");
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("Pokémon Gold", texts);
+        Assert.Contains("spiritualized.GB", texts);
+        Assert.Contains("160x144 px", texts);
+        Assert.Contains("20261215_174500.png", texts);
+        Assert.DoesNotContain("Today", texts);
+
+        window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
+        Assert.Equal("Link's Awakening", vm.Viewer!.Current.Game);
+        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        Assert.Null(vm.Viewer);
     }
 
     [AvaloniaFact]
@@ -108,5 +133,21 @@ public sealed class ScreenshotsViewTests : IDisposable
         await SettleAsync();
 
         Assert.Contains("No screenshots on this card yet", VisibleTexts(window));
+    }
+
+    [AvaloniaFact]
+    public async Task Viewer_ClosesTheDetailsPane()
+    {
+        var vm = await LoadAsync();
+        var window = Show(new ScreenshotsView { DataContext = vm }, 1200, 800);
+        await SettleAsync();
+        vm.OpenCommand.Execute(vm.Shown[0]);
+        await SettleAsync();
+
+        window.KeyPress(Key.Enter, RawInputModifiers.Alt, PhysicalKey.Enter, null);
+        await SettleAsync();
+
+        Assert.False(vm.Viewer!.IsDetailsOpen);
+        Assert.DoesNotContain("spiritualized.GB", VisibleTexts(window));
     }
 }

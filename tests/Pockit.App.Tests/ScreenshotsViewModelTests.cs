@@ -132,6 +132,50 @@ public sealed class ScreenshotsViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Viewer_StepsAndWrapsAround()
+    {
+        var vm = await LoadAsync();
+
+        vm.OpenCommand.Execute(Shot(vm, "Pokémon Gold"));
+        var viewer = Assert.IsType<ScreenshotViewerViewModel>(vm.Viewer);
+        Assert.True(vm.IsViewing);
+        Assert.Equal("Game Boy · " + new DateTime(2026, 12, 15, 17, 45, 0).ToString("f"), viewer.Subtitle);
+        Assert.Equal("spiritualized.GB", viewer.Core);
+        Assert.Equal("160x144 px", viewer.PixelSize);
+
+        viewer.PreviousCommand.Execute(null);
+        Assert.Equal(ScreenshotItemViewModel.UnknownGame, viewer.Current.Game);
+        viewer.NextCommand.Execute(null);
+        viewer.NextCommand.Execute(null);
+        Assert.Equal("Super Metroid", viewer.Current.Game);
+
+        viewer.Selected = null;
+        Assert.Equal("Super Metroid", viewer.Current.Game);
+
+        viewer.CloseCommand.Execute(null);
+        Assert.Null(vm.Viewer);
+    }
+
+    [AvaloniaFact]
+    public async Task Viewer_ZoomsTheSavedPixels()
+    {
+        var vm = await LoadAsync();
+        vm.OpenCommand.Execute(Shot(vm, "Super Metroid"));
+        var viewer = vm.Viewer!;
+
+        Assert.True(viewer.IsFit);
+        Assert.False(viewer.ZoomOutCommand.CanExecute(null));
+
+        viewer.ZoomInCommand.Execute(null);
+        viewer.ZoomInCommand.Execute(null);
+
+        Assert.Equal("200%", viewer.Zoom.Name);
+        Assert.Equal(448, viewer.ImageHeight);
+        Assert.Equal(512, viewer.ImageWidth);
+        Assert.True(viewer.IsZoomed);
+    }
+
+    [AvaloniaFact]
     public async Task Picture_LoadsAndMarksBrokenFiles()
     {
         var vm = await LoadAsync();

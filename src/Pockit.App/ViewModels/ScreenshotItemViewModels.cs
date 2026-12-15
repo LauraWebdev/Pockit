@@ -20,6 +20,8 @@ public sealed partial class ScreenshotItemViewModel(Screenshot screenshot) : Vie
 
     public Screenshot Screenshot { get; } = screenshot;
 
+    public ScreenshotsViewModel? Owner { get; init; }
+
     public string Game => Screenshot.Metadata.GameName is { Length: > 0 } game ? game : UnknownGame;
 
     public string Platform => Screenshot.Metadata.Platform;
@@ -27,6 +29,8 @@ public sealed partial class ScreenshotItemViewModel(Screenshot screenshot) : Vie
     public bool IsBroken => !_canRead;
 
     public double Aspect => Screenshot is { DisplayWidth: > 0, DisplayHeight: > 0 } ? (double)Screenshot.DisplayWidth / Screenshot.DisplayHeight : 10.0 / 9;
+
+    public double StripWidth => Math.Round(Aspect * 60);
 
     [ObservableProperty]
     public partial string Caption { get; set; } = string.Empty;

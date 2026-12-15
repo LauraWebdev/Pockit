@@ -39,6 +39,26 @@
         <Style Selector="Grid.group">
             <Setter Property="Margin" Value="0,20,0,8" />
         </Style>
+
+        <Style Selector="Button.shot">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Button.shot:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.shot:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.shot Border.screen">
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.shot:pointerover Border.screen">
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorSecondaryBrush}" />
+        </Style>
     </UserControl.Styles>
 
     <UserControl.DataTemplates>
@@ -62,26 +82,32 @@
         </DataTemplate>
 
         <DataTemplate DataType="vm:ScreenshotTileViewModel">
-            <StackPanel Spacing="8" Width="{Binding Width}" ToolTip.Tip="{Binding Item.Tooltip}">
-                <Border Classes="screen" Height="{Binding Height}">
-                    <Panel>
-                        <Image Source="{Binding Item.Picture}" Stretch="Fill" RenderOptions.BitmapInterpolationMode="None"
-                               AutomationProperties.Name="{Binding Item.Game}" />
-                        <ic:SymbolIcon Symbol="ImageOff" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" IsVisible="{Binding Item.IsBroken}" />
-                    </Panel>
-                </Border>
-                <StackPanel Margin="2,0">
-                    <TextBlock Text="{Binding Item.Game}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Item.Caption}"
-                               TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-            </StackPanel>
+            <Grid Classes="tile" Width="{Binding Width}"
+                  ToolTip.Tip="{Binding Item.Tooltip}">
+                <Button Classes="shot"
+                        Command="{Binding Item.Owner.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding Item}"
+                        AutomationProperties.Name="{Binding Item.Game}" AutomationProperties.HelpText="{Binding Item.Caption}">
+                    <StackPanel Spacing="8">
+                        <Border Classes="screen" Height="{Binding Height}">
+                            <Panel>
+                                <Image Source="{Binding Item.Picture}" Stretch="Fill" RenderOptions.BitmapInterpolationMode="None" />
+                                <ic:SymbolIcon Symbol="ImageOff" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" IsVisible="{Binding Item.IsBroken}" />
+                            </Panel>
+                        </Border>
+                        <StackPanel Margin="2,0">
+                            <TextBlock Text="{Binding Item.Game}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Item.Caption}"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+            </Grid>
         </DataTemplate>
     </UserControl.DataTemplates>
 
     <Panel>
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !IsViewing}">
             <Grid Margin="36,0,36,36">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" MaxWidth="1400" />
@@ -164,5 +190,7 @@
                 </StackPanel>
             </Grid>
         </ScrollViewer>
+
+        <ContentControl Content="{Binding Viewer}" IsVisible="{Binding IsViewing}" />
     </Panel>
 </UserControl>

@@ -14,10 +14,12 @@
                 <ResourceDictionary x:Key="Light">
                     <x:String x:Key="PockitLogoPath">avares://Pockit.App/Assets/pockit-logo-on-light.svg</x:String>
                     <SolidColorBrush x:Key="InfoBarInformationalSeverityIconBackground" Color="#005FB8" />
+                    <SolidColorBrush x:Key="SolidBackgroundFillColorBaseAltBrush" Color="#DADADA" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <x:String x:Key="PockitLogoPath">avares://Pockit.App/Assets/pockit-logo-on-dark.svg</x:String>
                     <SolidColorBrush x:Key="InfoBarInformationalSeverityIconBackground" Color="#60CDFF" />
+                    <SolidColorBrush x:Key="SolidBackgroundFillColorBaseAltBrush" Color="#0A0A0A" />
                     <Color x:Key="SystemAccentColorLight1">#F25356</Color>
                     <Color x:Key="SystemAccentColorLight2">#F25356</Color>
                     <Color x:Key="SystemAccentColorLight3">#F66466</Color>
