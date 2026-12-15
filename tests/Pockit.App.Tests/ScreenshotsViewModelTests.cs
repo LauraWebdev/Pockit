@@ -132,6 +132,61 @@ public sealed class ScreenshotsViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Selection_ReplacesOpeningWhileSelecting()
+    {
+        var vm = await LoadAsync();
+        var gold = Shot(vm, "Pokémon Gold");
+        var tetris = Shot(vm, "Tetris");
+
+        gold.IsSelected = true;
+        Assert.True(vm.IsSelecting);
+        Assert.False(vm.ShowsFilters);
+        Assert.Equal("1 selected", vm.SelectionText);
+
+        vm.OpenCommand.Execute(tetris);
+        Assert.True(tetris.IsSelected);
+        Assert.Null(vm.Viewer);
+        Assert.Equal(2, vm.SelectedCount);
+
+        vm.SelectAllCommand.Execute(null);
+        Assert.Equal(4, vm.SelectedCount);
+
+        vm.ClearSelectionCommand.Execute(null);
+        Assert.False(vm.IsSelecting);
+        Assert.True(vm.ShowsFilters);
+    }
+
+    [AvaloniaFact]
+    public async Task Selection_GroupCheckboxSelectsTheGroup()
+    {
+        var vm = await LoadAsync();
+        vm.GroupByCommand.Execute(ScreenshotGrouping.Platform);
+        var gameBoy = vm.Items.OfType<ScreenshotGroupViewModel>().First();
+
+        Shot(vm, "Tetris").IsSelected = true;
+        Assert.Null(gameBoy.IsChecked);
+
+        gameBoy.IsChecked = false;
+        Assert.True(gameBoy.IsChecked);
+        Assert.Equal(2, vm.SelectedCount);
+
+        gameBoy.IsChecked = false;
+        Assert.False(gameBoy.IsChecked);
+        Assert.False(vm.IsSelecting);
+    }
+
+    [AvaloniaFact]
+    public async Task Selection_DropsHiddenScreenshots()
+    {
+        var vm = await LoadAsync();
+        vm.SelectAllCommand.Execute(null);
+
+        vm.SearchText = "tetris";
+
+        Assert.Equal(1, vm.SelectedCount);
+    }
+
+    [AvaloniaFact]
     public async Task Viewer_StepsAndWrapsAround()
     {
         var vm = await LoadAsync();

@@ -60,6 +60,9 @@ public sealed class ScreenshotsViewTests : IDisposable
     private static List<string?> VisibleTexts(Visual root) =>
         root.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
 
+    private static Button? VisibleButton(Visual root, string text) => root.GetVisualDescendants().OfType<Button>()
+        .FirstOrDefault(b => b.IsEffectivelyVisible && b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == text));
+
     private async Task<ScreenshotsViewModel> LoadAsync()
     {
         var vm = _env.CreateScreenshots();
@@ -102,6 +105,28 @@ public sealed class ScreenshotsViewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Selecting_ShowsTheSelectionBar()
+    {
+        var vm = await LoadAsync();
+        var window = Show(new ScreenshotsView { DataContext = vm });
+        await SettleAsync();
+
+        vm.All[0].IsSelected = true;
+        vm.All[1].IsSelected = true;
+        await SettleAsync();
+        Screenshot(window, "screenshots-selecting");
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("2 selected", texts);
+        Assert.NotNull(VisibleButton(window, "Select all"));
+        Assert.False(window.GetVisualDescendants().OfType<TextBox>().First().IsEffectivelyVisible);
+
+        window.GetVisualDescendants().OfType<CheckBox>().First(c => c.IsChecked == true).Focus();
+        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        Assert.False(vm.IsSelecting);
+    }
+
+    [AvaloniaFact]
     public async Task Viewer_ShowsTheScreenshotAndDetails()
     {
         var vm = await LoadAsync();
@@ -133,6 +158,22 @@ public sealed class ScreenshotsViewTests : IDisposable
         await SettleAsync();
 
         Assert.Contains("No screenshots on this card yet", VisibleTexts(window));
+    }
+
+    [AvaloniaFact]
+    public async Task Shortcuts_LeaveTheSearchBoxAlone()
+    {
+        var vm = await LoadAsync();
+        var window = Show(new ScreenshotsView { DataContext = vm });
+        await SettleAsync();
+
+        window.GetVisualDescendants().OfType<TextBox>().First().Focus();
+        window.KeyPress(Key.A, RawInputModifiers.Control, PhysicalKey.A, "a");
+        Assert.False(vm.IsSelecting);
+
+        window.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("shot")).Focus();
+        window.KeyPress(Key.A, RawInputModifiers.Control, PhysicalKey.A, "a");
+        Assert.Equal(vm.Shown.Count, vm.SelectedCount);
     }
 
     [AvaloniaFact]

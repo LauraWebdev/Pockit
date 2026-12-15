@@ -35,6 +35,9 @@ public sealed partial class ScreenshotItemViewModel(Screenshot screenshot) : Vie
     [ObservableProperty]
     public partial string Caption { get; set; } = string.Empty;
 
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
+
     public Bitmap? Picture
     {
         get
@@ -47,6 +50,8 @@ public sealed partial class ScreenshotItemViewModel(Screenshot screenshot) : Vie
     public string Tooltip => IsBroken ? $"{Screenshot.FileName} isn't a picture Pockit can read" : Game;
 
     public Task<Bitmap?> LoadPictureAsync() => _load ??= ReadPictureAsync();
+
+    partial void OnIsSelectedChanged(bool value) => Owner?.OnSelectionChanged();
 
     private async Task<Bitmap?> ReadPictureAsync()
     {
@@ -71,13 +76,32 @@ public sealed partial class ScreenshotItemViewModel(Screenshot screenshot) : Vie
     }
 }
 
-public sealed class ScreenshotGroupViewModel(string title, IReadOnlyList<ScreenshotItemViewModel> items) : ViewModelBase
+public sealed partial class ScreenshotGroupViewModel(string title, IReadOnlyList<ScreenshotItemViewModel> items) : ViewModelBase
 {
     public string Title { get; } = title;
 
     public IReadOnlyList<ScreenshotItemViewModel> Items { get; } = items;
 
     public string CountText => ScreenshotsViewModel.CountText(Items.Count);
+
+    /// <summary><see langword="null"/> when some are selected</summary>
+    public bool? IsChecked
+    {
+        get => Items.All(i => i.IsSelected) ? true : Items.Any(i => i.IsSelected) ? null : false;
+        set
+        {
+            // Partly selected groups get selected in full
+            var select = Items.Any(i => !i.IsSelected);
+            foreach (var item in Items)
+            {
+                item.IsSelected = select;
+            }
+
+            OnPropertyChanged();
+        }
+    }
+
+    public void Refresh() => OnPropertyChanged(nameof(IsChecked));
 }
 
 public sealed record ScreenshotTileViewModel(ScreenshotItemViewModel Item, double Width, double Height);

@@ -38,6 +38,7 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
     private List<ScreenshotItemViewModel> _items = [];
     private List<ScreenshotGroupViewModel> _groups = [];
     private Task? _firstLoad;
+    private bool _isSelecting;
 
     public ScreenshotsViewModel() : this(new PocketPaths(@"E:\"), DesignServices())
     {
@@ -134,7 +135,19 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IsSearchEmpty { get; private set; }
 
-    public bool ShowsFilters => HasScreenshots;
+    // Selection
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSelecting), nameof(ShowsFilters), nameof(SelectionText))]
+    public partial int SelectedCount { get; private set; }
+
+    public bool IsSelecting => SelectedCount > 0;
+
+    public bool ShowsFilters => HasScreenshots && !IsSelecting;
+
+    public string SelectionText => string.Create(CultureInfo.CurrentCulture, $"{SelectedCount} selected");
+
+    public IReadOnlyList<ScreenshotItemViewModel> Selected => Shown.Where(i => i.IsSelected).ToList();
 
     // Viewer
 
@@ -192,7 +205,7 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Opens the viewer</summary>
+    /// <summary>Opens the viewer, or selects when selecting</summary>
     [RelayCommand]
     public void Open(ScreenshotItemViewModel? item)
     {
@@ -201,10 +214,31 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
             return;
         }
 
+        if (IsSelecting)
+        {
+            item.IsSelected = !item.IsSelected;
+            return;
+        }
+
         Viewer = new ScreenshotViewerViewModel(this, Shown, item);
     }
 
     public void CloseViewer() => Viewer = null;
+
+    internal void OnSelectionChanged()
+    {
+        if (_isSelecting)
+        {
+            return;
+        }
+
+        var selected = Selected;
+        SelectedCount = selected.Count;
+        foreach (var group in _groups)
+        {
+            group.Refresh();
+        }
+    }
 
     internal void ShowError(string title, string message)
     {
@@ -230,6 +264,12 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
         SelectedPlatform = AllPlatforms;
     }
 
+    [RelayCommand]
+    private void SelectAll() => SetSelected(Shown, true);
+
+    [RelayCommand]
+    private void ClearSelection() => SetSelected(_items, false);
+
     partial void OnIsLoadingChanged(bool value) => IsEmpty = _items.Count == 0 && !value;
 
     partial void OnIsEmptyChanged(bool value) => OnPropertyChanged(nameof(ShowsFilters));
@@ -245,6 +285,24 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
     partial void OnAvailableWidthChanged(double value) => Layout();
 
     private ScreenshotItemViewModel Item(Screenshot screenshot) => new(screenshot) { Owner = this };
+
+    private void SetSelected(IEnumerable<ScreenshotItemViewModel> items, bool selected)
+    {
+        _isSelecting = true;
+        try
+        {
+            foreach (var item in items)
+            {
+                item.IsSelected = selected;
+            }
+        }
+        finally
+        {
+            _isSelecting = false;
+        }
+
+        OnSelectionChanged();
+    }
 
     private void Rebuild()
     {
@@ -275,7 +333,15 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
             _ => shown.OrderByDescending(i => i.Screenshot.TakenAt),
         };
 
+        // Hidden screenshots don't stay selected
         var list = sorted.ToList();
+        _isSelecting = true;
+        foreach (var item in _items.Except(list))
+        {
+            item.IsSelected = false;
+        }
+
+        _isSelecting = false;
 
         var today = Services.Time.GetLocalNow().Date;
         foreach (var item in list)
@@ -298,6 +364,7 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
         Shown = _groups.SelectMany(g => g.Items).ToList();
         IsSearchEmpty = Shown.Count == 0 && _items.Count > 0;
         IsEmpty = _items.Count == 0 && !IsLoading;
+        OnSelectionChanged();
         Layout();
     }
 

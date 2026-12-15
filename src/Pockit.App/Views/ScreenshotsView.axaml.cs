@@ -2,7 +2,9 @@ using System;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading;
+using System.Windows.Input;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using Pockit.App.Controls;
 using Pockit.App.ViewModels;
@@ -37,6 +39,30 @@ public partial class ScreenshotsView : UserControl
 
         ShowViewer(animate: false);
         UpdateWidth();
+    }
+
+    // Shortcuts
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        // Ignore while in inputs
+        if (e.Handled || e.Source is TextBox || _vm is null || _vm.IsViewing)
+        {
+            return;
+        }
+
+        ICommand? command = (e.Key, e.KeyModifiers) switch
+        {
+            (Key.Escape, KeyModifiers.None) => _vm.ClearSelectionCommand,
+            (Key.A, KeyModifiers.Control) => _vm.SelectAllCommand,
+            _ => null,
+        };
+
+        if (command?.CanExecute(null) == true)
+        {
+            command.Execute(null);
+            e.Handled = true;
+        }
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
