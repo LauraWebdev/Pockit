@@ -1,0 +1,111 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Pockit.App.ViewModels;
+using Pockit.App.Views;
+
+namespace Pockit.App.Tests;
+
+public sealed class ScreenshotsViewTests : IDisposable
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 15, 18, 30, 0, TimeSpan.Zero);
+
+    private readonly CoresTestEnvironment _env = new();
+
+    public ScreenshotsViewTests()
+    {
+        _env.Write("Cores/spiritualized.GB/video.json", """
+            {"video":{"magic":"APF_VER_1","scaler_modes":[{"width":160,"height":144,"aspect_w":10,"aspect_h":9,"rotation":0,"mirror":0}]}}
+            """);
+        _env.WriteScreenshot("20261215_174500.png", 160, 144, Now.AddMinutes(-45), "Pokémon Gold.gbc", "Game Boy", "spiritualized.GB");
+        _env.WriteScreenshot("20261215_120000.png", 160, 144, Now.AddHours(-6), "Link's Awakening.gb", "Game Boy", "spiritualized.GB");
+        _env.WriteScreenshot("20261214_201000.png", 256, 224, Now.AddDays(-1), "Super Metroid.sfc", "Super Nintendo", "agg23.SNES");
+        _env.WriteScreenshot("20261103_120000.png", 160, 144, Now.AddDays(-42), "Tetris.gb", "Game Boy", "spiritualized.GB");
+    }
+
+    public void Dispose() => _env.Dispose();
+
+    private static Window Show(Control view, int width = 1000, int height = 800)
+    {
+        var window = new Window { Width = width, Height = height, Content = view };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return window;
+    }
+
+    private static async Task SettleAsync()
+    {
+        for (var i = 0; i < 20; i++)
+        {
+            await Task.Delay(10);
+            Dispatcher.UIThread.RunJobs();
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        }
+    }
+
+    private static void Screenshot(Window window, string name)
+    {
+        if (Environment.GetEnvironmentVariable("POCKIT_SCREENSHOTS") is { Length: > 0 } folder)
+        {
+            Directory.CreateDirectory(folder);
+            window.CaptureRenderedFrame()?.Save(Path.Combine(folder, name + ".png"), new PngBitmapEncoderOptions());
+        }
+    }
+
+    private static List<string?> VisibleTexts(Visual root) =>
+        root.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+
+    private async Task<ScreenshotsViewModel> LoadAsync()
+    {
+        var vm = _env.CreateScreenshots();
+        await vm.LoadAsync();
+        foreach (var item in vm.All)
+        {
+            await item.LoadPictureAsync();
+        }
+
+        return vm;
+    }
+
+    [AvaloniaFact]
+    public async Task List_ShowsGroupsAndScreenshots()
+    {
+        var window = Show(new ScreenshotsView { DataContext = await LoadAsync() });
+        await SettleAsync();
+        Screenshot(window, "screenshots-list");
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("Today", texts);
+        Assert.Contains("2 screenshots", texts);
+        Assert.Contains("Yesterday", texts);
+        Assert.Contains("November 2026", texts);
+        Assert.Contains("Pokémon Gold", texts);
+        Assert.DoesNotContain("No screenshots on this card yet", texts);
+    }
+
+    [AvaloniaFact]
+    public async Task Rows_FillTheWidthAndKeepTheShape()
+    {
+        var window = Show(new ScreenshotsView { DataContext = await LoadAsync() }, 1200);
+        await SettleAsync();
+
+        var images = window.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("screen")).ToList();
+        Assert.Equal(4, images.Count);
+        var image = images[0];
+        Assert.Equal(10.0 / 9, image.Bounds.Width / image.Bounds.Height, 1);
+    }
+
+    [AvaloniaFact]
+    public async Task Empty_ShowsWhereScreenshotsComeFrom()
+    {
+        Directory.Delete(_env.Paths.Screenshots, recursive: true);
+        var window = Show(new ScreenshotsView { DataContext = await LoadAsync() });
+        await SettleAsync();
+
+        Assert.Contains("No screenshots on this card yet", VisibleTexts(window));
+    }
+}

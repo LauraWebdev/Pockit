@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:c="using:Pockit.App.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
+             x:Class="Pockit.App.Views.ScreenshotsView"
+             x:DataType="vm:ScreenshotsViewModel">
+
+    <Design.DataContext>
+        <vm:ScreenshotsViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Grid.group">
+            <Setter Property="Margin" Value="0,20,0,8" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:ScreenshotGroupViewModel">
+            <Grid Classes="group" ColumnDefinitions="Auto,*">
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                    <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" VerticalAlignment="Center" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding CountText}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate DataType="vm:ScreenshotRowViewModel">
+            <ItemsControl ItemsSource="{Binding Tiles}" Margin="0,0,0,16">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="12" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+        </DataTemplate>
+
+        <DataTemplate DataType="vm:ScreenshotTileViewModel">
+            <StackPanel Spacing="8" Width="{Binding Width}" ToolTip.Tip="{Binding Item.Tooltip}">
+                <Border Classes="screen" Height="{Binding Height}">
+                    <Panel>
+                        <Image Source="{Binding Item.Picture}" Stretch="Fill" RenderOptions.BitmapInterpolationMode="None"
+                               AutomationProperties.Name="{Binding Item.Game}" />
+                        <ic:SymbolIcon Symbol="ImageOff" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" IsVisible="{Binding Item.IsBroken}" />
+                    </Panel>
+                </Border>
+                <StackPanel Margin="2,0">
+                    <TextBlock Text="{Binding Item.Game}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Item.Caption}"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <Panel>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="36,0,36,36">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="1400" />
+                </Grid.ColumnDefinitions>
+                <StackPanel x:Name="Body">
+
+                    <!-- Message bars -->
+                    <StackPanel Spacing="8">
+                        <c:StackedInfoBar Severity="Error" Heading="{Binding ErrorTitle}" Text="{Binding ErrorMessage}"
+                                          IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                                          AutomationProperties.LiveSetting="Assertive" />
+                    </StackPanel>
+
+                    <ItemsControl x:Name="Shots" ItemsSource="{Binding Items}" Margin="0,4,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+
+                    <!-- Empty states -->
+                    <StackPanel Spacing="12" Margin="0,64" MaxWidth="420" HorizontalAlignment="Center" IsVisible="{Binding IsEmpty}">
+                        <ic:SymbolIcon Symbol="Screenshot" FontSize="40" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="No screenshots on this card yet" HorizontalAlignment="Center" />
+                        <TextBlock Classes="secondary" TextAlignment="Center" TextWrapping="Wrap"
+                                   Text="Screenshots you take on your Pocket show up here. They're saved in Memories/Screenshots on the card." />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Panel>
+</UserControl>

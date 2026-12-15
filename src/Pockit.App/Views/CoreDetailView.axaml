@@ -162,7 +162,7 @@
                 <Border Classes="card">
                     <StackPanel Spacing="16">
                         <Grid Classes="about" c:Adaptive.NarrowBelow="640" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
-                            <!-- The picture the Pocket shows for the platform, in its own 521 × 165 shape -->
+                            <!-- The platform banner -->
                             <Border Classes="banner" CornerRadius="{DynamicResource ControlCornerRadius}" ClipToBounds="True" VerticalAlignment="Top"
                                     IsVisible="{Binding HasBanner}">
                                 <Image Source="{Binding Banner}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"

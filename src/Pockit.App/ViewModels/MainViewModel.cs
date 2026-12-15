@@ -17,7 +17,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
 
     public MainViewModel() : this(new PocketFolderCheck(@"E:\", PocketFolderProblem.None,
         new DeviceInfo("Analogue Pocket", "2.5", new FirmwareVersion(2, 5), null)), new SettingsViewModel(), new FirmwareViewModel(), new CoresViewModel(),
-        new PlatformsViewModel(), new PalettesViewModel())
+        new PlatformsViewModel(), new PalettesViewModel(), new ScreenshotsViewModel())
     {
         Kind = StorageKind.SdCard;
         TotalBytes = 128L * 1000 * 1000 * 1000;
@@ -25,7 +25,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     }
 
     public MainViewModel(PocketFolderCheck folder, SettingsViewModel settings, FirmwareViewModel firmware, CoresViewModel cores, PlatformsViewModel platforms,
-        PalettesViewModel palettes)
+        PalettesViewModel palettes, ScreenshotsViewModel screenshots)
     {
         Settings = settings;
         Firmware = firmware;
@@ -35,6 +35,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         Platforms.Host = this;
         Palettes = palettes;
         Palettes.Host = this;
+        Screenshots = screenshots;
         RootPath = folder.Path;
         Device = folder.Device!;
 
@@ -60,6 +61,8 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     public PlatformsViewModel Platforms { get; }
 
     public PalettesViewModel Palettes { get; }
+
+    public ScreenshotsViewModel Screenshots { get; }
 
     public ObservableCollection<string> Breadcrumbs { get; } = [];
 
@@ -113,6 +116,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
             "Cores" => Cores,
             "Platforms" => Platforms,
             "Palettes" => Palettes,
+            "Screenshots" => Screenshots,
             _ => (ViewModelBase?)null, // TODO: Prepare the other pages
         };
 
@@ -139,6 +143,10 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         else if (CurrentPage == Palettes)
         {
             _ = Palettes.EnsureLoadedAsync();
+        }
+        else if (CurrentPage == Screenshots)
+        {
+            _ = Screenshots.EnsureLoadedAsync();
         }
     }
 

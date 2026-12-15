@@ -7,7 +7,7 @@ public class MainViewModelTests
 {
     private static MainViewModel Create() => new(
         new PocketFolderCheck(Path.GetTempPath(), PocketFolderProblem.None, new DeviceInfo(null, null, new FirmwareVersion(2, 5), null)),
-        new SettingsViewModel(), new FirmwareViewModel(), new CoresViewModel(), new PlatformsViewModel(), new PalettesViewModel());
+        new SettingsViewModel(), new FirmwareViewModel(), new CoresViewModel(), new PlatformsViewModel(), new PalettesViewModel(), new ScreenshotsViewModel());
 
     [Fact]
     public void BackToStart_RaisesBackToStartRequested()

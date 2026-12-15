@@ -205,6 +205,15 @@
                                 </Button>
                             </StackPanel>
                         </DataTemplate>
+                        <DataTemplate DataType="vm:ScreenshotsViewModel">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ui:FAProgressRing Width="20" Height="20" IsIndeterminate="True" IsVisible="{Binding IsLoading}"
+                                                   AutomationProperties.Name="Loading screenshots" />
+                                <Button Command="{Binding LoadCommand}" ToolTip.Tip="Read the screenshots again" AutomationProperties.Name="Refresh">
+                                    <ic:SymbolIcon Symbol="ArrowClockwise" FontSize="16" />
+                                </Button>
+                            </StackPanel>
+                        </DataTemplate>
                         <DataTemplate DataType="vm:ViewModelBase">
                             <Panel />
                         </DataTemplate>

@@ -154,8 +154,6 @@
                                 <Grid Classes="row" Classes.unavailable="{Binding !IsAvailable}"
                                       ColumnDefinitions="Auto,*,Auto" Height="56" Background="Transparent"
                                       AutomationProperties.Name="{Binding Name}">
-                                    <!-- FluentAvaloniaTheme has no template for Avalonia's ContextMenu (it opens as an
-                                         invisible 0 x 0 popup), so the menu is FA's own flyout -->
                                     <Grid.ContextFlyout>
                                         <ui:FAMenuFlyout>
                                             <ui:FAMenuFlyoutItem Text="Open" InputGesture="Enter"
