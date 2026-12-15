@@ -107,7 +107,7 @@
     </UserControl.DataTemplates>
 
     <Panel>
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !IsViewing}">
+        <ScrollViewer x:Name="List" HorizontalScrollBarVisibility="Disabled">
             <Grid Margin="36,0,36,36">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" MaxWidth="1400" />
@@ -191,6 +191,6 @@
             </Grid>
         </ScrollViewer>
 
-        <ContentControl Content="{Binding Viewer}" IsVisible="{Binding IsViewing}" />
+        <ContentControl x:Name="ViewerHost" IsVisible="False" />
     </Panel>
 </UserControl>

@@ -1,7 +1,12 @@
 using System.Windows.Input;
 using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
+using Pockit.App.Controls;
+using Pockit.App.Services;
 using Pockit.App.ViewModels;
 
 namespace Pockit.App.Views;
@@ -11,12 +16,27 @@ public partial class ScreenshotViewerView : UserControl
     public ScreenshotViewerView()
     {
         InitializeComponent();
+
+        Details.SizeChanged += (_, _) => DetailsContent.IsVisible = Details.Bounds.Width > 0;
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
         Focus();
+    }
+
+    protected override void OnLoaded(RoutedEventArgs e)
+    {
+        base.OnLoaded(e);
+        if (!Motion.IsReduced)
+        {
+            Details.Transitions =
+            [
+                new DoubleTransition { Property = WidthProperty, Duration = FluentPageTransition.EnterDuration, Easing = new SplineEasing(0, 0, 0, 1) },
+                new DoubleTransition { Property = OpacityProperty, Duration = FluentPageTransition.EnterDuration, Easing = new SplineEasing(0, 0, 0, 1) },
+            ];
+        }
     }
 
     protected override void OnKeyDown(KeyEventArgs e)

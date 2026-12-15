@@ -29,6 +29,16 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
         </Style>
+        <Style Selector="Border.details">
+            <Setter Property="Width" Value="320" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1,0,0,0" />
+        </Style>
+        <Style Selector="Border.details.closed">
+            <Setter Property="Width" Value="0" />
+            <Setter Property="Opacity" Value="0" />
+        </Style>
         <Style Selector="StackPanel.detail > TextBlock:nth-child(1)">
             <Setter Property="FontSize" Value="12" />
             <Setter Property="LineHeight" Value="16" />
@@ -119,10 +129,9 @@
         </Panel>
 
         <!-- Details -->
-        <Border Grid.Row="1" Grid.Column="1" Width="320" IsVisible="{Binding IsDetailsOpen}" Padding="20,16"
-                BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" BorderThickness="1,0,0,0">
-            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Spacing="16">
+        <Border x:Name="Details" Grid.Row="1" Grid.Column="1" Classes="details" Classes.closed="{Binding !IsDetailsOpen}">
+            <ScrollViewer x:Name="DetailsContent" Width="319" HorizontalAlignment="Left" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="16" Margin="20,16">
                     <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Details" />
                     <StackPanel Classes="detail">
                         <TextBlock Text="Game" />
