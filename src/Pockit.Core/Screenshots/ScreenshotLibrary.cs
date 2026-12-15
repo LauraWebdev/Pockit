@@ -3,6 +3,16 @@ using Pockit.Core.Storage;
 
 namespace Pockit.Core.Screenshots;
 
+/// <summary>The sizes screenshots can be exported at</summary>
+public enum ScreenshotExportSize
+{
+    Original,
+    PocketDisplay,
+    Double,
+    Triple,
+    Quadruple,
+}
+
 /// <summary>The screenshots in <c>Memories/Screenshots</c></summary>
 public sealed class ScreenshotLibrary(PocketPaths paths)
 {
@@ -11,6 +21,10 @@ public sealed class ScreenshotLibrary(PocketPaths paths)
     public const int ScreenHeight = 1440;
 
     public const int FallbackScale = 10;
+
+    public const int MaxExportGameLength = 60;
+
+    private static readonly char[] InvalidNameChars = ['/', '\\', ':', '*', '?', '"', '<', '>', '|'];
 
     // The Pocket adds metadata in the PNG, this sequence is used to check for the actual end of the screenshot
     private static readonly byte[] PngEnd = [0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82];
@@ -59,6 +73,28 @@ public sealed class ScreenshotLibrary(PocketPaths paths)
         return mode.AspectHeight > mode.AspectWidth
             ? ((int)Math.Round((double)ScreenHeight * mode.AspectWidth / mode.AspectHeight), ScreenHeight)
             : (ScreenWidth, (int)Math.Round((double)ScreenWidth * mode.AspectHeight / mode.AspectWidth));
+    }
+
+    public static (int Width, int Height) ExportSize(Screenshot screenshot, ScreenshotExportSize size) => size switch
+    {
+        ScreenshotExportSize.PocketDisplay => (screenshot.DisplayWidth, screenshot.DisplayHeight),
+        ScreenshotExportSize.Double => (screenshot.Width * 2, screenshot.Height * 2),
+        ScreenshotExportSize.Triple => (screenshot.Width * 3, screenshot.Height * 3),
+        ScreenshotExportSize.Quadruple => (screenshot.Width * 4, screenshot.Height * 4),
+        _ => (screenshot.Width, screenshot.Height),
+    };
+
+    public static string ExportFileName(Screenshot screenshot)
+    {
+        var game = string.Concat(screenshot.Metadata.GameName
+            .Where(c => !char.IsControl(c) && Array.IndexOf(InvalidNameChars, c) < 0)
+            .Select(c => c == ' ' ? '_' : char.ToLowerInvariant(c)));
+        if (game.Length > MaxExportGameLength)
+        {
+            game = game[..MaxExportGameLength];
+        }
+
+        return game.Length > 0 ? game + "_" + screenshot.FileName : screenshot.FileName;
     }
 
     private static async Task<Screenshot> ReadAsync(FileInfo file, CancellationToken cancellationToken)

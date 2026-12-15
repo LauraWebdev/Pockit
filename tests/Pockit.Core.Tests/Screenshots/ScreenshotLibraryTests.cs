@@ -124,6 +124,19 @@ public sealed class ScreenshotLibraryTests : IDisposable
         Assert.Equal((1600, 1440), ScreenshotLibrary.DisplaySize(160, 144, [new ScalerMode(160, 144, 10, 9)]));
     }
 
+    [Theory]
+    [InlineData(ScreenshotExportSize.Original, 256, 224)]
+    [InlineData(ScreenshotExportSize.PocketDisplay, 1600, 1400)]
+    [InlineData(ScreenshotExportSize.Double, 512, 448)]
+    [InlineData(ScreenshotExportSize.Triple, 768, 672)]
+    [InlineData(ScreenshotExportSize.Quadruple, 1024, 896)]
+    public void ExportSize_ScalesTheSavedPixels(ScreenshotExportSize size, int width, int height)
+    {
+        var screenshot = new Screenshot("shot.png", DateTimeOffset.Now, 1, 256, 224, 1600, 1400, ScreenshotMetadata.Empty);
+
+        Assert.Equal((width, height), ScreenshotLibrary.ExportSize(screenshot, size));
+    }
+
     [Fact]
     public async Task ScalerModes_SkipsBrokenEntries()
     {
@@ -134,5 +147,25 @@ public sealed class ScreenshotLibraryTests : IDisposable
         var modes = await ScalerMode.LoadAsync(new PocketPaths(_temp.Path), "me.Core");
 
         Assert.Equal([new ScalerMode(256, 224, 4, 3)], modes);
+    }
+
+    [Theory]
+    [InlineData("Super Metroid.sfc", "super_metroid_shot.png")]
+    [InlineData("Dr. Mario", "dr._mario_shot.png")]
+    [InlineData("What? Yes: No.gb", "what_yes_no_shot.png")]
+    [InlineData("", "shot.png")]
+    public void ExportFileName_UsesTheGame(string game, string expected)
+    {
+        var screenshot = new Screenshot("shot.png", DateTimeOffset.Now, 1, 1, 1, 1, 1, ScreenshotMetadata.Empty with { Game = game });
+
+        Assert.Equal(expected, ScreenshotLibrary.ExportFileName(screenshot));
+    }
+
+    [Fact]
+    public void ExportFileName_ShortensLongGames()
+    {
+        var screenshot = new Screenshot("shot.png", DateTimeOffset.Now, 1, 1, 1, 1, 1, ScreenshotMetadata.Empty with { Game = new string('a', 80) });
+
+        Assert.Equal(new string('a', 60) + "_shot.png", ScreenshotLibrary.ExportFileName(screenshot));
     }
 }
