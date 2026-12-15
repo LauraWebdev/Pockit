@@ -48,6 +48,7 @@ public sealed class ScreenshotsViewModelTests : IDisposable
         Assert.Equal("Game Boy · " + new DateTime(2026, 11, 3).ToString("d"), Shot(vm, "Tetris").Caption);
         Assert.Equal("1 screenshot", vm.Items.OfType<ScreenshotGroupViewModel>().First().CountText);
         Assert.True(Shot(vm, ScreenshotItemViewModel.UnknownGame).IsBroken);
+        Assert.Equal([ScreenshotsViewModel.AllPlatforms, "Game Boy", "Super Nintendo"], vm.PlatformFilters);
         Assert.False(vm.IsEmpty);
     }
 
@@ -59,7 +60,52 @@ public sealed class ScreenshotsViewModelTests : IDisposable
         var vm = await LoadAsync();
 
         Assert.True(vm.IsEmpty);
+        Assert.False(vm.ShowsFilters);
         Assert.Empty(vm.Items);
+    }
+
+    [AvaloniaFact]
+    public async Task SearchAndPlatform_Filter()
+    {
+        var vm = await LoadAsync();
+
+        vm.SearchText = "metroid";
+        Assert.Equal(["Super Metroid"], Games(vm));
+
+        vm.SearchText = "game boy";
+        Assert.Equal(["Pokémon Gold", "Tetris"], Games(vm));
+
+        vm.SearchText = null;
+        vm.SelectedPlatform = "Super Nintendo";
+        Assert.Equal(["Super Metroid"], Games(vm));
+
+        vm.SearchText = "nothing";
+        Assert.True(vm.IsSearchEmpty);
+        vm.ClearSearchCommand.Execute(null);
+        Assert.Equal(4, vm.Shown.Count);
+        Assert.Equal(ScreenshotsViewModel.AllPlatforms, vm.SelectedPlatform);
+    }
+
+    [AvaloniaFact]
+    public async Task GroupAndSort_ChangeTheList()
+    {
+        var vm = await LoadAsync();
+
+        vm.GroupByCommand.Execute(ScreenshotGrouping.Platform);
+        Assert.Equal(["Game Boy", "Super Nintendo", "Unknown platform"], Groups(vm));
+        Assert.Equal("Group by: Platform", vm.GroupingTooltip);
+        Assert.True(vm.IsGroupedByPlatform);
+
+        vm.GroupByCommand.Execute(ScreenshotGrouping.None);
+        Assert.Empty(Groups(vm));
+
+        vm.SortByCommand.Execute(ScreenshotSort.Game);
+        Assert.Equal(["Pokémon Gold", "Super Metroid", "Tetris", ScreenshotItemViewModel.UnknownGame], Games(vm));
+        Assert.Equal("Sort by: Game name", vm.SortTooltip);
+
+        vm.GroupByCommand.Execute(ScreenshotGrouping.Date);
+        vm.SortByCommand.Execute(ScreenshotSort.Oldest);
+        Assert.Equal(["November 2025", "November 2026", "Yesterday", "Today"], Groups(vm));
     }
 
     [AvaloniaFact]

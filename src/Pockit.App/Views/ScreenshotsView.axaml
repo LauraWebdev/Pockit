@@ -14,6 +14,28 @@
     </Design.DataContext>
 
     <UserControl.Styles>
+        <Style Selector="Grid.filters > TextBox.search">
+            <Setter Property="Width" Value="280" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid.filters > WrapPanel.filterBar">
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid.filters.narrow > TextBox.search">
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+        </Style>
+        <Style Selector="Grid.filters.narrow > WrapPanel.filterBar">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,12,0,0" />
+        </Style>
         <Style Selector="Grid.group">
             <Setter Property="Margin" Value="0,20,0,8" />
         </Style>
@@ -66,6 +88,53 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel x:Name="Body">
 
+                    <!-- Search and filters -->
+                    <Grid Classes="filters" c:Adaptive.NarrowBelow="760" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                          ColumnSpacing="12" Margin="0,4,0,16" IsVisible="{Binding ShowsFilters}">
+                        <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search by game or platform"
+                                 AutomationProperties.Name="Search screenshots">
+                            <TextBox.InnerRightContent>
+                                <ic:SymbolIcon Symbol="Search" FontSize="16" Margin="0,0,10,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                        <WrapPanel Classes="filterBar" ItemSpacing="8" LineSpacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,8,0">
+                                <TextBlock Text="Platform" VerticalAlignment="Center" />
+                                <ComboBox MinWidth="160" ItemsSource="{Binding PlatformFilters}" SelectedItem="{Binding SelectedPlatform}"
+                                          AutomationProperties.Name="Platform" />
+                            </StackPanel>
+                            <Button ToolTip.Tip="{Binding GroupingTooltip}" AutomationProperties.Name="{Binding GroupingTooltip}">
+                                <ic:SymbolIcon Symbol="GroupList" FontSize="16" />
+                                <Button.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                        <MenuItem Header="Date" ToggleType="Radio" GroupName="grouping" IsChecked="{Binding IsGroupedByDate, Mode=OneWay}"
+                                                  Command="{Binding GroupByCommand}" CommandParameter="{x:Static vm:ScreenshotGrouping.Date}" />
+                                        <MenuItem Header="Game" ToggleType="Radio" GroupName="grouping" IsChecked="{Binding IsGroupedByGame, Mode=OneWay}"
+                                                  Command="{Binding GroupByCommand}" CommandParameter="{x:Static vm:ScreenshotGrouping.Game}" />
+                                        <MenuItem Header="Platform" ToggleType="Radio" GroupName="grouping" IsChecked="{Binding IsGroupedByPlatform, Mode=OneWay}"
+                                                  Command="{Binding GroupByCommand}" CommandParameter="{x:Static vm:ScreenshotGrouping.Platform}" />
+                                        <MenuItem Header="None" ToggleType="Radio" GroupName="grouping" IsChecked="{Binding IsNotGrouped, Mode=OneWay}"
+                                                  Command="{Binding GroupByCommand}" CommandParameter="{x:Static vm:ScreenshotGrouping.None}" />
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                            <Button ToolTip.Tip="{Binding SortTooltip}" AutomationProperties.Name="{Binding SortTooltip}">
+                                <ic:SymbolIcon Symbol="ArrowSort" FontSize="16" />
+                                <Button.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                        <MenuItem Header="Newest first" ToggleType="Radio" GroupName="sort" IsChecked="{Binding IsSortedByNewest, Mode=OneWay}"
+                                                  Command="{Binding SortByCommand}" CommandParameter="{x:Static vm:ScreenshotSort.Newest}" />
+                                        <MenuItem Header="Oldest first" ToggleType="Radio" GroupName="sort" IsChecked="{Binding IsSortedByOldest, Mode=OneWay}"
+                                                  Command="{Binding SortByCommand}" CommandParameter="{x:Static vm:ScreenshotSort.Oldest}" />
+                                        <MenuItem Header="Game name" ToggleType="Radio" GroupName="sort" IsChecked="{Binding IsSortedByGame, Mode=OneWay}"
+                                                  Command="{Binding SortByCommand}" CommandParameter="{x:Static vm:ScreenshotSort.Game}" />
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
+                        </WrapPanel>
+                    </Grid>
+
                     <!-- Message bars -->
                     <StackPanel Spacing="8">
                         <c:StackedInfoBar Severity="Error" Heading="{Binding ErrorTitle}" Text="{Binding ErrorMessage}"
@@ -82,6 +151,10 @@
                     </ItemsControl>
 
                     <!-- Empty states -->
+                    <StackPanel Spacing="12" Margin="0,48" HorizontalAlignment="Center" IsVisible="{Binding IsSearchEmpty}">
+                        <TextBlock Classes="secondary" Text="No screenshots match the search and filter." HorizontalAlignment="Center" />
+                        <Button Content="Clear search and filter" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
+                    </StackPanel>
                     <StackPanel Spacing="12" Margin="0,64" MaxWidth="420" HorizontalAlignment="Center" IsVisible="{Binding IsEmpty}">
                         <ic:SymbolIcon Symbol="Screenshot" FontSize="40" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="No screenshots on this card yet" HorizontalAlignment="Center" />

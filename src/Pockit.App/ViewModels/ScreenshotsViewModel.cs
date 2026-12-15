@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -15,8 +16,25 @@ namespace Pockit.App.ViewModels;
 /// <param name="Time">For the date groups</param>
 public sealed record ScreenshotServices(TimeProvider Time);
 
+public enum ScreenshotGrouping
+{
+    Date,
+    Game,
+    Platform,
+    None,
+}
+
+public enum ScreenshotSort
+{
+    Newest,
+    Oldest,
+    Game,
+}
+
 public sealed partial class ScreenshotsViewModel : ViewModelBase
 {
+    public const string AllPlatforms = "All platforms";
+
     private List<ScreenshotItemViewModel> _items = [];
     private List<ScreenshotGroupViewModel> _groups = [];
     private Task? _firstLoad;
@@ -60,10 +78,63 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
     public partial double AvailableWidth { get; set; } = 1000;
 
     [ObservableProperty]
+    public partial string? SearchText { get; set; }
+
+    public ObservableCollection<string> PlatformFilters { get; } = [AllPlatforms];
+
+    [ObservableProperty]
+    public partial string SelectedPlatform { get; set; } = AllPlatforms;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GroupingTooltip), nameof(IsGroupedByDate), nameof(IsGroupedByGame), nameof(IsGroupedByPlatform), nameof(IsNotGrouped))]
+    public partial ScreenshotGrouping Grouping { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SortTooltip), nameof(IsSortedByNewest), nameof(IsSortedByOldest), nameof(IsSortedByGame))]
+    public partial ScreenshotSort Sort { get; set; }
+
+    public string GroupingTooltip => "Group by: " + Grouping switch
+    {
+        ScreenshotGrouping.Game => "Game",
+        ScreenshotGrouping.Platform => "Platform",
+        ScreenshotGrouping.None => "None",
+        _ => "Date",
+    };
+
+    public string SortTooltip => "Sort by: " + Sort switch
+    {
+        ScreenshotSort.Oldest => "Oldest first",
+        ScreenshotSort.Game => "Game name",
+        _ => "Newest first",
+    };
+
+    public bool IsGroupedByDate => Grouping == ScreenshotGrouping.Date;
+
+    public bool IsGroupedByGame => Grouping == ScreenshotGrouping.Game;
+
+    public bool IsGroupedByPlatform => Grouping == ScreenshotGrouping.Platform;
+
+    public bool IsNotGrouped => Grouping == ScreenshotGrouping.None;
+
+    public bool IsSortedByNewest => Sort == ScreenshotSort.Newest;
+
+    public bool IsSortedByOldest => Sort == ScreenshotSort.Oldest;
+
+    public bool IsSortedByGame => Sort == ScreenshotSort.Game;
+
+    [ObservableProperty]
     public partial bool IsLoading { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasScreenshots))]
     public partial bool IsEmpty { get; private set; }
+
+    public bool HasScreenshots => !IsEmpty;
+
+    [ObservableProperty]
+    public partial bool IsSearchEmpty { get; private set; }
+
+    public bool ShowsFilters => HasScreenshots;
 
     // Message bars
 
@@ -121,7 +192,32 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
 
     internal DateTimeOffset Local(DateTimeOffset time) => TimeZoneInfo.ConvertTime(time, Services.Time.LocalTimeZone);
 
+    // Commands
+
+    [RelayCommand]
+    private void GroupBy(ScreenshotGrouping grouping) => Grouping = grouping;
+
+    [RelayCommand]
+    private void SortBy(ScreenshotSort sort) => Sort = sort;
+
+    [RelayCommand]
+    private void ClearSearch()
+    {
+        SearchText = null;
+        SelectedPlatform = AllPlatforms;
+    }
+
     partial void OnIsLoadingChanged(bool value) => IsEmpty = _items.Count == 0 && !value;
+
+    partial void OnIsEmptyChanged(bool value) => OnPropertyChanged(nameof(ShowsFilters));
+
+    partial void OnSearchTextChanged(string? value) => ApplyFilter();
+
+    partial void OnSelectedPlatformChanged(string value) => ApplyFilter();
+
+    partial void OnGroupingChanged(ScreenshotGrouping value) => ApplyFilter();
+
+    partial void OnSortChanged(ScreenshotSort value) => ApplyFilter();
 
     partial void OnAvailableWidthChanged(double value) => Layout();
 
@@ -129,7 +225,34 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
 
     private void Rebuild()
     {
-        var list = _items.OrderByDescending(i => i.Screenshot.TakenAt).ToList();
+        var selected = SelectedPlatform;
+        PlatformFilters.Clear();
+        PlatformFilters.Add(AllPlatforms);
+        foreach (var platform in _items.Select(i => i.Platform).Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase))
+        {
+            PlatformFilters.Add(platform);
+        }
+
+        SelectedPlatform = PlatformFilters.FirstOrDefault(p => p.Equals(selected, StringComparison.OrdinalIgnoreCase)) ?? AllPlatforms;
+        ApplyFilter();
+    }
+
+    private void ApplyFilter()
+    {
+        var search = SearchText?.Trim();
+        var shown = _items.Where(i =>
+            (string.IsNullOrEmpty(search) || i.Game.Contains(search, StringComparison.CurrentCultureIgnoreCase) || i.Platform.Contains(search, StringComparison.CurrentCultureIgnoreCase))
+            && (SelectedPlatform == AllPlatforms || i.Platform.Equals(SelectedPlatform, StringComparison.OrdinalIgnoreCase)));
+
+        var byName = StringComparer.CurrentCultureIgnoreCase;
+        var sorted = Sort switch
+        {
+            ScreenshotSort.Oldest => shown.OrderBy(i => i.Screenshot.TakenAt),
+            ScreenshotSort.Game => shown.OrderBy(i => i.Game, byName).ThenByDescending(i => i.Screenshot.TakenAt),
+            _ => shown.OrderByDescending(i => i.Screenshot.TakenAt),
+        };
+
+        var list = sorted.ToList();
 
         var today = Services.Time.GetLocalNow().Date;
         foreach (var item in list)
@@ -139,9 +262,18 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
             item.Caption = item.Platform.Length > 0 ? $"{item.Platform} · {time}" : time;
         }
 
-        _groups = DateGroups(list, today).Select(g => new ScreenshotGroupViewModel(g.Key, g.ToList())).ToList();
+        _groups = Grouping switch
+        {
+            ScreenshotGrouping.Game => list.GroupBy(i => i.Game, byName).OrderBy(g => g.Key, byName)
+                .Select(g => new ScreenshotGroupViewModel(g.Key, g.ToList())).ToList(),
+            ScreenshotGrouping.Platform => list.GroupBy(i => i.Platform.Length > 0 ? i.Platform : "Unknown platform", byName).OrderBy(g => g.Key, byName)
+                .Select(g => new ScreenshotGroupViewModel(g.Key, g.ToList())).ToList(),
+            ScreenshotGrouping.None => list.Count > 0 ? [new ScreenshotGroupViewModel(string.Empty, list)] : [],
+            _ => DateGroups(list, today).Select(g => new ScreenshotGroupViewModel(g.Key, g.ToList())).ToList(),
+        };
 
         Shown = _groups.SelectMany(g => g.Items).ToList();
+        IsSearchEmpty = Shown.Count == 0 && _items.Count > 0;
         IsEmpty = _items.Count == 0 && !IsLoading;
         Layout();
     }
@@ -151,7 +283,11 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
         var items = new List<object>();
         foreach (var group in _groups)
         {
-            items.Add(group);
+            if (Grouping != ScreenshotGrouping.None)
+            {
+                items.Add(group);
+            }
+
             items.AddRange(ScreenshotRows.Build(group.Items, AvailableWidth));
         }
 
@@ -161,7 +297,9 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
     private IEnumerable<IGrouping<string, ScreenshotItemViewModel>> DateGroups(List<ScreenshotItemViewModel> items, DateTime today)
     {
         var groups = items.GroupBy(i => DateTitle(Local(i.Screenshot.TakenAt), today));
-        return groups.OrderByDescending(g => g.Max(i => i.Screenshot.TakenAt));
+        return Sort == ScreenshotSort.Oldest
+            ? groups.OrderBy(g => g.Min(i => i.Screenshot.TakenAt))
+            : groups.OrderByDescending(g => g.Max(i => i.Screenshot.TakenAt));
     }
 
     private static string DateTitle(DateTimeOffset taken, DateTime today) => taken.Date == today ? "Today" : taken.Date == today.AddDays(-1) ? "Yesterday" : taken.ToString("MMMM yyyy", CultureInfo.CurrentCulture);

@@ -84,6 +84,7 @@ public sealed class ScreenshotsViewTests : IDisposable
         Assert.Contains("Yesterday", texts);
         Assert.Contains("November 2026", texts);
         Assert.Contains("Pokémon Gold", texts);
+        Assert.Contains("Platform", texts);
         Assert.DoesNotContain("No screenshots on this card yet", texts);
     }
 
