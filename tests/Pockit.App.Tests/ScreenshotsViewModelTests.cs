@@ -206,6 +206,8 @@ public sealed class ScreenshotsViewModelTests : IDisposable
         Assert.Equal("Game Boy · " + new DateTime(2026, 12, 15, 17, 45, 0).ToString("f"), viewer.Subtitle);
         Assert.Equal("spiritualized.GB", viewer.Core);
         Assert.Equal("160x144 px", viewer.PixelSize);
+        Assert.Equal("Export this screenshot at", viewer.Export.Heading);
+        Assert.Equal("1600x1440 px", viewer.Export.PocketDisplay);
 
         viewer.PreviousCommand.Execute(null);
         Assert.Equal(ScreenshotItemViewModel.UnknownGame, viewer.Current.Game);

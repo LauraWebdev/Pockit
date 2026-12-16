@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:core="using:Pockit.Core.Screenshots"
              xmlns:ic="using:FluentIcons.Avalonia"
              xmlns:c="using:Pockit.App.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -76,6 +77,60 @@
                 <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                <Button Classes="subtle" IsEnabled="{Binding Export.HasScreenshots}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ic:SymbolIcon Symbol="Share" FontSize="16" />
+                        <TextBlock Text="Export" />
+                        <ic:SymbolIcon Symbol="ChevronDown" FontSize="12" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="{Binding Export.Heading}" IsEnabled="False" />
+                            <Separator />
+                            <MenuItem Command="{Binding Export.ExportCommand}" CommandParameter="{x:Static core:ScreenshotExportSize.Original}">
+                                <MenuItem.Header>
+                                    <DockPanel MinWidth="260">
+                                        <TextBlock DockPanel.Dock="Right" Classes="secondary" Margin="24,0,0,0" Text="{Binding Export.Original}" />
+                                        <TextBlock Text="Original size" />
+                                    </DockPanel>
+                                </MenuItem.Header>
+                            </MenuItem>
+                            <MenuItem Command="{Binding Export.ExportCommand}" CommandParameter="{x:Static core:ScreenshotExportSize.PocketDisplay}">
+                                <MenuItem.Header>
+                                    <DockPanel MinWidth="260">
+                                        <TextBlock DockPanel.Dock="Right" Classes="secondary" Margin="24,0,0,0" Text="{Binding Export.PocketDisplay}" />
+                                        <TextBlock Text="Analogue Pocket display" />
+                                    </DockPanel>
+                                </MenuItem.Header>
+                            </MenuItem>
+                            <MenuItem Command="{Binding Export.ExportCommand}" CommandParameter="{x:Static core:ScreenshotExportSize.Double}">
+                                <MenuItem.Header>
+                                    <DockPanel MinWidth="260">
+                                        <TextBlock DockPanel.Dock="Right" Classes="secondary" Margin="24,0,0,0" Text="{Binding Export.Double}" />
+                                        <TextBlock Text="2x" />
+                                    </DockPanel>
+                                </MenuItem.Header>
+                            </MenuItem>
+                            <MenuItem Command="{Binding Export.ExportCommand}" CommandParameter="{x:Static core:ScreenshotExportSize.Triple}">
+                                <MenuItem.Header>
+                                    <DockPanel MinWidth="260">
+                                        <TextBlock DockPanel.Dock="Right" Classes="secondary" Margin="24,0,0,0" Text="{Binding Export.Triple}" />
+                                        <TextBlock Text="3x" />
+                                    </DockPanel>
+                                </MenuItem.Header>
+                            </MenuItem>
+                            <MenuItem Command="{Binding Export.ExportCommand}" CommandParameter="{x:Static core:ScreenshotExportSize.Quadruple}">
+                                <MenuItem.Header>
+                                    <DockPanel MinWidth="260">
+                                        <TextBlock DockPanel.Dock="Right" Classes="secondary" Margin="24,0,0,0" Text="{Binding Export.Quadruple}" />
+                                        <TextBlock Text="4x" />
+                                    </DockPanel>
+                                </MenuItem.Header>
+                            </MenuItem>
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
+                <Rectangle Width="1" Height="20" Margin="4,0" Fill="{DynamicResource DividerStrokeColorDefaultBrush}" />
                 <ToggleButton Classes="subtle" IsChecked="{Binding IsDetailsOpen}" ToolTip.Tip="Details (Alt+Enter)" AutomationProperties.Name="Details">
                     <ic:SymbolIcon Symbol="Info" FontSize="16" />
                 </ToggleButton>

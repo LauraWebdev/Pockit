@@ -15,6 +15,8 @@ public sealed record ScreenshotZoom(string Name, int Scale)
 
 public sealed partial class ScreenshotViewerViewModel : ViewModelBase
 {
+    private const string ExportHeading = "Export this screenshot at";
+
     private static readonly List<ScreenshotZoom> ZoomSteps =
     [
         new("Fit", 0),
@@ -32,6 +34,7 @@ public sealed partial class ScreenshotViewerViewModel : ViewModelBase
         Owner = owner;
         Items = new ObservableCollection<ScreenshotItemViewModel>(items);
         Current = current;
+        Export = owner.Choices(_ => ExportHeading, [current]);
     }
 
     public ScreenshotsViewModel Owner { get; }
@@ -54,6 +57,9 @@ public sealed partial class ScreenshotViewerViewModel : ViewModelBase
             }
         }
     }
+
+    [ObservableProperty]
+    public partial ScreenshotExportChoices Export { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsFit), nameof(IsZoomed), nameof(ImageWidth), nameof(ImageHeight))]
@@ -111,6 +117,8 @@ public sealed partial class ScreenshotViewerViewModel : ViewModelBase
 
     [RelayCommand]
     private void ToggleDetails() => IsDetailsOpen = !IsDetailsOpen;
+
+    partial void OnCurrentChanged(ScreenshotItemViewModel value) => Export = Owner.Choices(_ => ExportHeading, [value]);
 
     private bool CanZoomIn() => ZoomSteps.IndexOf(Zoom) < Zooms.Count - 1;
 
