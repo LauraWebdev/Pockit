@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Pockit.App.Services;
 using Pockit.Core.Screenshots;
 
@@ -141,4 +143,46 @@ public static class ScreenshotRows
 
     private static ScreenshotRowViewModel Row(List<ScreenshotItemViewModel> items, double height) =>
         new(items.Select(i => new ScreenshotTileViewModel(i, Math.Floor(i.Aspect * height), Math.Floor(height))).ToList());
+}
+
+public sealed partial class ScreenshotExportChoices : ViewModelBase
+{
+    public const string Varies = "Varies";
+
+    public ScreenshotExportChoices(string heading, IReadOnlyList<Screenshot> screenshots, Func<IReadOnlyList<Screenshot>, ScreenshotExportSize, Task> export)
+    {
+        Heading = heading;
+        Screenshots = screenshots;
+        ExportCommand = new AsyncRelayCommand<ScreenshotExportSize>(size => export(Screenshots, size), _ => Screenshots.Count > 0);
+    }
+
+    public string Heading { get; }
+
+    public IReadOnlyList<Screenshot> Screenshots { get; }
+
+    public bool HasScreenshots => Screenshots.Count > 0;
+
+    public IAsyncRelayCommand<ScreenshotExportSize> ExportCommand { get; }
+
+    public string Original => Pixels(ScreenshotExportSize.Original);
+
+    public string PocketDisplay => Pixels(ScreenshotExportSize.PocketDisplay);
+
+    public string Double => Pixels(ScreenshotExportSize.Double);
+
+    public string Triple => Pixels(ScreenshotExportSize.Triple);
+
+    public string Quadruple => Pixels(ScreenshotExportSize.Quadruple);
+
+    public string Pixels(ScreenshotExportSize size)
+    {
+        var sizes = Screenshots
+            .Select(s => ScreenshotLibrary.ExportSize(s, size))
+            .Distinct()
+            .Take(2)
+            .ToList();
+        return sizes.Count == 1 ? PixelText(sizes[0].Width, sizes[0].Height) : Varies;
+    }
+
+    public static string PixelText(int width, int height) => string.Create(CultureInfo.CurrentCulture, $"{width}x{height} px");
 }

@@ -125,6 +125,13 @@
                 <c:StackedInfoBar Severity="Error" Heading="{Binding Owner.ErrorTitle}" Text="{Binding Owner.ErrorMessage}"
                                   IsOpen="{Binding Owner.IsErrorOpen, Mode=TwoWay}" IsClosable="True"
                                   AutomationProperties.LiveSetting="Assertive" />
+                <c:StackedInfoBar Severity="Success" Heading="{Binding Owner.NoticeTitle}" Text="{Binding Owner.NoticeMessage}"
+                                  IsOpen="{Binding Owner.IsNoticeOpen, Mode=TwoWay}" IsClosable="True"
+                                  AutomationProperties.LiveSetting="Polite">
+                    <c:StackedInfoBar.Actions>
+                        <Button Content="Open folder" Command="{Binding Owner.OpenNoticeFolderCommand}" IsVisible="{Binding Owner.HasNoticeFolder}" />
+                    </c:StackedInfoBar.Actions>
+                </c:StackedInfoBar>
             </StackPanel>
         </Panel>
 

@@ -7,14 +7,19 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Pockit.App.Services;
 using Pockit.Core.Screenshots;
 using Pockit.Core.Storage;
 
 namespace Pockit.App.ViewModels;
 
 /// <summary>What the Screenshots page needs</summary>
+/// <param name="OpenFolder">Opens the file manager</param>
 /// <param name="Time">For the date groups</param>
-public sealed record ScreenshotServices(TimeProvider Time);
+public sealed record ScreenshotServices(
+    IScreenshotDialogs Dialogs,
+    Func<string, Task> OpenFolder,
+    TimeProvider Time);
 
 public enum ScreenshotGrouping
 {
@@ -35,9 +40,12 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
 {
     public const string AllPlatforms = "All platforms";
 
+    public static TimeSpan NoticeDuration { get; } = TimeSpan.FromSeconds(7);
+
     private List<ScreenshotItemViewModel> _items = [];
     private List<ScreenshotGroupViewModel> _groups = [];
     private Task? _firstLoad;
+    private int _notice;
     private bool _isSelecting;
 
     public ScreenshotsViewModel() : this(new PocketPaths(@"E:\"), DesignServices())
@@ -57,11 +65,13 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
     }
 
     /// <param name="paths">The card</param>
-    /// <param name="services">The clock</param>
+    /// <param name="services">Dialogs</param>
     public ScreenshotsViewModel(PocketPaths paths, ScreenshotServices services)
     {
         Library = new ScreenshotLibrary(paths);
         Services = services;
+        ExportAll = Choices(ExportAllHeading, []);
+        ExportSelection = Choices(ExportSelectionHeading, []);
     }
 
     public ScreenshotLibrary Library { get; }
@@ -127,6 +137,9 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
     public partial bool IsLoading { get; private set; }
 
     [ObservableProperty]
+    public partial bool IsExporting { get; private set; }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasScreenshots))]
     public partial bool IsEmpty { get; private set; }
 
@@ -149,6 +162,14 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
 
     public IReadOnlyList<ScreenshotItemViewModel> Selected => Shown.Where(i => i.IsSelected).ToList();
 
+    // Export menus
+
+    [ObservableProperty]
+    public partial ScreenshotExportChoices ExportAll { get; private set; }
+
+    [ObservableProperty]
+    public partial ScreenshotExportChoices ExportSelection { get; private set; }
+
     // Viewer
 
     [ObservableProperty]
@@ -167,6 +188,21 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsNoticeOpen { get; set; }
+
+    [ObservableProperty]
+    public partial string? NoticeTitle { get; private set; }
+
+    [ObservableProperty]
+    public partial string? NoticeMessage { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNoticeFolder))]
+    public partial string? NoticeFolder { get; private set; }
+
+    public bool HasNoticeFolder => NoticeFolder is not null;
 
     public static string CountText(int count) => count == 1 ? "1 screenshot" : string.Create(CultureInfo.CurrentCulture, $"{count} screenshots");
 
@@ -225,6 +261,38 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
 
     public void CloseViewer() => Viewer = null;
 
+    /// <summary>Exports at <paramref name="size"/> to a folder the user picks</summary>
+    public async Task ExportAsync(IReadOnlyList<Screenshot> screenshots, ScreenshotExportSize size)
+    {
+        var pictures = screenshots.Where(s => s.IsPicture).ToList();
+        if (pictures.Count == 0 || await Services.Dialogs.PickExportFolderAsync() is not { } folder)
+        {
+            return;
+        }
+
+        IsExporting = true;
+        try
+        {
+            await Task.Run(() =>
+            {
+                foreach (var screenshot in pictures)
+                {
+                    ScreenshotPictures.Export(screenshot, size, folder);
+                }
+            });
+
+            ShowNotice(pictures.Count == 1 ? "Exported 1 screenshot" : $"Exported {pictures.Count} screenshots", $"They're in {folder}.", folder);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            ShowError("Can't export the screenshots", $"Pockit couldn't save them to {folder}. {e.Message}");
+        }
+        finally
+        {
+            IsExporting = false;
+        }
+    }
+
     internal void OnSelectionChanged()
     {
         if (_isSelecting)
@@ -238,6 +306,18 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
         {
             group.Refresh();
         }
+
+        ExportSelection = Choices(ExportSelectionHeading, selected);
+    }
+
+    internal void ShowNotice(string title, string message, string? folder = null)
+    {
+        NoticeTitle = title;
+        NoticeMessage = message;
+        NoticeFolder = folder;
+        IsNoticeOpen = true;
+        var notice = ++_notice;
+        _ = CloseNoticeLaterAsync(notice);
     }
 
     internal void ShowError(string title, string message)
@@ -245,6 +325,12 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
         ErrorTitle = title;
         ErrorMessage = message;
         IsErrorOpen = true;
+    }
+
+    internal ScreenshotExportChoices Choices(Func<int, string> heading, IReadOnlyList<ScreenshotItemViewModel> items)
+    {
+        var screenshots = items.Where(i => !i.IsBroken).Select(i => i.Screenshot).ToList();
+        return new ScreenshotExportChoices(heading(screenshots.Count), screenshots, ExportAsync);
     }
 
     internal DateTimeOffset Local(DateTimeOffset time) => TimeZoneInfo.ConvertTime(time, Services.Time.LocalTimeZone);
@@ -269,6 +355,15 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
 
     [RelayCommand]
     private void ClearSelection() => SetSelected(_items, false);
+
+    [RelayCommand]
+    private async Task OpenNoticeFolderAsync()
+    {
+        if (NoticeFolder is { } folder)
+        {
+            await Services.OpenFolder(folder);
+        }
+    }
 
     partial void OnIsLoadingChanged(bool value) => IsEmpty = _items.Count == 0 && !value;
 
@@ -364,6 +459,7 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
         Shown = _groups.SelectMany(g => g.Items).ToList();
         IsSearchEmpty = Shown.Count == 0 && _items.Count > 0;
         IsEmpty = _items.Count == 0 && !IsLoading;
+        ExportAll = Choices(ExportAllHeading, _items);
         OnSelectionChanged();
         Layout();
     }
@@ -394,5 +490,23 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
 
     private static string DateTitle(DateTimeOffset taken, DateTime today) => taken.Date == today ? "Today" : taken.Date == today.AddDays(-1) ? "Yesterday" : taken.ToString("MMMM yyyy", CultureInfo.CurrentCulture);
 
-    private static ScreenshotServices DesignServices() => new(TimeProvider.System);
+    private static string ExportAllHeading(int count) => count == 1 ? "Export 1 screenshot at" : string.Create(CultureInfo.CurrentCulture, $"Export all {count} screenshots at");
+
+    private static string ExportSelectionHeading(int count) => $"Export {CountText(count)} at";
+
+    private async Task CloseNoticeLaterAsync(int notice)
+    {
+        await Task.Delay(NoticeDuration);
+        if (notice == _notice)
+        {
+            IsNoticeOpen = false;
+        }
+    }
+
+    private static ScreenshotServices DesignServices() => new(new NoDialogs(), _ => Task.CompletedTask, TimeProvider.System);
+
+    private sealed class NoDialogs : IScreenshotDialogs
+    {
+        public Task<string?> PickExportFolderAsync() => Task.FromResult<string?>(null);
+    }
 }

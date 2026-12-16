@@ -82,7 +82,7 @@ public sealed partial class ScreenshotViewerViewModel : ViewModelBase
 
     public string Core => Current.Screenshot.Metadata.CoreId ?? "Unknown";
 
-    public string PixelSize => string.Create(CultureInfo.CurrentCulture, $"{Current.Screenshot.Width}x{Current.Screenshot.Height} px");
+    public string PixelSize => ScreenshotExportChoices.PixelText(Current.Screenshot.Width, Current.Screenshot.Height);
 
     public string FileSize => MainViewModel.FormatBytes(Current.Screenshot.Size);
 

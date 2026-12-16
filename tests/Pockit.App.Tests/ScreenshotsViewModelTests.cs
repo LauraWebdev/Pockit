@@ -1,6 +1,8 @@
 using Avalonia.Headless.XUnit;
+using Avalonia.Media.Imaging;
 using Pockit.App.ViewModels;
 using Pockit.Core.Screenshots;
+using Pockit.Core.Tests;
 
 namespace Pockit.App.Tests;
 
@@ -9,6 +11,7 @@ public sealed class ScreenshotsViewModelTests : IDisposable
     private static readonly DateTimeOffset Now = new(2026, 12, 15, 18, 30, 0, TimeSpan.Zero);
 
     private readonly CoresTestEnvironment _env = new();
+    private readonly TempDirectory _export = new();
 
     public ScreenshotsViewModelTests()
     {
@@ -22,7 +25,11 @@ public sealed class ScreenshotsViewModelTests : IDisposable
         File.SetLastWriteTimeUtc(_env.Paths.Resolve("Memories/Screenshots/broken.png"), Now.AddDays(-400).UtcDateTime);
     }
 
-    public void Dispose() => _env.Dispose();
+    public void Dispose()
+    {
+        _env.Dispose();
+        _export.Dispose();
+    }
 
     private async Task<ScreenshotsViewModel> LoadAsync()
     {
@@ -142,6 +149,7 @@ public sealed class ScreenshotsViewModelTests : IDisposable
         Assert.True(vm.IsSelecting);
         Assert.False(vm.ShowsFilters);
         Assert.Equal("1 selected", vm.SelectionText);
+        Assert.Equal("Export 1 screenshot at", vm.ExportSelection.Heading);
 
         vm.OpenCommand.Execute(tetris);
         Assert.True(tetris.IsSelected);
@@ -150,6 +158,7 @@ public sealed class ScreenshotsViewModelTests : IDisposable
 
         vm.SelectAllCommand.Execute(null);
         Assert.Equal(4, vm.SelectedCount);
+        Assert.Equal("Export 3 screenshots at", vm.ExportSelection.Heading);
 
         vm.ClearSelectionCommand.Execute(null);
         Assert.False(vm.IsSelecting);
@@ -228,6 +237,93 @@ public sealed class ScreenshotsViewModelTests : IDisposable
         Assert.Equal(448, viewer.ImageHeight);
         Assert.Equal(512, viewer.ImageWidth);
         Assert.True(viewer.IsZoomed);
+    }
+
+    [AvaloniaFact]
+    public async Task Export_WritesSharpScaledCopies()
+    {
+        var vm = await LoadAsync();
+        _env.Dialogs.ExportFolder = _export.Path;
+
+        await vm.ExportAll.ExportCommand.ExecuteAsync(ScreenshotExportSize.PocketDisplay);
+
+        Assert.Equal(["pokémon_gold_20261215_174500.png", "super_metroid_20261214_201000.png", "tetris_20261103_120000.png"],
+            Directory.GetFiles(_export.Path).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        using (var gold = new Bitmap(Path.Combine(_export.Path, "pokémon_gold_20261215_174500.png")))
+        {
+            Assert.Equal(new Avalonia.PixelSize(1600, 1440), gold.PixelSize);
+        }
+
+        using (var metroid = new Bitmap(Path.Combine(_export.Path, "super_metroid_20261214_201000.png")))
+        {
+            Assert.Equal(new Avalonia.PixelSize(2560, 2240), metroid.PixelSize);
+        }
+
+        Assert.True(vm.IsNoticeOpen);
+        Assert.Equal("Exported 3 screenshots", vm.NoticeTitle);
+        await vm.OpenNoticeFolderCommand.ExecuteAsync(null);
+        Assert.Equal([_export.Path], _env.OpenedFolders);
+    }
+
+    [AvaloniaFact]
+    public async Task Export_KeepsPixelsSharp()
+    {
+        var vm = await LoadAsync();
+        _env.Dialogs.ExportFolder = _export.Path;
+
+        await vm.ExportAsync([Shot(vm, "Tetris").Screenshot], ScreenshotExportSize.Triple);
+
+        using var picture = new Bitmap(Path.Combine(_export.Path, "tetris_20261103_120000.png"));
+        var pixels = new byte[picture.PixelSize.Width * 4];
+        var handle = System.Runtime.InteropServices.GCHandle.Alloc(pixels, System.Runtime.InteropServices.GCHandleType.Pinned);
+        try
+        {
+            picture.CopyPixels(new Avalonia.PixelRect(0, 0, picture.PixelSize.Width, 1), handle.AddrOfPinnedObject(), pixels.Length, pixels.Length);
+        }
+        finally
+        {
+            handle.Free();
+        }
+
+        // Each source column becomes 3 equal columns
+        Assert.Equal(480, picture.PixelSize.Width);
+        Assert.Equal([0x20, 0x20, 0x20, 0xD0, 0xD0, 0xD0], Enumerable.Range(0, 6).Select(x => pixels[x * 4]));
+    }
+
+    [AvaloniaFact]
+    public async Task Export_DoesNothingWhenCancelled()
+    {
+        var vm = await LoadAsync();
+
+        await vm.ExportAll.ExportCommand.ExecuteAsync(ScreenshotExportSize.Original);
+
+        Assert.Empty(Directory.GetFiles(_export.Path));
+        Assert.False(vm.IsNoticeOpen);
+    }
+
+    [AvaloniaFact]
+    public async Task ExportChoices_ShowThePixels()
+    {
+        var vm = await LoadAsync();
+
+        Assert.Equal("Export all 3 screenshots at", vm.ExportAll.Heading);
+        Assert.Equal(ScreenshotExportChoices.Varies, vm.ExportAll.Original);
+
+        Shot(vm, "Pokémon Gold").IsSelected = true;
+
+        Assert.Equal("160x144 px", vm.ExportSelection.Original);
+        Assert.Equal("1600x1440 px", vm.ExportSelection.PocketDisplay);
+        Assert.Equal("640x576 px", vm.ExportSelection.Quadruple);
+    }
+
+    [AvaloniaFact]
+    public async Task ExportAll_IgnoresTheSearchAndFilter()
+    {
+        var vm = await LoadAsync();
+
+        vm.SearchText = "game boy";
+
+        Assert.Equal("Export all 3 screenshots at", vm.ExportAll.Heading);
     }
 
     [AvaloniaFact]

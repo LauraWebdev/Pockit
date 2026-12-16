@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:core="using:Pockit.Core.Screenshots"
              xmlns:ic="using:FluentIcons.Avalonia"
              xmlns:c="using:Pockit.App.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -218,6 +219,59 @@
                                     <TextBlock Text="Select all" />
                                 </StackPanel>
                             </Button>
+                            <Button Classes="subtle" IsEnabled="{Binding ExportSelection.HasScreenshots}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ic:SymbolIcon Symbol="Share" FontSize="16" />
+                                    <TextBlock Text="Export" />
+                                    <ic:SymbolIcon Symbol="ChevronDown" FontSize="12" />
+                                </StackPanel>
+                                <Button.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                        <MenuItem Header="{Binding ExportSelection.Heading}" IsEnabled="False" />
+                                        <Separator />
+                                        <MenuItem Command="{Binding ExportSelection.ExportCommand}" CommandParameter="{x:Static core:ScreenshotExportSize.Original}">
+                                            <MenuItem.Header>
+                                                <DockPanel MinWidth="260">
+                                                    <TextBlock DockPanel.Dock="Right" Classes="secondary" Margin="24,0,0,0" Text="{Binding ExportSelection.Original}" />
+                                                    <TextBlock Text="Original size" />
+                                                </DockPanel>
+                                            </MenuItem.Header>
+                                        </MenuItem>
+                                        <MenuItem Command="{Binding ExportSelection.ExportCommand}" CommandParameter="{x:Static core:ScreenshotExportSize.PocketDisplay}">
+                                            <MenuItem.Header>
+                                                <DockPanel MinWidth="260">
+                                                    <TextBlock DockPanel.Dock="Right" Classes="secondary" Margin="24,0,0,0" Text="{Binding ExportSelection.PocketDisplay}" />
+                                                    <TextBlock Text="Analogue Pocket display" />
+                                                </DockPanel>
+                                            </MenuItem.Header>
+                                        </MenuItem>
+                                        <MenuItem Command="{Binding ExportSelection.ExportCommand}" CommandParameter="{x:Static core:ScreenshotExportSize.Double}">
+                                            <MenuItem.Header>
+                                                <DockPanel MinWidth="260">
+                                                    <TextBlock DockPanel.Dock="Right" Classes="secondary" Margin="24,0,0,0" Text="{Binding ExportSelection.Double}" />
+                                                    <TextBlock Text="2x" />
+                                                </DockPanel>
+                                            </MenuItem.Header>
+                                        </MenuItem>
+                                        <MenuItem Command="{Binding ExportSelection.ExportCommand}" CommandParameter="{x:Static core:ScreenshotExportSize.Triple}">
+                                            <MenuItem.Header>
+                                                <DockPanel MinWidth="260">
+                                                    <TextBlock DockPanel.Dock="Right" Classes="secondary" Margin="24,0,0,0" Text="{Binding ExportSelection.Triple}" />
+                                                    <TextBlock Text="3x" />
+                                                </DockPanel>
+                                            </MenuItem.Header>
+                                        </MenuItem>
+                                        <MenuItem Command="{Binding ExportSelection.ExportCommand}" CommandParameter="{x:Static core:ScreenshotExportSize.Quadruple}">
+                                            <MenuItem.Header>
+                                                <DockPanel MinWidth="260">
+                                                    <TextBlock DockPanel.Dock="Right" Classes="secondary" Margin="24,0,0,0" Text="{Binding ExportSelection.Quadruple}" />
+                                                    <TextBlock Text="4x" />
+                                                </DockPanel>
+                                            </MenuItem.Header>
+                                        </MenuItem>
+                                    </MenuFlyout>
+                                </Button.Flyout>
+                            </Button>
                         </WrapPanel>
                     </Border>
 
@@ -226,6 +280,13 @@
                         <c:StackedInfoBar Severity="Error" Heading="{Binding ErrorTitle}" Text="{Binding ErrorMessage}"
                                           IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
                                           AutomationProperties.LiveSetting="Assertive" />
+                        <c:StackedInfoBar Severity="Success" Heading="{Binding NoticeTitle}" Text="{Binding NoticeMessage}"
+                                          IsOpen="{Binding IsNoticeOpen, Mode=TwoWay}" IsClosable="True"
+                                          AutomationProperties.LiveSetting="Polite">
+                            <c:StackedInfoBar.Actions>
+                                <Button Content="Open folder" Command="{Binding OpenNoticeFolderCommand}" IsVisible="{Binding HasNoticeFolder}" />
+                            </c:StackedInfoBar.Actions>
+                        </c:StackedInfoBar>
                     </StackPanel>
 
                     <ItemsControl x:Name="Shots" ItemsSource="{Binding Items}" Margin="0,4,0,0">

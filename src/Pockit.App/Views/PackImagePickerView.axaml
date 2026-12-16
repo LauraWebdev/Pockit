@@ -25,7 +25,7 @@
                     <Image Source="{Binding Preview}" Stretch="Uniform"
                            AutomationProperties.Name="{Binding Selected.Title, StringFormat='Preview: {0}'}" />
                 </Border>
-                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Preview · 521 × 165" HorizontalAlignment="Center" />
+                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Preview · 521x165" HorizontalAlignment="Center" />
             </StackPanel>
         </Border>
 

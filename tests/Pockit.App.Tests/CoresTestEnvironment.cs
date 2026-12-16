@@ -106,7 +106,9 @@ public sealed class CoresTestEnvironment : IDisposable
             () => Task.FromResult(Clipboard));
     }
 
-    public ScreenshotServices ScreenshotServices => new(Time);
+    public ScreenshotServices ScreenshotServices => new(Dialogs,
+        path => { OpenedFolders.Add(path); return Task.CompletedTask; },
+        Time);
 
     public ScreenshotsViewModel CreateScreenshots() => new(Paths, ScreenshotServices);
 
@@ -333,8 +335,12 @@ public sealed class FakeTime(DateTimeOffset now) : TimeProvider
     public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
 }
 
-public sealed class FakeDialogs : ICoreDialogs, IPlatformDialogs, IPaletteDialogs
+public sealed class FakeDialogs : ICoreDialogs, IPlatformDialogs, IPaletteDialogs, IScreenshotDialogs
 {
+    public string? ExportFolder { get; set; }
+
+    public Task<string?> PickExportFolderAsync() => Task.FromResult(ExportFolder);
+
     public Func<PaletteFormViewModel, bool>? OnForm { get; set; }
 
     public List<PaletteFormViewModel> Forms { get; } = [];

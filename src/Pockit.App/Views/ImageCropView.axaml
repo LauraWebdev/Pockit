@@ -31,7 +31,7 @@
                                RenderOptions.BitmapInterpolationMode="HighQuality" />
                     </Canvas>
                 </Border>
-                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Preview · 521 × 165" HorizontalAlignment="Center" />
+                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Preview · 521x165" HorizontalAlignment="Center" />
             </StackPanel>
         </Border>
 

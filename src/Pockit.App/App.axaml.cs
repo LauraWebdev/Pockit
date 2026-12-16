@@ -108,7 +108,7 @@ public partial class App : Application
         var palettes = new PalettesViewModel(paths, new PaletteServices(_paletteCatalog!, dialogs, OpenFolderAsync, OpenUriAsync,
             text => mainWindow.Clipboard?.SetTextAsync(text) ?? Task.CompletedTask,
             () => mainWindow.Clipboard?.TryGetTextAsync() ?? Task.FromResult<string?>(null)), _settings!);
-        var screenshots = new ScreenshotsViewModel(paths, new ScreenshotServices(TimeProvider.System));
+        var screenshots = new ScreenshotsViewModel(paths, new ScreenshotServices(dialogs, OpenFolderAsync, TimeProvider.System));
         var main = new MainViewModel(folder, _settings!, firmware, cores, platforms, palettes, screenshots);
         mainWindow.DataContext = main;
         main.BackToStartRequested += (_, _) => SwitchTo(mainWindow, CreateStartWindow());

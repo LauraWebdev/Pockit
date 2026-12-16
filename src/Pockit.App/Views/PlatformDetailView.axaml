@@ -199,7 +199,7 @@
                                    AutomationProperties.Name="{Binding Title, StringFormat='{}{0} menu image'}" />
                         </Border>
                         <StackPanel Spacing="12" VerticalAlignment="Center">
-                            <TextBlock Classes="secondary" Text="521 × 165 pixels, greyscale." />
+                            <TextBlock Classes="secondary" Text="521x165 pixels, greyscale." />
                             <StackPanel Spacing="8">
                                 <Button Command="{Binding ImportImageCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
