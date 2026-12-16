@@ -242,41 +242,6 @@
                     </ui:FASettingsExpander.ItemTemplate>
                 </ui:FASettingsExpander>
 
-                <!-- README -->
-                <StackPanel Spacing="4" IsVisible="{Binding IsRemote}">
-                    <Grid ColumnDefinitions="*,Auto" Margin="0,30,0,6">
-                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="README" Margin="1,0,0,0" VerticalAlignment="Center" />
-                        <HyperlinkButton Grid.Column="1" Content="View on GitHub" Command="{Binding OpenLinkCommand}" CommandParameter="{Binding ReadmeUrl}"
-                                         IsVisible="{Binding ReadmeUrl, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                    </Grid>
-                    <Border Classes="card">
-                        <StackPanel Spacing="8" MaxWidth="720" HorizontalAlignment="Left">
-                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding ReadmeSource}"
-                                       IsVisible="{Binding ReadmeSource, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            <TextBlock Classes="secondary" Text="{Binding ReadmeStatus}" TextWrapping="Wrap"
-                                       IsVisible="{Binding ReadmeStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                            <Panel>
-                                <Panel.Styles>
-                                    <Style Selector="Panel.collapsed">
-                                        <Setter Property="MaxHeight" Value="340" />
-                                    </Style>
-                                </Panel.Styles>
-                                <Panel Classes.collapsed="{Binding !IsReadmeExpanded}" ClipToBounds="True">
-                                    <ItemsControl ItemsSource="{Binding Readme}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <StackPanel Spacing="6" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                    </ItemsControl>
-                                </Panel>
-                            </Panel>
-                            <HyperlinkButton Content="{Binding ReadmeButtonText}" Command="{Binding ToggleReadmeCommand}" Margin="-12,0,0,0"
-                                             IsVisible="{Binding HasReadme}" />
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-
                 <!-- Required files -->
                 <StackPanel Spacing="4" IsVisible="{Binding HasFiles}">
                     <Grid ColumnDefinitions="*,Auto">
@@ -399,6 +364,41 @@
                             </ItemsControl>
                         </ui:FASettingsExpanderItem>
                     </ui:FASettingsExpander>
+                </StackPanel>
+
+                <!-- README -->
+                <StackPanel Spacing="4" IsVisible="{Binding IsReadmeVisible}">
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,30,0,6">
+                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="README" Margin="1,0,0,0" VerticalAlignment="Center" />
+                        <HyperlinkButton Grid.Column="1" Content="View on GitHub" Command="{Binding OpenLinkCommand}" CommandParameter="{Binding ReadmeUrl}"
+                                         IsVisible="{Binding ReadmeUrl, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </Grid>
+                    <Border Classes="card">
+                        <StackPanel Spacing="8" MaxWidth="720" HorizontalAlignment="Left">
+                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding ReadmeSource}"
+                                       IsVisible="{Binding ReadmeSource, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <TextBlock Classes="secondary" Text="{Binding ReadmeStatus}" TextWrapping="Wrap"
+                                       IsVisible="{Binding ReadmeStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            <Panel>
+                                <Panel.Styles>
+                                    <Style Selector="Panel.collapsed">
+                                        <Setter Property="MaxHeight" Value="340" />
+                                    </Style>
+                                </Panel.Styles>
+                                <Panel Classes.collapsed="{Binding !IsReadmeExpanded}" ClipToBounds="True">
+                                    <ItemsControl ItemsSource="{Binding Readme}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="6" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </Panel>
+                            </Panel>
+                            <HyperlinkButton Content="{Binding ReadmeButtonText}" Command="{Binding ToggleReadmeCommand}" Margin="-12,0,0,0"
+                                             IsVisible="{Binding HasReadme}" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
                 <!-- Releases -->

@@ -175,6 +175,8 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
 
     public bool HasReadme => Readme.Count > 0;
 
+    public bool IsReadmeVisible => Catalog?.Repository is { IsGitHub: true };
+
     // Releases
 
     public ObservableCollection<CoreReleaseViewModel> Releases { get; } = [];
@@ -197,6 +199,7 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsInstalled));
         OnPropertyChanged(nameof(IsRemote));
         OnPropertyChanged(nameof(CanHide));
+        OnPropertyChanged(nameof(IsReadmeVisible));
         HideCommand.NotifyCanExecuteChanged();
         UninstallCommand.NotifyCanExecuteChanged();
         OpenFolderCommand.NotifyCanExecuteChanged();
@@ -542,31 +545,28 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
             return;
         }
 
-        if (!IsInstalled)
+        ReadmeStatus = "Loading the README";
+        try
         {
-            ReadmeStatus = "Loading the README";
-            try
+            var readme = (await _owner.Services.GitHub.GetReadmeAsync(repository.Owner!, repository.Name!)).Value;
+            Readme.Clear();
+            foreach (var block in MarkdownBlocks.Parse(readme.Markdown))
             {
-                var readme = (await _owner.Services.GitHub.GetReadmeAsync(repository.Owner!, repository.Name!)).Value;
-                Readme.Clear();
-                foreach (var block in MarkdownBlocks.Parse(readme.Markdown))
-                {
-                    Readme.Add(new ReleaseNoteViewModel(block));
-                }
-
-                ReadmeUrl = readme.PageUrl ?? repository.Url;
-                ReadmeSource = $"From github.com/{repository.Owner}/{repository.Name}";
-                ReadmeStatus = Readme.Count == 0 ? "The README is empty." : null;
-            }
-            catch (ApiException e)
-            {
-                ReadmeStatus = e.StatusCode == System.Net.HttpStatusCode.NotFound
-                    ? "This repository has no README."
-                    : "Couldn't load the README from GitHub. Try again later, or add a GitHub token in Settings.";
+                Readme.Add(new ReleaseNoteViewModel(block));
             }
 
-            OnPropertyChanged(nameof(HasReadme));
+            ReadmeUrl = readme.PageUrl ?? repository.Url;
+            ReadmeSource = $"From github.com/{repository.Owner}/{repository.Name}";
+            ReadmeStatus = Readme.Count == 0 ? "The README is empty." : null;
         }
+        catch (ApiException e)
+        {
+            ReadmeStatus = e.StatusCode == System.Net.HttpStatusCode.NotFound
+                ? "This repository has no README."
+                : "Couldn't load the README from GitHub. Try again later, or add a GitHub token in Settings.";
+        }
+
+        OnPropertyChanged(nameof(HasReadme));
 
         try
         {

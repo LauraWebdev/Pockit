@@ -144,6 +144,8 @@ public sealed class CoresViewTests : IDisposable
         Assert.Contains("0 of 1 ready", texts);
         Assert.Contains("Missing", texts);
         Assert.Contains("On the Pocket", texts);
+        Assert.Contains("README", texts);
+        Assert.Contains("Place your ROMs in Assets/snes/common.", texts);
         Assert.Contains("Latest", texts);
         Assert.Contains("Uninstall this core and its settings", texts);
         Assert.Single(window.GetLogicalDescendants().OfType<Button>(), b => b.Classes.Contains("accent") && b.IsEffectivelyVisible);

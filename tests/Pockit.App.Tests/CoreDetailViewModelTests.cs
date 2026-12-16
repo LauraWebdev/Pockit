@@ -125,6 +125,26 @@ public sealed class CoreDetailViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Installed_ShowsTheReadme()
+    {
+        var (_, detail) = await OpenAsync("agg23.SNES");
+
+        Assert.True(detail.IsReadmeVisible);
+        Assert.Equal(["SNES for Analogue Pocket", "Place your ROMs in Assets/snes/common."], detail.Readme.Select(b => b.Text));
+        Assert.Equal("From github.com/agg23/openfpga-snes", detail.ReadmeSource);
+        Assert.Null(detail.ReadmeStatus);
+    }
+
+    [Fact]
+    public async Task InstalledOutsideTheLibrary_HasNoReadme()
+    {
+        var (_, detail) = await OpenAsync("me.Homebrew");
+
+        Assert.False(detail.IsReadmeVisible);
+        Assert.Empty(detail.Readme);
+    }
+
+    [Fact]
     public async Task Remote_ShowsReadmeAndLicense()
     {
         var (_, detail) = await OpenAsync("jotego.jtcps2");

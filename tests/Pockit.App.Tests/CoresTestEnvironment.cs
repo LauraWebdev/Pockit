@@ -322,6 +322,8 @@ public sealed class CoresTestEnvironment : IDisposable
             "https://example.test/gg.zip" => StubHttpHandler.Bytes(Zip(("Cores/spiritualized.GG/core.json", CoreJson("spiritualized", "GG", "gg", "1.2.0")))),
             "https://api.github.com/repos/jotego/jtcps2/readme" => StubHttpHandler.Json(
                 $$"""{"content":"{{Convert.ToBase64String(Encoding.UTF8.GetBytes("# CP System II\n\nVerilog core of the Capcom CP System II."))}}","encoding":"base64","html_url":"https://github.com/jotego/jtcps2#readme"}"""),
+            "https://api.github.com/repos/agg23/openfpga-snes/readme" => StubHttpHandler.Json(
+                $$"""{"content":"{{Convert.ToBase64String(Encoding.UTF8.GetBytes("# SNES for Analogue Pocket\n\nPlace your ROMs in Assets/snes/common."))}}","encoding":"base64","html_url":"https://github.com/agg23/openfpga-snes#readme"}"""),
             "https://api.github.com/repos/agg23/openfpga-snes/releases?per_page=100" => StubHttpHandler.Json("""
                 [{"tag_name":"0.5.0","published_at":"2026-11-01T00:00:00Z","body":"- Fix: Mode 7","assets":[{"browser_download_url":"https://example.test/snes-0.5.0.zip","download_count":1200}]},
                  {"tag_name":"0.4.4","published_at":"2024-09-16T00:00:00Z","body":"- Older","assets":[{"browser_download_url":"https://example.test/snes-0.4.4.zip","download_count":34}]}]
