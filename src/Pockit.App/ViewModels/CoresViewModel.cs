@@ -26,17 +26,27 @@ namespace Pockit.App.ViewModels;
 public sealed record CoreServices(CoreCatalogClient Catalog, AiCheckClient Ai, GitHubClient GitHub, CoreReleaseInstaller Releases, CoreImages Images, ICoreDialogs Dialogs,
     Func<Uri, Task> OpenUri, Func<string, Task> OpenFolder);
 
-public sealed record SortOption(string Name, Func<IEnumerable<CoreRowViewModel>, IEnumerable<CoreRowViewModel>> Apply);
+public sealed record SortOption(string Name, Func<IEnumerable<CoreRowViewModel>, IEnumerable<CoreRowViewModel>> Apply)
+{
+    public override string ToString() => Name;
+}
 
 public sealed partial class CoresViewModel : ViewModelBase
 {
     public const string AllCategories = "All";
+
+    private const string UpdatesTitle = "Updates available";
 
     private readonly SettingsViewModel _settings;
     private List<CoreRowViewModel> _installedRows = [];
     private List<CoreRowViewModel> _availableRows = [];
     private CancellationTokenSource? _filesCancel;
     private Task? _firstLoad;
+    private readonly GroupOption<CoreRowViewModel> _byStatus = new("Status", r => r.HasUpdate ? UpdatesTitle : "Up to date", t => t == UpdatesTitle ? 0 : 1);
+    private readonly IReadOnlyList<GroupOption<CoreRowViewModel>> _installedGroupOptions;
+    private readonly IReadOnlyList<GroupOption<CoreRowViewModel>> _availableGroupOptions;
+    private GroupOption<CoreRowViewModel> _installedGroup;
+    private GroupOption<CoreRowViewModel> _availableGroup = GroupOption<CoreRowViewModel>.None;
 
     public CoresViewModel() : this(new PocketPaths(@"E:\"), new DeviceInfo("Analogue Pocket", "2.5", new FirmwareVersion(2, 5), null),
         DesignServices(), new SettingsViewModel())
@@ -71,6 +81,13 @@ public sealed partial class CoresViewModel : ViewModelBase
         Services = services;
         _settings = settings;
         _settings.HiddenCoresChanged += (_, _) => Rebuild();
+
+        GroupOption<CoreRowViewModel> byCategory = new("Category", r => string.IsNullOrWhiteSpace(r.Category) ? PlatformsViewModel.Uncategorised : r.Category,
+            GroupOption<CoreRowViewModel>.Last(PlatformsViewModel.Uncategorised));
+        GroupOption<CoreRowViewModel> byAuthor = new("Author", r => r.Author);
+        _installedGroupOptions = [_byStatus, byCategory, byAuthor, GroupOption<CoreRowViewModel>.None];
+        _availableGroupOptions = [byCategory, byAuthor, GroupOption<CoreRowViewModel>.None];
+        _installedGroup = _byStatus;
 
         SortOptions =
         [
@@ -110,13 +127,44 @@ public sealed partial class CoresViewModel : ViewModelBase
 
     public IReadOnlyList<SortOption> SortOptions { get; }
 
+    public IReadOnlyList<GroupOption<CoreRowViewModel>> GroupOptions => IsInstalledTab ? _installedGroupOptions : _availableGroupOptions;
+
+    public GroupOption<CoreRowViewModel> SelectedGroup
+    {
+        get => IsInstalledTab ? _installedGroup : _availableGroup;
+        set
+        {
+            if (value is null || value == SelectedGroup)
+            {
+                return;
+            }
+
+            if (IsInstalledTab)
+            {
+                _installedGroup = value;
+            }
+            else
+            {
+                _availableGroup = value;
+            }
+
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(GroupingTooltip));
+            ApplyFilter();
+        }
+    }
+
+    public string GroupingTooltip => "Group by: " + SelectedGroup.Name;
+
+    public string SortTooltip => "Sort by: " + SelectedSort.Name;
+
     public IReadOnlyList<AiFilterOption> AiFilterOptions => AiFilterOption.All;
 
     [ObservableProperty]
     public partial AiFilterOption SelectedAiFilter { get; set; } = AiFilterOption.All[0];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsInstalledTab), nameof(IsAvailableTab))]
+    [NotifyPropertyChangedFor(nameof(IsInstalledTab), nameof(IsAvailableTab), nameof(GroupOptions), nameof(SelectedGroup), nameof(GroupingTooltip))]
     public partial int SelectedTab { get; set; }
 
     public bool IsInstalledTab => SelectedTab == 0;
@@ -130,6 +178,7 @@ public sealed partial class CoresViewModel : ViewModelBase
     public partial string SelectedCategory { get; set; } = AllCategories;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SortTooltip))]
     public partial SortOption SelectedSort { get; set; }
 
     [ObservableProperty]
@@ -596,17 +645,15 @@ public sealed partial class CoresViewModel : ViewModelBase
         var shown = rows.Where(r => (string.IsNullOrEmpty(search) || r.Matches(search)) && (SelectedCategory == AllCategories || string.Equals(r.Category, SelectedCategory, StringComparison.CurrentCultureIgnoreCase)) && SelectedAiFilter.Matches(r.Ai.Use));
         var sorted = (SelectedSort?.Apply(shown) ?? shown).ToList();
 
-        var items = new List<object>(sorted.Count + 2);
-        if (IsInstalledTab)
+        var groups = SelectedGroup.Apply(sorted).ToList();
+        var hasUpdates = groups.Any(g => g.Title == UpdatesTitle);
+        var items = new List<object>(sorted.Count + groups.Count);
+        foreach (var (title, groupRows) in groups)
         {
-            var updates = sorted.Where(r => r.HasUpdate).ToList();
-            var rest = sorted.Where(r => !r.HasUpdate).ToList();
-            AddGroup(items, "Updates available", updates);
-            AddGroup(items, updates.Count > 0 ? "Up to date" : "Installed", rest);
-        }
-        else
-        {
-            AddGroup(items, "From the openFPGA core library", sorted);
+            var heading = SelectedGroup.IsNone ? (IsInstalledTab ? "Installed" : "From the openFPGA core library")
+                : SelectedGroup == _byStatus && !hasUpdates ? "Installed"
+                : title;
+            AddGroup(items, heading, groupRows);
         }
 
         Items = items;

@@ -83,6 +83,29 @@ public sealed class CoresViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Group_IsKeptPerTab()
+    {
+        var vm = _env.CreateCores();
+        await vm.LoadAsync(refresh: false);
+        Assert.Equal(["Status", "Category", "Author", "None"], vm.GroupOptions.Select(o => o.Name));
+
+        vm.SelectedGroup = vm.GroupOptions.Single(o => o.Name == "Author");
+        Assert.Equal(["agg23 · 1", "me · 1"], Groups(vm));
+        Assert.Equal("Group by: Author", vm.GroupingTooltip);
+
+        vm.SelectedTab = 1;
+        Assert.Equal(["Category", "Author", "None"], vm.GroupOptions.Select(o => o.Name));
+        Assert.Equal("None", vm.SelectedGroup.Name);
+        vm.SelectedGroup = vm.GroupOptions.Single(o => o.Name == "Category");
+        Assert.Equal(["Arcade · 1", "Handheld · 1"], Groups(vm));
+
+        vm.SelectedTab = 0;
+        Assert.Equal("Author", vm.SelectedGroup.Name);
+        vm.SelectedGroup = vm.GroupOptions.Single(o => o.IsNone);
+        Assert.Equal(["Installed · 2"], Groups(vm));
+    }
+
+    [Fact]
     public async Task HiddenCores_LeaveAvailable()
     {
         var vm = _env.CreateCores();

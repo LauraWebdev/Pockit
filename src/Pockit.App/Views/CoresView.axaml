@@ -169,13 +169,13 @@
                                            IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
                         </TextBox.InnerRightContent>
                     </TextBox>
-                    <WrapPanel Classes="filterBar" ItemSpacing="16" LineSpacing="8">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                    <WrapPanel Classes="filterBar" ItemSpacing="8" LineSpacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,8,0">
                             <TextBlock Text="Category" VerticalAlignment="Center" />
                             <ComboBox MinWidth="120" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
                                       AutomationProperties.Name="Category" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,8,0">
                             <TextBlock Text="AI use" VerticalAlignment="Center" />
                             <ComboBox MinWidth="120" ItemsSource="{Binding AiFilterOptions}" SelectedItem="{Binding SelectedAiFilter}"
                                       AutomationProperties.Name="AI use"
@@ -187,17 +187,14 @@
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Text="Sort by" VerticalAlignment="Center" />
-                            <ComboBox MinWidth="120" ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}"
-                                      AutomationProperties.Name="Sort by">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:SortOption">
-                                        <TextBlock Text="{Binding Name}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                        </StackPanel>
+                        <Button ToolTip.Tip="{Binding GroupingTooltip}" AutomationProperties.Name="{Binding GroupingTooltip}"
+                                c:ChoiceMenu.Choices="{Binding GroupOptions}" c:ChoiceMenu.Selected="{Binding SelectedGroup}">
+                            <ic:SymbolIcon Symbol="GroupList" FontSize="16" />
+                        </Button>
+                        <Button ToolTip.Tip="{Binding SortTooltip}" AutomationProperties.Name="{Binding SortTooltip}"
+                                c:ChoiceMenu.Choices="{Binding SortOptions}" c:ChoiceMenu.Selected="{Binding SelectedSort}">
+                            <ic:SymbolIcon Symbol="ArrowSort" FontSize="16" />
+                        </Button>
                     </WrapPanel>
                 </Grid>
 

@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
@@ -250,6 +251,30 @@ public sealed class CoresViewTests : IDisposable
         vm.ClearSearchCommand.Execute(null);
         Assert.Equal("Any", vm.SelectedAiFilter.Name);
         Assert.Equal(2, Shown().Length);
+    }
+
+    [AvaloniaFact]
+    public async Task SortMenu_ChecksAndPicksTheSort()
+    {
+        var vm = await LoadCoresAsync();
+        var window = Show(new CoresView { DataContext = vm });
+        Dispatcher.UIThread.RunJobs();
+
+        var sort = window.GetVisualDescendants().OfType<Button>().Single(b => ToolTip.GetTip(b) is "Sort by: Name");
+        sort.Flyout!.ShowAt(sort);
+        Dispatcher.UIThread.RunJobs();
+        Screenshot(window, "cores-sort-menu");
+        var items = ((MenuFlyout)sort.Flyout).Items.OfType<MenuItem>().ToList();
+        Assert.Equal(["Name", "Author", "Newest release"], items.Select(i => i.Header));
+        Assert.True(items[0].IsChecked);
+
+        items[1].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal("Author", vm.SelectedSort.Name);
+        Assert.True(items[1].IsChecked);
+        Assert.False(items[0].IsChecked);
+        Assert.Equal("Sort by: Author", ToolTip.GetTip(sort));
     }
 
     [AvaloniaTheory]
