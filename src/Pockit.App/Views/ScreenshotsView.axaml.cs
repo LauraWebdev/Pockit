@@ -55,6 +55,7 @@ public partial class ScreenshotsView : UserControl
         {
             (Key.Escape, KeyModifiers.None) => _vm.ClearSelectionCommand,
             (Key.A, KeyModifiers.Control) => _vm.SelectAllCommand,
+            (Key.C, KeyModifiers.Control) => _vm.CopySelectedCommand,
             _ => null,
         };
 

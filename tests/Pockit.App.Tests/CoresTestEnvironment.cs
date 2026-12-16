@@ -108,6 +108,8 @@ public sealed class CoresTestEnvironment : IDisposable
 
     public ScreenshotServices ScreenshotServices => new(Dialogs,
         path => { OpenedFolders.Add(path); return Task.CompletedTask; },
+        picture => { CopiedPicture = picture; return Task.CompletedTask; },
+        files => { CopiedFiles = files; return Task.CompletedTask; },
         Time);
 
     public ScreenshotsViewModel CreateScreenshots() => new(Paths, ScreenshotServices);
@@ -151,6 +153,10 @@ public sealed class CoresTestEnvironment : IDisposable
         WriteBytes(path, [.. stream.ToArray(), .. metadata]);
         File.SetLastWriteTimeUtc(Paths.Resolve(path), takenAt.UtcDateTime);
     }
+
+    public Avalonia.Media.Imaging.Bitmap? CopiedPicture { get; set; }
+
+    public IReadOnlyList<string>? CopiedFiles { get; set; }
 
     public const string PaletteZipUrl = "https://example.test/openfpga-palettes.zip";
 

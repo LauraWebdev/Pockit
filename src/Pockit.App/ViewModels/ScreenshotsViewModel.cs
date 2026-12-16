@@ -5,6 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Pockit.App.Services;
@@ -15,10 +16,14 @@ namespace Pockit.App.ViewModels;
 
 /// <summary>What the Screenshots page needs</summary>
 /// <param name="OpenFolder">Opens the file manager</param>
+/// <param name="CopyPicture">Puts a picture on the clipboard</param>
+/// <param name="CopyFiles">Puts files on the clipboard</param>
 /// <param name="Time">For the date groups</param>
 public sealed record ScreenshotServices(
     IScreenshotDialogs Dialogs,
     Func<string, Task> OpenFolder,
+    Func<Bitmap, Task> CopyPicture,
+    Func<IReadOnlyList<string>, Task> CopyFiles,
     TimeProvider Time);
 
 public enum ScreenshotGrouping
@@ -65,7 +70,7 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
     }
 
     /// <param name="paths">The card</param>
-    /// <param name="services">Dialogs</param>
+    /// <param name="services">Dialogs and the clipboard</param>
     public ScreenshotsViewModel(PocketPaths paths, ScreenshotServices services)
     {
         Library = new ScreenshotLibrary(paths);
@@ -152,6 +157,7 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSelecting), nameof(ShowsFilters), nameof(SelectionText))]
+    [NotifyCanExecuteChangedFor(nameof(CopySelectedCommand))]
     public partial int SelectedCount { get; private set; }
 
     public bool IsSelecting => SelectedCount > 0;
@@ -293,6 +299,30 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
         }
     }
 
+    public async Task CopyAsync(IReadOnlyList<ScreenshotItemViewModel> items)
+    {
+        var pictures = items.Where(i => !i.IsBroken).ToList();
+        try
+        {
+            if (pictures.Count == 1)
+            {
+                var screenshot = pictures[0].Screenshot;
+                var picture = await Task.Run(() => ScreenshotPictures.Render(screenshot, ScreenshotExportSize.PocketDisplay));
+                await Services.CopyPicture(picture);
+                ShowNotice("Copied", "Paste the screenshot into any app.");
+            }
+            else if (pictures.Count > 1)
+            {
+                await Services.CopyFiles(pictures.Select(i => i.Screenshot.Path).ToList());
+                ShowNotice($"Copied {pictures.Count} screenshots", "Paste them into a folder.");
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            ShowError("Can't copy", $"Pockit couldn't read the screenshot. {e.Message}");
+        }
+    }
+
     internal void OnSelectionChanged()
     {
         if (_isSelecting)
@@ -355,6 +385,9 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
 
     [RelayCommand]
     private void ClearSelection() => SetSelected(_items, false);
+
+    [RelayCommand(CanExecute = nameof(IsSelecting))]
+    private Task CopySelectedAsync() => CopyAsync(Selected);
 
     [RelayCommand]
     private async Task OpenNoticeFolderAsync()
@@ -503,7 +536,7 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
         }
     }
 
-    private static ScreenshotServices DesignServices() => new(new NoDialogs(), _ => Task.CompletedTask, TimeProvider.System);
+    private static ScreenshotServices DesignServices() => new(new NoDialogs(), _ => Task.CompletedTask, _ => Task.CompletedTask, _ => Task.CompletedTask, TimeProvider.System);
 
     private sealed class NoDialogs : IScreenshotDialogs
     {

@@ -329,6 +329,22 @@ public sealed class ScreenshotsViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Copy_PutsOnePictureOrSeveralFilesOnTheClipboard()
+    {
+        var vm = await LoadAsync();
+
+        Shot(vm, "Super Metroid").IsSelected = true;
+        await vm.CopySelectedCommand.ExecuteAsync(null);
+        Assert.Equal(new Avalonia.PixelSize(2560, 2240), _env.CopiedPicture!.PixelSize);
+        Assert.Equal("Copied", vm.NoticeTitle);
+
+        Shot(vm, "Tetris").IsSelected = true;
+        await vm.CopySelectedCommand.ExecuteAsync(null);
+        Assert.Equal(["20261214_201000.png", "20261103_120000.png"], _env.CopiedFiles!.Select(Path.GetFileName));
+        Assert.Equal("Copied 2 screenshots", vm.NoticeTitle);
+    }
+
+    [AvaloniaFact]
     public async Task Picture_LoadsAndMarksBrokenFiles()
     {
         var vm = await LoadAsync();

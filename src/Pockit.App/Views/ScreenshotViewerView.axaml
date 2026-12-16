@@ -77,6 +77,12 @@
                 <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                <Button Classes="subtle" Command="{Binding CopyCommand}" ToolTip.Tip="Copy image (Ctrl+C)" IsEnabled="{Binding !Current.IsBroken}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ic:SymbolIcon Symbol="Copy" FontSize="16" />
+                        <TextBlock Text="Copy image" />
+                    </StackPanel>
+                </Button>
                 <Button Classes="subtle" IsEnabled="{Binding Export.HasScreenshots}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <ic:SymbolIcon Symbol="Share" FontSize="16" />

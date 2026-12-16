@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -117,6 +118,9 @@ public sealed partial class ScreenshotViewerViewModel : ViewModelBase
 
     [RelayCommand]
     private void ToggleDetails() => IsDetailsOpen = !IsDetailsOpen;
+
+    [RelayCommand]
+    private Task CopyAsync() => Owner.CopyAsync([Current]);
 
     partial void OnCurrentChanged(ScreenshotItemViewModel value) => Export = Owner.Choices(_ => ExportHeading, [value]);
 

@@ -52,6 +52,7 @@ public partial class ScreenshotViewerView : UserControl
             (Key.Escape, KeyModifiers.None) => vm.CloseCommand,
             (Key.Left, KeyModifiers.None) => vm.PreviousCommand,
             (Key.Right, KeyModifiers.None) => vm.NextCommand,
+            (Key.C, KeyModifiers.Control) => vm.CopyCommand,
             (Key.Enter, KeyModifiers.Alt) => vm.ToggleDetailsCommand,
             _ => null,
         };

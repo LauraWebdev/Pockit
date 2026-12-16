@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -108,7 +109,9 @@ public partial class App : Application
         var palettes = new PalettesViewModel(paths, new PaletteServices(_paletteCatalog!, dialogs, OpenFolderAsync, OpenUriAsync,
             text => mainWindow.Clipboard?.SetTextAsync(text) ?? Task.CompletedTask,
             () => mainWindow.Clipboard?.TryGetTextAsync() ?? Task.FromResult<string?>(null)), _settings!);
-        var screenshots = new ScreenshotsViewModel(paths, new ScreenshotServices(dialogs, OpenFolderAsync, TimeProvider.System));
+        var screenshots = new ScreenshotsViewModel(paths, new ScreenshotServices(dialogs, OpenFolderAsync,
+            picture => mainWindow.Clipboard?.SetBitmapAsync(picture) ?? Task.CompletedTask,
+            files => CopyFilesAsync(mainWindow, files), TimeProvider.System));
         var main = new MainViewModel(folder, _settings!, firmware, cores, platforms, palettes, screenshots);
         mainWindow.DataContext = main;
         main.BackToStartRequested += (_, _) => SwitchTo(mainWindow, CreateStartWindow());
@@ -128,6 +131,24 @@ public partial class App : Application
         if (_desktop?.MainWindow is { } window)
         {
             await window.Launcher.LaunchDirectoryInfoAsync(new DirectoryInfo(path));
+        }
+    }
+
+    /// <summary>Puts files on the clipboard</summary>
+    private static async Task CopyFilesAsync(TopLevel topLevel, IReadOnlyList<string> paths)
+    {
+        var files = new List<IStorageItem>();
+        foreach (var path in paths)
+        {
+            if (await topLevel.StorageProvider.TryGetFileFromPathAsync(path) is { } file)
+            {
+                files.Add(file);
+            }
+        }
+
+        if (topLevel.Clipboard is { } clipboard)
+        {
+            await clipboard.SetFilesAsync(files);
         }
     }
 
