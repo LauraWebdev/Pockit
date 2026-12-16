@@ -31,4 +31,14 @@ public sealed class PocketTextTests
 
         Assert.Equal("Pokémon", PocketText.DecodeField(decomposed));
     }
+
+    [Theory]
+    [InlineData("Tetris.gb", "Tetris")]
+    [InlineData("Donkey Kong Country (Europe) (En,Fr,De,Es,It).gba", "Donkey Kong Country (Europe) (En,Fr,De,Es,It)")]
+    [InlineData("polishedcrystal-3.2.3.gbc", "polishedcrystal-3.2.3")]
+    [InlineData("Wario Land II", "Wario Land II")]
+    public void GameName_DropsTheFileExtension(string fileName, string expected)
+    {
+        Assert.Equal(expected, PocketText.GameName(fileName));
+    }
 }

@@ -1,12 +1,11 @@
 using System.Buffers.Binary;
-using System.Text.RegularExpressions;
 using Pockit.Core.Text;
 
 namespace Pockit.Core.Screenshots;
 
 /// <summary>Metadata appended to a screenshot</summary>
 /// <param name="Game">The game file name</param>
-public sealed partial record ScreenshotMetadata(string Author, string Core, string Game, string Platform)
+public sealed record ScreenshotMetadata(string Author, string Core, string Game, string Platform)
 {
     /// <summary>The bytes after the PNG data</summary>
     public const int Length = 528;
@@ -15,7 +14,7 @@ public sealed partial record ScreenshotMetadata(string Author, string Core, stri
 
     public string? CoreId => Author.Length > 0 && Core.Length > 0 ? Author + "." + Core : null;
 
-    public string GameName => FileExtension().Replace(Game, string.Empty);
+    public string GameName => PocketText.GameName(Game);
 
     public static ScreenshotMetadata Read(ReadOnlySpan<byte> block)
     {
@@ -31,9 +30,6 @@ public sealed partial record ScreenshotMetadata(string Author, string Core, stri
             PocketText.DecodeField(block[96..320]),
             PocketText.DecodeField(block[^160..]));
     }
-
-    [GeneratedRegex(@"\.[A-Za-z0-9]{1,4}$")]
-    private static partial Regex FileExtension();
 }
 
 /// <summary>A screenshot in <c>Memories/Screenshots</c></summary>
