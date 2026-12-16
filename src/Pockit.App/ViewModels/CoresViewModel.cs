@@ -306,11 +306,27 @@ public sealed partial class CoresViewModel : ViewModelBase
 
         var installed = Installed.FirstOrDefault(c => c.Id.Equals(core.Id, StringComparison.OrdinalIgnoreCase));
         var verb = installed is null ? "Installing" : "Updating";
-        StartOperation($"{verb} {core.Id} v{release.Version.TrimStart('v')}", "Downloading");
+        var version = $"v{release.Version.TrimStart('v')}";
+        StartOperation($"{verb} {core.Id} {version}", "Downloading");
         try
         {
-            var progress = new Progress<ReleaseInstallProgress>(Operation.Report);
-            var result = await Services.Releases.InstallAsync(Paths, release, progress);
+            var download = new Progress<DownloadProgress>(p => Operation.Report(new ReleaseInstallProgress(p, null)));
+            using var package = await Services.Releases.DownloadAsync(Paths, release, download);
+            if (package.Files.Count == 0)
+            {
+                ShowError($"Can't install {core.Id}", "The release has no files for the Pocket. Try another version, or report it to the core's author.");
+                return false;
+            }
+
+            Operation.Wait("Choose the files to install");
+            var dialog = new InstallPackageViewModel($"Install {core.Id} {version}", package.Files);
+            if (!await Services.Dialogs.ConfirmPackageAsync(dialog))
+            {
+                return false;
+            }
+
+            var progress = new Progress<InstallProgress>(p => Operation.Report(new ReleaseInstallProgress(null, p)));
+            var result = await CoreInstaller.InstallAsync(Paths, package, dialog.SelectedPaths, new InstallOptions(dialog.RemoveMovedFiles), progress);
             Services.Images.Forget(core.Id);
             await OfferReplacementsAsync(result.Replacements);
             return true;

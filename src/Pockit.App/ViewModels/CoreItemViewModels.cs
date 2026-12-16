@@ -326,5 +326,11 @@ public sealed partial class CoreOperationViewModel : ViewModelBase
         }
     }
 
+    public void Wait(string status)
+    {
+        Status = status;
+        IsIndeterminate = true;
+    }
+
     public void Finish() => IsActive = false;
 }

@@ -158,6 +158,38 @@ public sealed class CoresViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task InstallRelease_AsksWhichFilesToInstall()
+    {
+        var vm = _env.CreateCores();
+        await vm.LoadAsync(refresh: false);
+        var gg = vm.Catalog.Single(c => c.Id == "spiritualized.GG");
+        InstallPackageViewModel? shown = null;
+        _env.Dialogs.OnPackage = package => shown = package;
+
+        Assert.True(await vm.InstallReleaseAsync(gg, gg.Latest));
+
+        Assert.Equal(["Install spiritualized.GG v1.2.0"], _env.Dialogs.Asked);
+        Assert.Equal("1 of 1 files selected", shown!.Summary);
+        Assert.True(File.Exists(_env.Paths.Resolve("Cores/spiritualized.GG/core.json")));
+        Assert.False(vm.IsBusy);
+    }
+
+    [Fact]
+    public async Task InstallRelease_InstallsNothingWhenCancelled()
+    {
+        var vm = _env.CreateCores();
+        await vm.LoadAsync(refresh: false);
+        var gg = vm.Catalog.Single(c => c.Id == "spiritualized.GG");
+        _env.Dialogs.Answer = false;
+
+        Assert.False(await vm.InstallReleaseAsync(gg, gg.Latest));
+
+        Assert.False(Directory.Exists(_env.Paths.Resolve("Cores/spiritualized.GG")));
+        Assert.False(vm.IsErrorOpen);
+        Assert.False(vm.IsBusy);
+    }
+
+    [Fact]
     public async Task InstallFromZip_InstallsTheSelectedFiles()
     {
         var zip = Path.Combine(_env.Paths.Root, "..", "new.zip");
