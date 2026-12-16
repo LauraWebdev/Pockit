@@ -440,6 +440,12 @@ public sealed partial class PalettesViewModel : ViewModelBase
         SelectedFolder = AllFolders;
     }
 
+    public void ResetView()
+    {
+        ClearSearch();
+        SelectedGroup = GroupOptions[0];
+    }
+
     partial void OnIsLoadingChanged(bool value) => IsEmpty = _items.Count == 0 && !value;
 
     partial void OnSearchTextChanged(string? value) => ApplyFilter();

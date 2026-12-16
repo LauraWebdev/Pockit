@@ -390,6 +390,16 @@ public sealed partial class CoresViewModel : ViewModelBase
         SelectedAiFilter = AiFilterOptions[0];
     }
 
+    public void ResetView()
+    {
+        ClearSearch();
+        _installedGroup = _byStatus;
+        _availableGroup = GroupOption<CoreRowViewModel>.None;
+        OnPropertyChanged(nameof(SelectedGroup));
+        OnPropertyChanged(nameof(GroupingTooltip));
+        ApplyFilter();
+    }
+
     [RelayCommand(CanExecute = nameof(CanUpdateAll))]
     private async Task UpdateAllAsync()
     {

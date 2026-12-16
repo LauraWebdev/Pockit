@@ -129,6 +129,11 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
             _ => (ViewModelBase?)null, // TODO: Prepare the other pages
         };
 
+        if (_pages.Count == 0 || _pages[0] != page)
+        {
+            ResetView(page);
+        }
+
         _pages.Clear();
         _pages.Add(page);
         Breadcrumbs.Clear();
@@ -200,6 +205,26 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
 
         LastNavigation = PageNavigation.Back;
         CurrentPage = _pages[index];
+    }
+
+    private void ResetView(ViewModelBase? page)
+    {
+        if (page == Cores)
+        {
+            Cores.ResetView();
+        }
+        else if (page == Platforms)
+        {
+            Platforms.ResetView();
+        }
+        else if (page == Palettes)
+        {
+            Palettes.ResetView();
+        }
+        else if (page == Screenshots)
+        {
+            Screenshots.ResetView();
+        }
     }
 
     [RelayCommand]

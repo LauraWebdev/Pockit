@@ -88,6 +88,64 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public void Navigate_ToAnotherSection_ResetsSearchFiltersAndGrouping()
+    {
+        var vm = Create();
+        vm.Navigate("Cores");
+        vm.Cores.SearchText = "snes";
+        vm.Cores.SelectedCategory = "Console";
+        vm.Cores.SelectedAiFilter = vm.Cores.AiFilterOptions[1];
+        vm.Cores.SelectedGroup = vm.Cores.GroupOptions[1];
+        vm.Platforms.SearchText = "nintendo";
+        vm.Platforms.SelectedShow = vm.Platforms.ShowOptions[1];
+        vm.Platforms.SelectedGroup = vm.Platforms.GroupOptions[1];
+
+        vm.Navigate("Platforms");
+
+        Assert.Null(vm.Platforms.SearchText);
+        Assert.Same(vm.Platforms.ShowOptions[0], vm.Platforms.SelectedShow);
+        Assert.Same(vm.Platforms.GroupOptions[0], vm.Platforms.SelectedGroup);
+
+        vm.Navigate("Cores");
+
+        Assert.Null(vm.Cores.SearchText);
+        Assert.Equal(CoresViewModel.AllCategories, vm.Cores.SelectedCategory);
+        Assert.Same(vm.Cores.AiFilterOptions[0], vm.Cores.SelectedAiFilter);
+        Assert.Same(vm.Cores.GroupOptions[0], vm.Cores.SelectedGroup);
+    }
+
+    [Fact]
+    public void Navigate_ToPalettesAndScreenshots_ResetsSearchAndGrouping()
+    {
+        var vm = Create();
+        vm.Palettes.SearchText = "mint";
+        vm.Palettes.SelectedGroup = vm.Palettes.GroupOptions[1];
+        vm.Screenshots.SearchText = "zelda";
+        vm.Screenshots.Grouping = ScreenshotGrouping.Game;
+
+        vm.Navigate("Palettes");
+        vm.Navigate("Screenshots");
+
+        Assert.Null(vm.Palettes.SearchText);
+        Assert.Same(vm.Palettes.GroupOptions[0], vm.Palettes.SelectedGroup);
+        Assert.Null(vm.Screenshots.SearchText);
+        Assert.Equal(ScreenshotGrouping.Date, vm.Screenshots.Grouping);
+    }
+
+    [Fact]
+    public void Navigate_ToTheSameSection_KeepsTheSearch()
+    {
+        var vm = Create();
+        vm.Navigate("Cores");
+        vm.Cores.SearchText = "snes";
+        vm.OpenSubPage("Super Nintendo", new CoreDetailViewModel(vm.Cores, "agg23.SNES"));
+
+        vm.Navigate("Cores");
+
+        Assert.Equal("snes", vm.Cores.SearchText);
+    }
+
+    [Fact]
     public void Navigate_ToFirmware_ShowsTheFirmwarePage()
     {
         var vm = Create();

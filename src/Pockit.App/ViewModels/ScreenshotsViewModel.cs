@@ -425,6 +425,12 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
         SelectedPlatform = AllPlatforms;
     }
 
+    public void ResetView()
+    {
+        ClearSearch();
+        Grouping = ScreenshotGrouping.Date;
+    }
+
     [RelayCommand]
     private void SelectAll() => SetSelected(Shown, true);
 

@@ -289,6 +289,12 @@ public sealed partial class PlatformsViewModel : ViewModelBase
         SelectedShow = ShowOptions[0];
     }
 
+    public void ResetView()
+    {
+        ClearSearch();
+        SelectedGroup = GroupOptions[0];
+    }
+
     [RelayCommand(CanExecute = nameof(IsCorelessVisible))]
     private async Task RemoveCorelessAsync()
     {
