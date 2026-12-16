@@ -118,7 +118,10 @@ public sealed class CoreInstallerTests : IDisposable
         Assert.False(File.Exists(_paths.Resolve("Assets/snes/common/sub/bios.bin")));
         Assert.Equal("other core", Read("Assets/snes/other.Core/bios.bin"));
         Assert.False(File.Exists(_paths.Resolve("Platforms/snes.json")));
-        Assert.Equal(new InstallProgress(3, 3), progress[^1]);
+        Assert.Equal(new InstallProgress(0, 3, 0, progress[0].BytesTotal), progress[0]);
+        Assert.True(progress[0].BytesTotal > 6);
+        Assert.Equal(new InstallProgress(3, 3, progress[0].BytesTotal, progress[0].BytesTotal), progress[^1]);
+        Assert.Equal(progress.OrderBy(p => p.BytesDone).ThenBy(p => p.FilesDone), progress);
     }
 
     [Fact]

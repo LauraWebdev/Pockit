@@ -6,7 +6,12 @@ namespace Pockit.Core.Cores;
 public sealed record InstallOptions(bool RemoveMovedFiles = true);
 
 /// <summary>Progress of an install</summary>
-public readonly record struct InstallProgress(int FilesDone, int FilesTotal);
+/// <param name="BytesDone">Bytes that are on the card</param>
+/// <param name="BytesPerSecond">The write speed of the card, or <see langword="null"/> while unknown</param>
+public readonly record struct InstallProgress(int FilesDone, int FilesTotal, long BytesDone = 0, long BytesTotal = 0, double? BytesPerSecond = null)
+{
+    public bool IsSlow => BytesPerSecond < WriteSpeed.SlowBytesPerSecond;
+}
 
 /// <param name="InstalledCores">Ids of the cores the package contained</param>
 /// <param name="Replacements">Installed cores the new ones replace</param>
@@ -29,7 +34,10 @@ public static class CoreInstaller
     public static async Task<InstallResult> InstallAsync(PocketPaths paths, CorePackage package, IReadOnlySet<string> selectedPaths, InstallOptions options, IProgress<InstallProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         var files = package.Files.Where(f => selectedPaths.Contains(f.Path)).ToArray();
-        progress?.Report(new InstallProgress(0, files.Length));
+        var bytesTotal = files.Sum(f => f.Size);
+        var writer = new CardWriter();
+        InstallProgress Progress(int filesDone) => new(filesDone, files.Length, writer.BytesWritten, bytesTotal, writer.Speed.BytesPerSecond);
+        progress?.Report(Progress(0));
 
         for (var i = 0; i < files.Length; i++)
         {
@@ -46,10 +54,10 @@ public static class CoreInstaller
             var temp = target + ".pockit-tmp";
             try
             {
+                var filesDone = i;
                 await using (var source = package.OpenFile(file.Path))
-                await using (var output = File.Create(temp))
                 {
-                    await source.CopyToAsync(output, cancellationToken).ConfigureAwait(false);
+                    await writer.WriteAsync(source, temp, progress is null ? null : () => progress.Report(Progress(filesDone)), cancellationToken).ConfigureAwait(false);
                 }
 
                 File.Move(temp, target, overwrite: true);
@@ -59,7 +67,7 @@ public static class CoreInstaller
                 File.Delete(temp);
             }
 
-            progress?.Report(new InstallProgress(i + 1, files.Length));
+            progress?.Report(Progress(i + 1));
         }
 
         var installed = package.CoreIds
