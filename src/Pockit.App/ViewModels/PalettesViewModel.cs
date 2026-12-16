@@ -23,7 +23,10 @@ namespace Pockit.App.ViewModels;
 /// <param name="PasteText">Reads text from the clipboard, <see langword="null"/> when there is none</param>
 public sealed record PaletteServices(PaletteCatalogClient Catalog, IPaletteDialogs Dialogs, Func<string, Task> OpenFolder, Func<Uri, Task> OpenUri, Func<string, Task> CopyText, Func<Task<string?>> PasteText);
 
-public sealed record PaletteSortOption(string Name, Func<IEnumerable<PaletteItemViewModel>, IEnumerable<PaletteItemViewModel>> Apply);
+public sealed record PaletteSortOption(string Name, Func<IEnumerable<PaletteItemViewModel>, IEnumerable<PaletteItemViewModel>> Apply)
+{
+    public override string ToString() => Name;
+}
 
 public sealed partial class PalettesViewModel : ViewModelBase
 {
@@ -63,6 +66,8 @@ public sealed partial class PalettesViewModel : ViewModelBase
             new PaletteSortOption("Recently changed", items => items.OrderByDescending(i => i.File.ChangedAt).ThenBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase)),
         ];
         SelectedSort = SortOptions[0];
+        GroupOptions = [new GroupOption<PaletteItemViewModel>("Folder", i => i.Folder), GroupOption<PaletteItemViewModel>.None];
+        SelectedGroup = GroupOptions[0];
     }
 
     public PaletteLibrary Library { get; }
@@ -87,7 +92,18 @@ public sealed partial class PalettesViewModel : ViewModelBase
     public IReadOnlyList<PaletteSortOption> SortOptions { get; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SortTooltip))]
     public partial PaletteSortOption SelectedSort { get; set; }
+
+    public string SortTooltip => "Sort by: " + SelectedSort.Name;
+
+    public IReadOnlyList<GroupOption<PaletteItemViewModel>> GroupOptions { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GroupingTooltip))]
+    public partial GroupOption<PaletteItemViewModel> SelectedGroup { get; set; }
+
+    public string GroupingTooltip => "Group by: " + SelectedGroup.Name;
 
     [ObservableProperty]
     public partial string? SearchText { get; set; }
@@ -432,6 +448,8 @@ public sealed partial class PalettesViewModel : ViewModelBase
 
     partial void OnSelectedSortChanged(PaletteSortOption value) => ApplyFilter();
 
+    partial void OnSelectedGroupChanged(GroupOption<PaletteItemViewModel> value) => ApplyFilter();
+
     partial void OnColumnsChanged(int value) => ApplyFilter();
 
     private PaletteItemViewModel Item(PaletteFile file) => new(file) { Owner = this };
@@ -460,7 +478,7 @@ public sealed partial class PalettesViewModel : ViewModelBase
 
     private void ApplyFilter()
     {
-        if (SelectedSort is null)
+        if (SelectedSort is null || SelectedGroup is null)
         {
             return;
         }
@@ -469,7 +487,7 @@ public sealed partial class PalettesViewModel : ViewModelBase
         var shown = _items.Where(i => (string.IsNullOrEmpty(search) || i.RelativePath.Contains(search, StringComparison.CurrentCultureIgnoreCase)) && (SelectedFolder == AllFolders || (SelectedFolder == PaletteFolderOption.NoFolderTitle ? i.Folder.Length == 0 : i.Folder.Equals(SelectedFolder, StringComparison.OrdinalIgnoreCase))));
         var sorted = SelectedSort.Apply(shown).ToList();
 
-        Items = PaletteRows.Build(sorted, Columns, (folder, cards) => new PaletteGroupViewModel(folder.Length == 0 ? PaletteFolderOption.NoFolderTitle : folder, cards.Count));
+        Items = PaletteRows.Build(sorted, Columns, SelectedGroup.IsNone ? null : (folder, cards) => new PaletteGroupViewModel(folder.Length == 0 ? PaletteFolderOption.NoFolderTitle : folder, cards.Count));
         IsSearchEmpty = sorted.Count == 0 && _items.Count > 0;
         IsEmpty = _items.Count == 0 && !IsLoading;
     }

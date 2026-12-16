@@ -111,10 +111,16 @@ public static class PaletteRows
 
     /// <param name="cards">Sorted cards</param>
     /// <param name="group">Makes the heading of a folder</param>
-    public static List<object> Build<T>(IEnumerable<T> cards, int columns, Func<string, IReadOnlyList<T>, PaletteGroupViewModel> group)
+    public static List<object> Build<T>(IEnumerable<T> cards, int columns, Func<string, IReadOnlyList<T>, PaletteGroupViewModel>? group)
         where T : PaletteCardViewModel
     {
         var items = new List<object>();
+        if (group is null)
+        {
+            items.AddRange(cards.Chunk(columns).Select(chunk => new PaletteCardRowViewModel(chunk)));
+            return items;
+        }
+
         foreach (var folder in cards
                      .GroupBy(c => c.Folder, StringComparer.CurrentCultureIgnoreCase)
                      .OrderBy(g => g.Key.Length == 0)

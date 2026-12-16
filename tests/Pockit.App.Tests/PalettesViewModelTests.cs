@@ -62,6 +62,18 @@ public sealed class PalettesViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Group_None_ShowsAllCardsWithoutFolders()
+    {
+        var vm = await LoadAsync();
+
+        vm.SelectedGroup = vm.GroupOptions.Single(o => o.IsNone);
+
+        Assert.Empty(Groups(vm.Items));
+        Assert.Equal(["Broken", "Campfire", "DMG Classic", "Grays"], Cards(vm).Select(c => c.Name));
+        Assert.Equal("Group by: None", vm.GroupingTooltip);
+    }
+
+    [AvaloniaFact]
     public async Task SearchAndFolder_Filter()
     {
         var vm = await LoadAsync();
