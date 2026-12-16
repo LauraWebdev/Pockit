@@ -78,6 +78,21 @@ public sealed class PlatformsViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Group_ByManufacturerOrNone()
+    {
+        var vm = await LoadAsync();
+
+        vm.SelectedGroup = vm.GroupOptions.Single(o => o.Name == "Manufacturer");
+        Assert.Equal(["Atari", "Bandai", "Nintendo"], vm.Items.OfType<CoreGroupViewModel>().Select(g => g.Title));
+        Assert.Equal(["Lynx", "WonderSwan", "Super Nintendo"], Rows(vm).Select(r => r.Title));
+        Assert.Equal("Group by: Manufacturer", vm.GroupingTooltip);
+
+        vm.SelectedGroup = vm.GroupOptions.Single(o => o.IsNone);
+        Assert.Empty(vm.Items.OfType<CoreGroupViewModel>());
+        Assert.Equal(["Lynx", "Super Nintendo", "WonderSwan"], Rows(vm).Select(r => r.Title));
+    }
+
+    [AvaloniaFact]
     public async Task Sort_ByYear()
     {
         var vm = await LoadAsync();
@@ -86,6 +101,7 @@ public sealed class PlatformsViewModelTests : IDisposable
 
         Assert.Equal(["Super Nintendo", "Lynx", "WonderSwan"], Rows(vm).Select(r => r.Title));
         Assert.Equal(1989, Rows(vm)[1].Platform.Year);
+        Assert.Equal("Sort by: Year", vm.SortTooltip);
     }
 
     [AvaloniaFact]

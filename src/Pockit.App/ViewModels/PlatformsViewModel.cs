@@ -23,13 +23,17 @@ public sealed record PlatformServices(PlatformPackClient Packs, CoreImages Image
 
 public sealed record PlatformShowOption(string Name, Func<PlatformRowViewModel, bool> Matches);
 
-public sealed record PlatformSortOption(string Name, Func<IEnumerable<PlatformRowViewModel>, IEnumerable<PlatformRowViewModel>> Apply);
+public sealed record PlatformSortOption(string Name, Func<IEnumerable<PlatformRowViewModel>, IEnumerable<PlatformRowViewModel>> Apply)
+{
+    public override string ToString() => Name;
+}
 
 /// <summary>The platforms in <c>Platforms</c> and <c>Platforms/_archive</c></summary>
 public sealed partial class PlatformsViewModel : ViewModelBase
 {
     public const string AllCategories = "All";
     public const string Uncategorised = "Uncategorised";
+    public const string UnknownManufacturer = "Unknown manufacturer";
 
     private readonly SettingsViewModel _settings;
     private readonly CoresViewModel _cores;
@@ -85,6 +89,13 @@ public sealed partial class PlatformsViewModel : ViewModelBase
         ];
         SelectedShow = ShowOptions[0];
         SelectedSort = SortOptions[0];
+        GroupOptions =
+        [
+            new GroupOption<PlatformRowViewModel>("Category", CategoryOf, GroupOption<PlatformRowViewModel>.Last(Uncategorised)),
+            new GroupOption<PlatformRowViewModel>("Manufacturer", r => r.Platform.Manufacturer ?? UnknownManufacturer, GroupOption<PlatformRowViewModel>.Last(UnknownManufacturer)),
+            GroupOption<PlatformRowViewModel>.None,
+        ];
+        SelectedGroup = GroupOptions[0];
     }
 
     public PocketPaths Paths { get; }
@@ -106,6 +117,12 @@ public sealed partial class PlatformsViewModel : ViewModelBase
 
     public IReadOnlyList<PlatformSortOption> SortOptions { get; }
 
+    public IReadOnlyList<GroupOption<PlatformRowViewModel>> GroupOptions { get; }
+
+    public string GroupingTooltip => "Group by: " + SelectedGroup.Name;
+
+    public string SortTooltip => "Sort by: " + SelectedSort.Name;
+
     [ObservableProperty]
     public partial string? SearchText { get; set; }
 
@@ -116,7 +133,12 @@ public sealed partial class PlatformsViewModel : ViewModelBase
     public partial PlatformShowOption SelectedShow { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SortTooltip))]
     public partial PlatformSortOption SelectedSort { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GroupingTooltip))]
+    public partial GroupOption<PlatformRowViewModel> SelectedGroup { get; set; }
 
     [ObservableProperty]
     public partial bool IsLoading { get; private set; }
@@ -305,6 +327,8 @@ public sealed partial class PlatformsViewModel : ViewModelBase
 
     partial void OnSelectedSortChanged(PlatformSortOption value) => ApplyFilter();
 
+    partial void OnSelectedGroupChanged(GroupOption<PlatformRowViewModel> value) => ApplyFilter();
+
     partial void OnCorelessCountChanged(int value) => OnPropertyChanged(nameof(IsCorelessVisible));
 
     private void Rebuild()
@@ -339,14 +363,14 @@ public sealed partial class PlatformsViewModel : ViewModelBase
                                      && (SelectedShow?.Matches(r) ?? true));
         var sorted = (SelectedSort?.Apply(shown) ?? shown).ToList();
 
-        // Grouped by category, Uncategorized last
         var items = new List<object>(sorted.Count + 8);
-        foreach (var group in sorted.GroupBy(CategoryOf, StringComparer.CurrentCultureIgnoreCase)
-                     .OrderBy(g => g.Key == Uncategorised)
-                     .ThenBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase))
+        foreach (var (title, rows) in (SelectedGroup ?? GroupOption<PlatformRowViewModel>.None).Apply(sorted))
         {
-            var rows = group.ToList();
-            items.Add(new CoreGroupViewModel(group.Key, rows.Count));
+            if (SelectedGroup?.IsNone == false)
+            {
+                items.Add(new CoreGroupViewModel(title, rows.Count));
+            }
+
             items.AddRange(rows);
         }
 
