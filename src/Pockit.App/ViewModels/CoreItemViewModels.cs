@@ -299,12 +299,18 @@ public sealed partial class CoreOperationViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IsIndeterminate { get; set; } = true;
 
+    [ObservableProperty]
+    public partial bool IsSlow { get; private set; }
+
+    public string SlowMessage => "The card is writing slowly. A worn or low-quality USB cable is a common cause, so try another cable or USB port.";
+
     public void Start(string title, string status)
     {
         Title = title;
         Status = status;
         Progress = 0;
         IsIndeterminate = true;
+        IsSlow = false;
         IsActive = true;
     }
 
@@ -321,9 +327,36 @@ public sealed partial class CoreOperationViewModel : ViewModelBase
         else if (progress.Install is { } install)
         {
             IsIndeterminate = false;
-            Progress = install.FilesTotal == 0 ? 100 : 100.0 * install.FilesDone / install.FilesTotal;
-            Status = $"Copying files to the card · {install.FilesDone} of {install.FilesTotal}";
+            Progress = install.BytesTotal > 0 ? 100.0 * install.BytesDone / install.BytesTotal
+                : install.FilesTotal == 0 ? 100 : 100.0 * install.FilesDone / install.FilesTotal;
+            Status = InstallStatus(install);
+            IsSlow |= install.IsSlow;
         }
+    }
+
+    private static string InstallStatus(InstallProgress install)
+    {
+        var status = $"Copying files to the card · {install.FilesDone} of {install.FilesTotal}";
+        if (install.BytesTotal <= 0)
+        {
+            return status;
+        }
+
+        status += $" · {MainViewModel.FormatBytes(install.BytesDone)} of {MainViewModel.FormatBytes(install.BytesTotal)}";
+        if (install.BytesPerSecond is not { } speed || speed <= 0)
+        {
+            return status;
+        }
+
+        status += $" · {MainViewModel.FormatBytes((long)speed)}/s";
+        var seconds = (install.BytesTotal - install.BytesDone) / speed;
+        return seconds switch
+        {
+            < 10 => status,
+            < 60 => status + $" · about {Math.Ceiling(seconds / 10) * 10:0} seconds left",
+            < 90 => status + " · about 1 minute left",
+            _ => status + $" · about {Math.Round(seconds / 60, MidpointRounding.AwayFromZero):0} minutes left",
+        };
     }
 
     public void Wait(string status)

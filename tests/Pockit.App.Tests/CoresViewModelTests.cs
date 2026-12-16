@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Pockit.App.ViewModels;
+using Pockit.Core.Cores;
 using Pockit.Core.Storage;
 
 namespace Pockit.App.Tests;
@@ -187,6 +188,44 @@ public sealed class CoresViewModelTests : IDisposable
         Assert.False(Directory.Exists(_env.Paths.Resolve("Cores/spiritualized.GG")));
         Assert.False(vm.IsErrorOpen);
         Assert.False(vm.IsBusy);
+    }
+
+    [Fact]
+    public void Operation_ShowsWhatIsOnTheCardAndTheTimeLeft()
+    {
+        var operation = new CoreOperationViewModel();
+        operation.Start("Installing agg23.SNES v0.5.0", "Downloading");
+
+        operation.Report(new ReleaseInstallProgress(null, new InstallProgress(1, 4, 5_000_000, 20_000_000)));
+
+        Assert.Equal(25, operation.Progress);
+        Assert.Equal("Copying files to the card · 1 of 4 · 5 MB of 20 MB", operation.Status);
+        Assert.False(operation.IsSlow);
+
+        operation.Report(new ReleaseInstallProgress(null, new InstallProgress(2, 4, 10_000_000, 20_000_000, 5_000_000)));
+
+        Assert.Equal("Copying files to the card · 2 of 4 · 10 MB of 20 MB · 5 MB/s", operation.Status);
+        Assert.False(operation.IsSlow);
+    }
+
+    [Fact]
+    public void Operation_WarnsWhenTheCardWritesSlowly()
+    {
+        var operation = new CoreOperationViewModel();
+        operation.Start("Installing agg23.SNES v0.5.0", "Downloading");
+
+        operation.Report(new ReleaseInstallProgress(null, new InstallProgress(1, 4, 5_000_000, 20_000_000, 100_000)));
+
+        Assert.Equal("Copying files to the card · 1 of 4 · 5 MB of 20 MB · 100 KB/s · about 3 minutes left", operation.Status);
+        Assert.True(operation.IsSlow);
+
+        // The hint stays for the rest of the copy, and goes with the next one
+        operation.Report(new ReleaseInstallProgress(null, new InstallProgress(1, 4, 6_000_000, 20_000_000, 400_000)));
+        Assert.Equal("Copying files to the card · 1 of 4 · 6 MB of 20 MB · 400 KB/s · about 40 seconds left", operation.Status);
+        Assert.True(operation.IsSlow);
+
+        operation.Start("Installing spiritualized.GG v1.2.0", "Downloading");
+        Assert.False(operation.IsSlow);
     }
 
     [Fact]

@@ -12,6 +12,7 @@ using Avalonia.VisualTree;
 using FluentAvalonia.UI.Controls;
 using Pockit.App.Controls;
 using Pockit.App.ViewModels;
+using Pockit.Core.Cores;
 using Pockit.App.Views;
 
 namespace Pockit.App.Tests;
@@ -186,6 +187,26 @@ public sealed class CoresViewTests : IDisposable
 
         // The template's one-line title and message are hidden, so nothing shows twice
         Assert.DoesNotContain(bar.GetVisualDescendants().OfType<TextBlock>(), t => t.Name is "Title" or "Message" && t.IsEffectivelyVisible);
+    }
+
+    [AvaloniaFact]
+    public async Task List_WarnsWhileTheCardWritesSlowly()
+    {
+        var vm = await LoadCoresAsync();
+        var window = Show(new CoresView { DataContext = vm });
+        vm.Operation.Start("Installing agg23.SNES v0.5.0", "Downloading");
+
+        vm.Operation.Report(new ReleaseInstallProgress(null, new InstallProgress(1, 4, 5_000_000, 20_000_000, 4_000_000)));
+        Dispatcher.UIThread.RunJobs();
+        Assert.DoesNotContain(vm.Operation.SlowMessage, VisibleTexts(window));
+
+        vm.Operation.Report(new ReleaseInstallProgress(null, new InstallProgress(1, 4, 6_000_000, 20_000_000, 100_000)));
+        Dispatcher.UIThread.RunJobs();
+        Screenshot(window, "cores-slow-card");
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("Copying files to the card · 1 of 4 · 6 MB of 20 MB · 100 KB/s · about 2 minutes left", texts);
+        Assert.Contains(vm.Operation.SlowMessage, texts);
     }
 
     [AvaloniaFact]

@@ -222,6 +222,9 @@
                         <StackPanel Spacing="6">
                             <TextBlock Text="{Binding Operation.Title}" AutomationProperties.LiveSetting="Polite" />
                             <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Operation.Status}" />
+                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Text="{Binding Operation.SlowMessage}" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource SystemFillColorCautionBrush}" IsVisible="{Binding Operation.IsSlow}"
+                                       AutomationProperties.LiveSetting="Polite" />
                             <ProgressBar Minimum="0" Maximum="100" Value="{Binding Operation.Progress}" IsIndeterminate="{Binding Operation.IsIndeterminate}"
                                          AutomationProperties.Name="Progress" />
                         </StackPanel>
