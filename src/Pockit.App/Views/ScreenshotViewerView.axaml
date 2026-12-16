@@ -136,6 +136,12 @@
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
+                <Button Classes="subtle" Command="{Binding DeleteCommand}" ToolTip.Tip="Delete (Del)">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ic:SymbolIcon Symbol="Delete" FontSize="16" />
+                        <TextBlock Text="Delete" />
+                    </StackPanel>
+                </Button>
                 <Rectangle Width="1" Height="20" Margin="4,0" Fill="{DynamicResource DividerStrokeColorDefaultBrush}" />
                 <ToggleButton Classes="subtle" IsChecked="{Binding IsDetailsOpen}" ToolTip.Tip="Details (Alt+Enter)" AutomationProperties.Name="Details">
                     <ic:SymbolIcon Symbol="Info" FontSize="16" />

@@ -278,6 +278,12 @@
                                     </MenuFlyout>
                                 </Button.Flyout>
                             </Button>
+                            <Button Classes="subtle" Command="{Binding DeleteSelectedCommand}" ToolTip.Tip="Delete (Del)">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ic:SymbolIcon Symbol="Delete" FontSize="16" />
+                                    <TextBlock Text="Delete" />
+                                </StackPanel>
+                            </Button>
                         </WrapPanel>
                     </Border>
 

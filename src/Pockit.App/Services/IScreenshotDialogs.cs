@@ -8,6 +8,8 @@ public interface IScreenshotDialogs
 {
     /// <returns>The local path or <see langword="null"/> when the user cancels</returns>
     Task<string?> PickExportFolderAsync();
+
+    Task<bool> ConfirmAsync(string title, string message, string action);
 }
 
 public sealed partial class ContentDialogs : IScreenshotDialogs

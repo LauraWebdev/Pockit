@@ -97,6 +97,21 @@ public sealed class ScreenshotLibrary(PocketPaths paths)
         return game.Length > 0 ? game + "_" + screenshot.FileName : screenshot.FileName;
     }
 
+    /// <summary>Deletes a <paramref name="screenshot"/></summary>
+    /// <exception cref="ArgumentException">The file isn't in the screenshots folder</exception>
+    /// <exception cref="IOException">The card can't be written</exception>
+    /// <exception cref="UnauthorizedAccessException">The card can't be written</exception>
+    public void Delete(Screenshot screenshot)
+    {
+        var path = Path.GetFullPath(screenshot.Path);
+        if (!string.Equals(Path.GetDirectoryName(path), Path.GetFullPath(FolderPath), StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException($"{screenshot.FileName} isn't in the screenshots folder.", nameof(screenshot));
+        }
+
+        File.Delete(path);
+    }
+
     private static async Task<Screenshot> ReadAsync(FileInfo file, CancellationToken cancellationToken)
     {
         using var handle = File.OpenHandle(file.FullName, options: FileOptions.Asynchronous);

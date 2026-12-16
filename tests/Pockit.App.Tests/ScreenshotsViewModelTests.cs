@@ -345,6 +345,39 @@ public sealed class ScreenshotsViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Delete_AsksAndRemovesTheSelection()
+    {
+        var vm = await LoadAsync();
+        Shot(vm, "Tetris").IsSelected = true;
+        Shot(vm, "Super Metroid").IsSelected = true;
+
+        _env.Dialogs.Answer = false;
+        await vm.DeleteSelectedCommand.ExecuteAsync(null);
+        Assert.Equal(4, vm.All.Count);
+
+        _env.Dialogs.Answer = true;
+        await vm.DeleteSelectedCommand.ExecuteAsync(null);
+
+        Assert.Equal(["Delete 2 screenshots?", "Delete 2 screenshots?"], _env.Dialogs.Asked);
+        Assert.Equal(["Pokémon Gold", ScreenshotItemViewModel.UnknownGame], Games(vm));
+        Assert.False(File.Exists(_env.Paths.Resolve("Memories/Screenshots/20261103_120000.png")));
+        Assert.False(vm.IsSelecting);
+    }
+
+    [AvaloniaFact]
+    public async Task Delete_InTheViewerShowsTheNextOne()
+    {
+        var vm = await LoadAsync();
+        vm.OpenCommand.Execute(Shot(vm, "Super Metroid"));
+
+        await vm.Viewer!.DeleteCommand.ExecuteAsync(null);
+
+        Assert.Equal(["Delete this screenshot?"], _env.Dialogs.Asked);
+        Assert.Equal("Tetris", vm.Viewer!.Current.Game);
+        Assert.Equal(3, vm.Viewer.Items.Count);
+    }
+
+    [AvaloniaFact]
     public async Task Picture_LoadsAndMarksBrokenFiles()
     {
         var vm = await LoadAsync();

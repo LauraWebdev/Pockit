@@ -119,6 +119,7 @@ public sealed class ScreenshotsViewTests : IDisposable
         var texts = VisibleTexts(window);
         Assert.Contains("2 selected", texts);
         Assert.NotNull(VisibleButton(window, "Select all"));
+        Assert.NotNull(VisibleButton(window, "Delete"));
         Assert.False(window.GetVisualDescendants().OfType<TextBox>().First().IsEffectivelyVisible);
 
         window.GetVisualDescendants().OfType<CheckBox>().First(c => c.IsChecked == true).Focus();

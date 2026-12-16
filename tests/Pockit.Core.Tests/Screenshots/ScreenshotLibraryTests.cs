@@ -168,4 +168,25 @@ public sealed class ScreenshotLibraryTests : IDisposable
 
         Assert.Equal(new string('a', 60) + "_shot.png", ScreenshotLibrary.ExportFileName(screenshot));
     }
+
+    [Fact]
+    public async Task Delete_RemovesTheFile()
+    {
+        Write("a.png", Png(160, 144));
+        var screenshot = Assert.Single(await _library.LoadAllAsync());
+
+        _library.Delete(screenshot);
+
+        Assert.Empty(await _library.LoadAllAsync());
+    }
+
+    [Fact]
+    public void Delete_RefusesFilesOutsideTheFolder()
+    {
+        var outside = Path.Combine(_temp.Path, "a.png");
+        File.WriteAllBytes(outside, [1]);
+
+        Assert.Throws<ArgumentException>(() => _library.Delete(new Screenshot(outside, DateTimeOffset.Now, 1, 0, 0, 0, 0, ScreenshotMetadata.Empty)));
+        Assert.True(File.Exists(outside));
+    }
 }

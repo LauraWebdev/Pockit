@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -121,6 +122,31 @@ public sealed partial class ScreenshotViewerViewModel : ViewModelBase
 
     [RelayCommand]
     private Task CopyAsync() => Owner.CopyAsync([Current]);
+
+    [RelayCommand]
+    private Task DeleteAsync() => Owner.DeleteAsync([Current]);
+
+    internal void Remove(IReadOnlyList<ScreenshotItemViewModel> deleted)
+    {
+        var index = Items.IndexOf(Current);
+        foreach (var item in deleted)
+        {
+            Items.Remove(item);
+        }
+
+        if (Items.Count == 0)
+        {
+            Owner.CloseViewer();
+            return;
+        }
+
+        if (deleted.Contains(Current))
+        {
+            Current = Items[Math.Min(index, Items.Count - 1)];
+        }
+
+        OnPropertyChanged(nameof(HasMany));
+    }
 
     partial void OnCurrentChanged(ScreenshotItemViewModel value) => Export = Owner.Choices(_ => ExportHeading, [value]);
 

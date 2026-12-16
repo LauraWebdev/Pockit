@@ -157,7 +157,7 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSelecting), nameof(ShowsFilters), nameof(SelectionText))]
-    [NotifyCanExecuteChangedFor(nameof(CopySelectedCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CopySelectedCommand), nameof(DeleteSelectedCommand))]
     public partial int SelectedCount { get; private set; }
 
     public bool IsSelecting => SelectedCount > 0;
@@ -323,6 +323,49 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
         }
     }
 
+    /// <returns><see langword="true"/> when the screenshots are deleted</returns>
+    public async Task<bool> DeleteAsync(IReadOnlyList<ScreenshotItemViewModel> items)
+    {
+        if (items.Count == 0)
+        {
+            return false;
+        }
+
+        var (title, message) = items.Count == 1
+            ? ("Delete this screenshot?", "Pockit deletes it from the card. You can't undo this.")
+            : ($"Delete {items.Count} screenshots?", "Pockit deletes them from the card. You can't undo this.");
+        if (!await Services.Dialogs.ConfirmAsync(title, message, "Delete"))
+        {
+            return false;
+        }
+
+        var deleted = new List<ScreenshotItemViewModel>();
+        try
+        {
+            foreach (var item in items)
+            {
+                Library.Delete(item.Screenshot);
+                deleted.Add(item);
+            }
+
+            IsErrorOpen = false;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowCardError();
+        }
+
+        _items.RemoveAll(deleted.Contains);
+        foreach (var item in deleted)
+        {
+            item.IsSelected = false;
+        }
+
+        Viewer?.Remove(deleted);
+        Rebuild();
+        return deleted.Count == items.Count;
+    }
+
     internal void OnSelectionChanged()
     {
         if (_isSelecting)
@@ -357,6 +400,8 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
         IsErrorOpen = true;
     }
 
+    internal void ShowCardError() => ShowError("Can't write to the card", $"Pockit couldn't change files on {Library.Paths.Root}. Check that the card is inserted and isn't write-protected.");
+
     internal ScreenshotExportChoices Choices(Func<int, string> heading, IReadOnlyList<ScreenshotItemViewModel> items)
     {
         var screenshots = items.Where(i => !i.IsBroken).Select(i => i.Screenshot).ToList();
@@ -388,6 +433,9 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
 
     [RelayCommand(CanExecute = nameof(IsSelecting))]
     private Task CopySelectedAsync() => CopyAsync(Selected);
+
+    [RelayCommand(CanExecute = nameof(IsSelecting))]
+    private Task DeleteSelectedAsync() => DeleteAsync(Selected);
 
     [RelayCommand]
     private async Task OpenNoticeFolderAsync()
@@ -541,5 +589,7 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
     private sealed class NoDialogs : IScreenshotDialogs
     {
         public Task<string?> PickExportFolderAsync() => Task.FromResult<string?>(null);
+
+        public Task<bool> ConfirmAsync(string title, string message, string action) => Task.FromResult(false);
     }
 }
