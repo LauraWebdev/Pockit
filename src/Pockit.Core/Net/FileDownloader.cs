@@ -1,18 +1,22 @@
 using System.Security.Cryptography;
+using Pockit.Core.Storage;
 
 namespace Pockit.Core.Net;
 
 /// <summary>Progress of a download</summary>
+/// <param name="BytesReceived">Bytes that are written</param>
 /// <param name="TotalBytes">The file size, or <see langword="null"/> when unknown</param>
-public readonly record struct DownloadProgress(long BytesReceived, long? TotalBytes);
+/// <param name="WriteBytesPerSecond">The write speed or <see langword="null"/> while unknown</param>
+public readonly record struct DownloadProgress(long BytesReceived, long? TotalBytes, double? WriteBytesPerSecond = null)
+{
+    public bool IsWritingSlowly => WriteBytesPerSecond < WriteSpeed.SlowBytesPerSecond;
+}
 
 public sealed class ChecksumMismatchException(string message) : Exception(message);
 
 /// <summary>Downloads a file</summary>
 public sealed class FileDownloader(HttpClient http)
 {
-    private const int BufferSize = 81920;
-
     /// <param name="url">The file to download</param>
     /// <param name="targetPath">Target location. An existing file is replaced</param>
     /// <param name="expectedMd5">The MD5 as hex, or <see langword="null"/> to skip the check</param>
@@ -34,26 +38,20 @@ public sealed class FileDownloader(HttpClient http)
             response.EnsureSuccessStatusCode();
             var total = response.Content.Headers.ContentLength;
             
-            using var md5 = IncrementalHash.CreateHash(HashAlgorithmName.MD5);
+            using var md5 = MD5.Create();
             await using (var source = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
-            await using (var target = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, BufferSize, useAsync: true))
+            await using (var hashed = new CryptoStream(source, md5, CryptoStreamMode.Read))
             {
-                var buffer = new byte[BufferSize];
-                long received = 0;
-                progress?.Report(new DownloadProgress(0, total));
 
-                int read;
-                while ((read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
-                {
-                    await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-                    md5.AppendData(buffer, 0, read);
-                    received += read;
-                    progress?.Report(new DownloadProgress(received, total));
-                }
+                var writer = new CardWriter();
+                progress?.Report(new DownloadProgress(0, total));
+                await writer.WriteAsync(hashed, tempPath,
+                    progress is null ? null : () => progress.Report(new DownloadProgress(writer.BytesWritten, total, writer.Speed.BytesPerSecond)),
+                    cancellationToken).ConfigureAwait(false);
             }
 
             // Check MD5
-            var hash = Convert.ToHexStringLower(md5.GetHashAndReset());
+            var hash = Convert.ToHexStringLower(md5.Hash!);
             if (expectedMd5 is not null && !string.Equals(hash, expectedMd5, StringComparison.OrdinalIgnoreCase))
             {
                 throw new ChecksumMismatchException($"{Path.GetFileName(targetPath)} has the MD5 {hash}, expected {expectedMd5}.");

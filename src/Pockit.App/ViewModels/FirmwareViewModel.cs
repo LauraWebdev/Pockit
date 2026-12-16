@@ -26,6 +26,7 @@ public sealed partial class FirmwareViewModel : ViewModelBase
     private readonly Dictionary<string, FirmwareDetails> _details = new(StringComparer.Ordinal);
     private CancellationTokenSource? _downloadCancel;
     private string? _downloadingName;
+    private bool _isWritingSlowly;
     private Func<Task>? _retry;
     private bool _readyDismissed;
     private Task? _firstLoad;
@@ -263,6 +264,7 @@ public sealed partial class FirmwareViewModel : ViewModelBase
         _downloadingName = release.Name;
         DownloadTitle = $"Firmware {release.Name}";
         DownloadStatus = $"Downloading to {RootPath}";
+        _isWritingSlowly = false;
         DownloadSizeText = null;
         DownloadProgress = 0;
         IsProgressIndeterminate = false;
@@ -441,6 +443,12 @@ public sealed partial class FirmwareViewModel : ViewModelBase
 
     private void ShowProgress(DownloadProgress progress)
     {
+        if (progress.IsWritingSlowly && !_isWritingSlowly)
+        {
+            _isWritingSlowly = true;
+            DownloadStatus = $"{RootPath} has a slow write speed. A common reason is a bad USB cable, try another cable or USB port.";
+        }
+
         if (progress.TotalBytes is > 0 and var total)
         {
             IsProgressIndeterminate = false;
