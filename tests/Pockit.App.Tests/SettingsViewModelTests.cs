@@ -118,4 +118,17 @@ public sealed class SettingsViewModelTests : IDisposable
         Assert.False(Store.Load().UseBuiltInPackSource);
         Assert.Equal("No source is on, so no packs are offered", vm.PackSourcesDescription);
     }
+
+    [Fact]
+    public async Task SetSaveBackupFolder_SavesIt()
+    {
+        var vm = Create();
+        Assert.Null(vm.SaveBackupFolder);
+
+        vm.SetSaveBackupFolder(_temp.Path);
+        await vm.LastSave;
+
+        Assert.Equal(_temp.Path, vm.SaveBackupFolder);
+        Assert.Equal(_temp.Path, Store.Load().SaveBackupFolder);
+    }
 }

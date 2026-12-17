@@ -284,6 +284,19 @@ public sealed partial class SettingsViewModel : ViewModelBase
         LastSave = SaveAsync();
     }
 
+    public string? SaveBackupFolder => _settings.SaveBackupFolder;
+
+    public void SetSaveBackupFolder(string? folder)
+    {
+        if (folder == _settings.SaveBackupFolder)
+        {
+            return;
+        }
+
+        _settings = _settings with { SaveBackupFolder = folder };
+        LastSave = SaveAsync();
+    }
+
     [RelayCommand]
     private async Task OpenDataFolderAsync()
     {
