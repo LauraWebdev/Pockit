@@ -28,6 +28,8 @@ public sealed record PocketPaths(string Root)
 
     public string Screenshots => Path.Combine(Memories, "Screenshots");
 
+    public string SaveStates => Path.Combine(Memories, "Save States");
+
     /// <summary><c>Cores/{coreId}</c></summary>
     public string Core(string coreId) => Path.Combine(Cores, CheckName(coreId));
 
