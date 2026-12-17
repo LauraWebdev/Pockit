@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -28,10 +29,14 @@ public sealed partial class GameSavesViewModel : ViewModelBase
 {
     public const string AllPlatforms = "All platforms";
 
+    public static TimeSpan NoticeDuration { get; } = TimeSpan.FromSeconds(7);
+
     private readonly SettingsViewModel _settings;
     private List<SaveRowViewModel> _rows = [];
+    private DateTimeOffset? _lastBackup;
     private Task? _firstLoad;
     private bool _reloadPending;
+    private int _notice;
 
     public GameSavesViewModel() : this(new PocketPaths(@"E:\"), DesignServices(), new SettingsViewModel())
     {
@@ -114,7 +119,12 @@ public sealed partial class GameSavesViewModel : ViewModelBase
     public partial GroupOption<SaveRowViewModel> SelectedGroup { get; set; }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(BackUpNowCommand))]
     public partial bool IsLoading { get; private set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(BackUpNowCommand))]
+    public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSaves))]
@@ -124,6 +134,25 @@ public sealed partial class GameSavesViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial bool IsSearchEmpty { get; private set; }
+
+    // Backup
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBackupNeeded), nameof(BackupTitle))]
+    [NotifyCanExecuteChangedFor(nameof(BackUpNowCommand))]
+    public partial int UnbackedCount { get; private set; }
+
+    public bool IsBackupNeeded => UnbackedCount > 0;
+
+    public string BackupTitle => UnbackedCount switch
+    {
+        0 => "All saves are backed up",
+        1 => "1 save isn't backed up yet",
+        var count => string.Create(CultureInfo.CurrentCulture, $"{count} saves aren't backed up yet"),
+    };
+
+    [ObservableProperty]
+    public partial string BackupCaption { get; private set; } = string.Empty;
 
     // Message bars
 
@@ -135,6 +164,21 @@ public sealed partial class GameSavesViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsNoticeOpen { get; set; }
+
+    [ObservableProperty]
+    public partial string? NoticeTitle { get; private set; }
+
+    [ObservableProperty]
+    public partial string? NoticeMessage { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNoticeFolder))]
+    public partial string? NoticeFolder { get; private set; }
+
+    public bool HasNoticeFolder => NoticeFolder is not null;
 
     public Task EnsureLoadedAsync() => _firstLoad ??= LoadAsync();
 
@@ -202,9 +246,57 @@ public sealed partial class GameSavesViewModel : ViewModelBase
         }
     }
 
+    public async Task<bool> BackUpAsync(IReadOnlyList<SaveRowViewModel> rows)
+    {
+        var store = Store;
+        var now = Services.Time.GetUtcNow();
+        var done = 0;
+        IsBusy = true;
+        try
+        {
+            foreach (var row in rows.Where(r => !r.IsBackedUp))
+            {
+                var save = row.Save;
+                row.Status = await Task.Run(async () =>
+                {
+                    var (version, _) = await store.BackUpAsync(save, now);
+                    return new SaveBackupStatus(save, store.Versions(save), version);
+                });
+                done++;
+            }
+
+            if (done > 0)
+            {
+                ShowNotice(done == 1 ? "Backed up 1 save" : $"Backed up {done} saves", $"The versions are in {store.Folder}.", store.Folder);
+            }
+
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowError("Can't back up the saves", $"Pockit couldn't copy the saves to {store.Folder}. Check that the card is inserted and that the folder can be written.");
+            return false;
+        }
+        finally
+        {
+            IsBusy = false;
+            Refresh();
+        }
+    }
+
     internal DateTimeOffset Local(DateTimeOffset time) => TimeZoneInfo.ConvertTime(time, Services.Time.LocalTimeZone);
 
     internal DateTime Today => Services.Time.GetLocalNow().Date;
+
+    internal void ShowNotice(string title, string message, string? folder = null)
+    {
+        NoticeTitle = title;
+        NoticeMessage = message;
+        NoticeFolder = folder;
+        IsNoticeOpen = true;
+        var notice = ++_notice;
+        _ = CloseNoticeLaterAsync(notice);
+    }
 
     internal void ShowError(string title, string message)
     {
@@ -214,6 +306,40 @@ public sealed partial class GameSavesViewModel : ViewModelBase
     }
 
     // Commands
+
+    [RelayCommand(CanExecute = nameof(CanBackUp))]
+    private Task BackUpNowAsync() => BackUpAsync(_rows);
+
+    private bool CanBackUp() => IsBackupNeeded && !IsBusy && !IsLoading;
+
+    [RelayCommand]
+    private async Task OpenBackupFolderAsync()
+    {
+        try
+        {
+            Directory.CreateDirectory(BackupFolder);
+            await Services.OpenFolder(BackupFolder);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            ShowError("Can't open the backup folder", $"Pockit couldn't create {BackupFolder}. {e.Message}");
+        }
+    }
+
+    [RelayCommand]
+    private async Task ChangeBackupFolderAsync()
+    {
+        var old = BackupFolder;
+        if (await Services.Dialogs.PickSaveFolderAsync("Choose where to keep the versions of your saves") is not { } folder
+            || string.Equals(Path.GetFullPath(folder), Path.GetFullPath(old), StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _settings.SetSaveBackupFolder(folder);
+        await LoadAsync();
+        ShowNotice("Changed the backup folder", $"New versions go to {folder}. The versions in {old} are not moved.", folder);
+    }
 
     [RelayCommand]
     private void ClearSearch()
@@ -226,6 +352,15 @@ public sealed partial class GameSavesViewModel : ViewModelBase
     {
         ClearSearch();
         SelectedGroup = GroupOptions[0];
+    }
+
+    [RelayCommand]
+    private async Task OpenNoticeFolderAsync()
+    {
+        if (NoticeFolder is { } folder)
+        {
+            await Services.OpenFolder(folder);
+        }
     }
 
     partial void OnIsLoadingChanged(bool value) => IsEmpty = _rows.Count == 0 && !value;
@@ -255,6 +390,9 @@ public sealed partial class GameSavesViewModel : ViewModelBase
     private void Refresh()
     {
         Count = _rows.Count;
+        UnbackedCount = _rows.Count(r => !r.IsBackedUp);
+        _lastBackup = _rows.SelectMany(r => r.Status.Versions).Select(v => (DateTimeOffset?)v.BackedUpAt).Max();
+        BackupCaption = _lastBackup is { } last ? $"Last backup {RelativeDate.Long(Local(last), Today)} · Versions are kept in {BackupFolder}" : $"No backup yet · Versions are kept in {BackupFolder}";
         ApplyFilter();
     }
 
@@ -285,6 +423,15 @@ public sealed partial class GameSavesViewModel : ViewModelBase
         Items = items;
         IsSearchEmpty = sorted.Count == 0 && _rows.Count > 0;
         IsEmpty = _rows.Count == 0 && !IsLoading;
+    }
+
+    private async Task CloseNoticeLaterAsync(int notice)
+    {
+        await Task.Delay(NoticeDuration);
+        if (notice == _notice)
+        {
+            IsNoticeOpen = false;
+        }
     }
 
     internal static SaveServices DesignServices() => new(new NoDialogs(), _ => Task.CompletedTask, TimeProvider.System, @"C:\Users\You\Documents\Pockit\Save backups");
