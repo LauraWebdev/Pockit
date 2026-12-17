@@ -127,4 +127,87 @@ public sealed class SaveStateLibraryTests : IDisposable
         Assert.Equal([120, 120, 120, 0xFF], pixels[lastRow..(lastRow + 4)]);
         Assert.Null(await SaveStateLibrary.ReadPictureAsync(states[1]));
     }
+
+    [Fact]
+    public async Task Delete_RemovesTheCartridgesSaveToo()
+    {
+        var state = WriteState(CartridgeName + ".sta", SaveStateFiles.Cartridge("Pokemon: Kristall-Edition"));
+        var save = WriteState(CartridgeName + ".sav", [1, 2, 3]);
+        var core = WriteState($"BitBird.GBA/{CoreName}.sta", Gba());
+
+        foreach (var loaded in await _library.LoadAllAsync())
+        {
+            _library.Delete(loaded);
+        }
+
+        Assert.False(File.Exists(state));
+        Assert.False(File.Exists(save));
+        Assert.False(File.Exists(core));
+    }
+
+    [Fact]
+    public void Delete_RefusesFilesInOtherFolders()
+    {
+        var path = Write("card/Saves/gb/common/Tetris.sta", Gba());
+        var state = new SaveState(path, DateTimeOffset.UtcNow, 1, "Tetris", null, null, string.Empty, 10, 9, true);
+
+        Assert.Throws<ArgumentException>(() => _library.Delete(state));
+        Assert.Throws<ArgumentException>(() => _library.Delete(state with { CoreId = "agg23.SNES" }));
+        Assert.True(File.Exists(path));
+    }
+
+    [Fact]
+    public async Task Export_CopiesTheStateAndTheCartridgesSave()
+    {
+        WriteState(CartridgeName + ".sta", SaveStateFiles.Cartridge("Pokemon: Kristall-Edition"));
+        WriteState(CartridgeName + ".sav", [1, 2, 3]);
+        var folder = Directory.CreateDirectory(Path.Combine(_temp.Path, "export")).FullName;
+
+        SaveStateLibrary.Export(Assert.Single(await _library.LoadAllAsync()), folder);
+
+        Assert.Equal([CartridgeName + ".sav", CartridgeName + ".sta"], Directory.GetFiles(folder).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task Import_PutsTheStateOfACoreInTheCoresFolder()
+    {
+        var saved = new DateTime(2026, 12, 15, 16, 15, 50, DateTimeKind.Utc);
+        var source = Write($"pc/{CoreName}.sta", Gba());
+        File.SetLastWriteTimeUtc(source, saved);
+
+        Assert.Equal(SaveStateImport.Imported, await _library.ImportAsync(source));
+
+        var state = Assert.Single(await _library.LoadAllAsync());
+        Assert.Equal(Path.Combine(Folder, "BitBird.GBA", CoreName + ".sta"), state.Path);
+        Assert.Equal(saved, state.SavedAt.UtcDateTime);
+        Assert.Equal(SaveStateImport.AlreadyOnCard, await _library.ImportAsync(source));
+    }
+
+    [Fact]
+    public async Task Import_PutsTheStateOfACartridgeNextToItsSave()
+    {
+        var source = Write($"pc/{CartridgeName}.sta", SaveStateFiles.Cartridge("Pokemon: Kristall-Edition"));
+        Write($"pc/{CartridgeName}.sav", [1, 2, 3]);
+
+        Assert.Equal(SaveStateImport.Imported, await _library.ImportAsync(source));
+
+        Assert.Equal([CartridgeName + ".sav", CartridgeName + ".sta"], Directory.GetFiles(Folder).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task Import_RefusesOtherFilesAndFullFolders()
+    {
+        Assert.Equal(SaveStateImport.NotASaveState, await _library.ImportAsync(Write("pc/picture.sta", new byte[600])));
+        Assert.Equal(SaveStateImport.NotASaveState, await _library.ImportAsync(Write("pc/state.bin", Gba())));
+        Assert.Equal(SaveStateImport.NotASaveState, await _library.ImportAsync(
+            Write("pc/nocore.sta", SaveStateFiles.Core(string.Empty, string.Empty, "1.0", "Game.gba", "gba", "Game Boy Advance"))));
+
+        for (var i = 0; i < SaveState.SlotLimit; i++)
+        {
+            WriteState($"BitBird.GBA/{i}.sta", [1]);
+        }
+
+        Assert.Equal(SaveStateImport.NoSlotLeft, await _library.ImportAsync(Write($"pc/{CoreName}.sta", Gba())));
+        Assert.False(Directory.Exists(Path.Combine(_temp.Path, "card", "Memories", "Save States", "agg23.SNES")));
+    }
 }

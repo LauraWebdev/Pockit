@@ -4,6 +4,14 @@ using Pockit.Core.Text;
 
 namespace Pockit.Core.SaveStates;
 
+public enum SaveStateImport
+{
+    Imported,
+    AlreadyOnCard,
+    NotASaveState,
+    NoSlotLeft,
+}
+
 /// <summary>The save states in <c>Memories/Save States</c></summary>
 public sealed class SaveStateLibrary(PocketPaths paths)
 {
@@ -60,9 +68,100 @@ public sealed class SaveStateLibrary(PocketPaths paths)
     /// <summary>The state's file, and the cartridge save next to it</summary>
     public static IReadOnlyList<string> FilesOf(SaveState state) => state.IsCartridge && File.Exists(state.SavePath) ? [state.Path, state.SavePath] : [state.Path];
 
+    /// <exception cref="ArgumentException">The file isn't in the save states folder</exception>
+    /// <exception cref="IOException">The card can't be written</exception>
+    /// <exception cref="UnauthorizedAccessException">The card can't be written</exception>
+    public void Delete(SaveState state)
+    {
+        var folder = Path.GetDirectoryName(Path.GetFullPath(state.Path));
+        var root = Path.GetFullPath(FolderPath);
+        var expected = state.CoreId is { } coreId ? Path.Combine(root, coreId) : root;
+        if (!string.Equals(folder, expected, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException($"{state.FileName} isn't in the save states folder.", nameof(state));
+        }
+
+        foreach (var file in FilesOf(state))
+        {
+            File.Delete(file);
+        }
+    }
+
+    /// <exception cref="IOException">A file can't be read or written</exception>
+    /// <exception cref="UnauthorizedAccessException">A file can't be read or written</exception>
+    public static void Export(SaveState state, string folder)
+    {
+        foreach (var file in FilesOf(state))
+        {
+            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)), overwrite: true);
+        }
+    }
+
+    /// <exception cref="IOException">A file can't be read or written</exception>
+    /// <exception cref="UnauthorizedAccessException">A file can't be read or written</exception>
+    public async Task<SaveStateImport> ImportAsync(string sourcePath, CancellationToken cancellationToken = default)
+    {
+        if (!Path.GetExtension(sourcePath).Equals(SaveState.Extension, StringComparison.OrdinalIgnoreCase) || await ReadHeaderAsync(sourcePath, null, cancellationToken).ConfigureAwait(false) is not { } header)
+        {
+            return SaveStateImport.NotASaveState;
+        }
+
+        // Cartridge saves have a different file location
+        string folder;
+        if (header.IsCartridge)
+        {
+            folder = FolderPath;
+        }
+        else if (header.CoreId is { } coreId && coreId.IndexOfAny(Path.GetInvalidFileNameChars()) < 0)
+        {
+            folder = Path.Combine(FolderPath, coreId);
+        }
+        else
+        {
+            return SaveStateImport.NotASaveState;
+        }
+
+        var target = Path.Combine(folder, Path.GetFileName(sourcePath));
+        if (File.Exists(target))
+        {
+            return SaveStateImport.AlreadyOnCard;
+        }
+
+        if (Directory.Exists(folder) && StateFiles(new DirectoryInfo(folder)).Count() >= SaveState.SlotLimit)
+        {
+            return SaveStateImport.NoSlotLeft;
+        }
+
+        Directory.CreateDirectory(folder);
+        var save = Path.ChangeExtension(sourcePath, ".sav");
+        if (header.IsCartridge && File.Exists(save))
+        {
+            await CopyToCardAsync(save, Path.ChangeExtension(target, ".sav"), cancellationToken).ConfigureAwait(false);
+        }
+
+        await CopyToCardAsync(sourcePath, target, cancellationToken).ConfigureAwait(false);
+        return SaveStateImport.Imported;
+    }
+
     private static IEnumerable<FileInfo> StateFiles(DirectoryInfo folder) => folder.EnumerateFiles()
         // Skip dot files
         .Where(file => !file.Name.StartsWith('.') && file.Extension.Equals(SaveState.Extension, StringComparison.OrdinalIgnoreCase));
+
+    private static async Task CopyToCardAsync(string sourcePath, string targetPath, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
+            await new CardWriter().WriteAsync(source, targetPath, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            File.Delete(targetPath);
+            throw;
+        }
+
+        File.SetLastWriteTimeUtc(targetPath, File.GetLastWriteTimeUtc(sourcePath));
+    }
 
     private static async Task<SaveStateHeader?> ReadHeaderAsync(string path, bool? isCartridge, CancellationToken cancellationToken)
     {
