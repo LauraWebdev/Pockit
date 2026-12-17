@@ -114,6 +114,16 @@ public sealed class CoresTestEnvironment : IDisposable
 
     public ScreenshotsViewModel CreateScreenshots() => new(Paths, ScreenshotServices);
 
+    public string BackupFolder => Path.Combine(_temp.Path, "save backups");
+
+    public SaveServices SaveServices => new(Dialogs, path => { OpenedFolders.Add(path); return Task.CompletedTask; }, Time, BackupFolder);
+
+    public void WriteSave(string relativePath, string content, DateTimeOffset changedAt)
+    {
+        Write("Saves/" + relativePath, content);
+        File.SetLastWriteTimeUtc(Paths.Resolve("Saves/" + relativePath), changedAt.UtcDateTime);
+    }
+
     /// <summary>Fake clock for test</summary>
     public FakeTime Time { get; } = new(new DateTimeOffset(2026, 12, 15, 18, 30, 0, TimeSpan.Zero));
 
@@ -333,7 +343,6 @@ public sealed class CoresTestEnvironment : IDisposable
     }
 }
 
-
 public sealed class FakeTime(DateTimeOffset now) : TimeProvider
 {
     public DateTimeOffset Now { get; set; } = now;
@@ -343,8 +352,22 @@ public sealed class FakeTime(DateTimeOffset now) : TimeProvider
     public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
 }
 
-public sealed class FakeDialogs : ICoreDialogs, IPlatformDialogs, IPaletteDialogs, IScreenshotDialogs
+public sealed class FakeDialogs : ICoreDialogs, IPlatformDialogs, IPaletteDialogs, IScreenshotDialogs, ISaveDialogs
 {
+    public string? SaveFolder { get; set; }
+
+    public string? SaveFile { get; set; }
+
+    public IReadOnlyList<string> SaveStates { get; set; } = [];
+
+    public List<string> Messages { get; } = [];
+
+    public Task<string?> PickSaveFolderAsync(string title) => Task.FromResult(SaveFolder);
+
+    public Task<string?> PickSaveFileAsync(string title) => Task.FromResult(SaveFile);
+
+    public Task<IReadOnlyList<string>> PickSaveStatesAsync() => Task.FromResult(SaveStates);
+
     public string? ExportFolder { get; set; }
 
     public Task<string?> PickExportFolderAsync() => Task.FromResult(ExportFolder);
@@ -395,6 +418,7 @@ public sealed class FakeDialogs : ICoreDialogs, IPlatformDialogs, IPaletteDialog
     public Task<bool> ConfirmAsync(string title, string message, string action)
     {
         Asked.Add(title);
+        Messages.Add(message);
         return Task.FromResult(Answer);
     }
 }
