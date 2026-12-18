@@ -1,6 +1,7 @@
 using Avalonia.Headless.XUnit;
 using Pockit.App.ViewModels;
 using Pockit.Core.SaveStates;
+using Pockit.Core.Tests;
 using Pockit.Core.Tests.SaveStates;
 
 namespace Pockit.App.Tests;
@@ -14,6 +15,7 @@ public sealed class MemoriesViewModelTests : IDisposable
     private static readonly DateTimeOffset Now = new(2026, 12, 15, 18, 30, 0, TimeSpan.Zero);
 
     private readonly CoresTestEnvironment _env = new();
+    private readonly TempDirectory _export = new();
 
     public MemoriesViewModelTests()
     {
@@ -28,6 +30,7 @@ public sealed class MemoriesViewModelTests : IDisposable
     public void Dispose()
     {
         _env.Dispose();
+        _export.Dispose();
     }
 
     private async Task<MemoriesViewModel> LoadAsync()
@@ -76,6 +79,7 @@ public sealed class MemoriesViewModelTests : IDisposable
         Assert.True(vm.IsEmpty);
         Assert.False(vm.ShowsFilters);
         Assert.Empty(vm.Groups);
+        Assert.False(vm.ExportAllCommand.CanExecute(null));
     }
 
     [AvaloniaFact]
@@ -186,6 +190,83 @@ public sealed class MemoriesViewModelTests : IDisposable
 
         vm.SearchText = "wario";
         Assert.Equal(1, vm.SelectedCount);
+    }
+
+    [AvaloniaFact]
+    public async Task Export_CopiesTheMemoriesAndCartridgeSaves()
+    {
+        var vm = await LoadAsync();
+
+        await vm.ExportAllCommand.ExecuteAsync(null);
+        Assert.Empty(Directory.GetFiles(_export.Path));
+
+        _env.Dialogs.SaveFolder = _export.Path;
+        Memory(vm, "Pokemon").IsSelected = true;
+        await vm.ExportSelectedCommand.ExecuteAsync(null);
+
+        Assert.Equal([Kristall + ".sav", Kristall + ".sta"], Directory.GetFiles(_export.Path).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal("Exported 1 memory", vm.NoticeTitle);
+
+        await vm.ExportAllCommand.ExecuteAsync(null);
+        Assert.Equal(5, Directory.GetFiles(_export.Path).Length);
+        Assert.Equal("Exported 4 memories", vm.NoticeTitle);
+        await vm.OpenNoticeFolderCommand.ExecuteAsync(null);
+        Assert.Equal([_export.Path], _env.OpenedFolders);
+    }
+
+    [AvaloniaFact]
+    public async Task Import_CopiesMemoriesToTheCard()
+    {
+        var vm = await LoadAsync();
+        var metroid = Path.Combine(_export.Path, "20261201_100000_USR_00000000_Super Metroid.sta");
+        File.WriteAllBytes(metroid, SaveStateFiles.Core("agg23", "SNES", "0.5.0", "Super Metroid.sfc", "snes", "Super Nintendo"));
+        var other = Path.Combine(_export.Path, "notes.sta");
+        File.WriteAllText(other, "not a memory");
+
+        await vm.ImportCommand.ExecuteAsync(null);
+        Assert.Equal(4, vm.Count);
+
+        _env.Dialogs.SaveStates = [metroid, other, _env.Paths.Resolve($"Memories/Save States/{Wario}.sta")];
+        await vm.ImportCommand.ExecuteAsync(null);
+
+        Assert.Equal(5, vm.Count);
+        Assert.True(File.Exists(_env.Paths.Resolve("Memories/Save States/agg23.SNES/20261201_100000_USR_00000000_Super Metroid.sta")));
+        Assert.Equal("Imported 1 memory", vm.NoticeTitle);
+        Assert.Equal("Skipped: 1 is already on the card, 1 isn't a Pocket memory.", vm.NoticeMessage);
+        Assert.Equal("2 of 128 slots", vm.Groups.Single(g => g.Title == "agg23.SNES").SlotText);
+
+        _env.Dialogs.SaveStates = [other];
+        await vm.ImportCommand.ExecuteAsync(null);
+        Assert.Equal("Nothing was imported", vm.ErrorTitle);
+        Assert.Equal("Skipped: 1 isn't a Pocket memory.", vm.ErrorMessage);
+    }
+
+    [AvaloniaFact]
+    public async Task Delete_AsksAndRemovesTheMemories()
+    {
+        var vm = await LoadAsync();
+        vm.OpenCommand.Execute(Memory(vm, "Pokemon"));
+
+        _env.Dialogs.Answer = false;
+        await vm.DeleteDetailsCommand.ExecuteAsync(null);
+        Assert.Equal(4, vm.Count);
+
+        _env.Dialogs.Answer = true;
+        await vm.DeleteDetailsCommand.ExecuteAsync(null);
+
+        Assert.Null(vm.Details);
+        Assert.False(File.Exists(_env.Paths.Resolve($"Memories/Save States/{Kristall}.sta")));
+        Assert.False(File.Exists(_env.Paths.Resolve($"Memories/Save States/{Kristall}.sav")));
+        Assert.Equal("1 of 128 slots", vm.Groups[0].SlotText);
+
+        Memory(vm, "Wario").IsSelected = true;
+        Memory(vm, "broken").IsSelected = true;
+        await vm.DeleteSelectedCommand.ExecuteAsync(null);
+
+        Assert.Equal(["Delete this memory?", "Delete this memory?", "Delete 2 memories?"], _env.Dialogs.Asked);
+        Assert.Equal(["Donkey Kong Country (Europe) (En,Fr,De,Es,It)"], Games(vm));
+        Assert.False(vm.IsSelecting);
+        Assert.Equal(1, vm.Count);
     }
 
     [AvaloniaFact]

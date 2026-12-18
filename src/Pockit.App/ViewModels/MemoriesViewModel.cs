@@ -22,9 +22,12 @@ public sealed partial class MemoriesViewModel : ViewModelBase
     public const string AllPlatforms = "All platforms";
     public const string CartridgeSubtitle = "Games played from a cartridge";
 
+    public static TimeSpan NoticeDuration { get; } = TimeSpan.FromSeconds(7);
+
     private List<MemoryItemViewModel> _items = [];
     private Task? _firstLoad;
     private bool _reloadPending;
+    private int _notice;
     private bool _isSelecting;
 
     public MemoriesViewModel() : this(new PocketPaths(@"E:\"), GameSavesViewModel.DesignServices())
@@ -77,6 +80,7 @@ public sealed partial class MemoriesViewModel : ViewModelBase
     public partial IReadOnlyList<MemoryGroupViewModel> Groups { get; private set; } = [];
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ExportAllCommand))]
     public partial int Count { get; private set; }
 
     [ObservableProperty]
@@ -107,6 +111,9 @@ public sealed partial class MemoriesViewModel : ViewModelBase
     public partial bool IsLoading { get; private set; }
 
     [ObservableProperty]
+    public partial bool IsBusy { get; private set; }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasMemories))]
     public partial bool IsEmpty { get; private set; }
 
@@ -119,6 +126,7 @@ public sealed partial class MemoriesViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSelecting), nameof(ShowsFilters), nameof(SelectionText))]
+    [NotifyCanExecuteChangedFor(nameof(ExportSelectedCommand), nameof(DeleteSelectedCommand))]
     public partial int SelectedCount { get; private set; }
 
     public bool IsSelecting => SelectedCount > 0;
@@ -147,6 +155,21 @@ public sealed partial class MemoriesViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsNoticeOpen { get; set; }
+
+    [ObservableProperty]
+    public partial string? NoticeTitle { get; private set; }
+
+    [ObservableProperty]
+    public partial string? NoticeMessage { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNoticeFolder))]
+    public partial string? NoticeFolder { get; private set; }
+
+    public bool HasNoticeFolder => NoticeFolder is not null;
 
     public static string CountText(int count) => count == 1 ? "1 memory" : string.Create(CultureInfo.CurrentCulture, $"{count} memories");
 
@@ -210,6 +233,81 @@ public sealed partial class MemoriesViewModel : ViewModelBase
         Details = item == Details ? null : item;
     }
 
+    public async Task ExportAsync(IReadOnlyList<MemoryItemViewModel> items)
+    {
+        if (items.Count == 0 || await Services.Dialogs.PickSaveFolderAsync("Choose where to export the memories") is not { } folder)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var states = items.Select(i => i.State).ToList();
+            await Task.Run(() =>
+            {
+                foreach (var state in states)
+                {
+                    SaveStateLibrary.Export(state, folder);
+                }
+            });
+
+            ShowNotice("Exported " + CountText(items.Count), $"Exported to {folder}.", folder);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            ShowError("Can't export the memories", $"Pockit couldn't copy them to {folder}. {e.Message}");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task<bool> DeleteAsync(IReadOnlyList<MemoryItemViewModel> items)
+    {
+        if (items.Count == 0)
+        {
+            return false;
+        }
+
+        var (title, message) = items.Count == 1 ? ("Delete this memory?", "Pockit deletes it from the card. You can't undo this.") : ($"Delete {items.Count} memories?", "Pockit deletes them from the card. You can't undo this.");
+        if (!await Services.Dialogs.ConfirmAsync(title, message, "Delete"))
+        {
+            return false;
+        }
+
+        var deleted = new List<MemoryItemViewModel>();
+        try
+        {
+            foreach (var item in items)
+            {
+                Library.Delete(item.State);
+                deleted.Add(item);
+            }
+
+            IsErrorOpen = false;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowCardError();
+        }
+
+        _items.RemoveAll(deleted.Contains);
+        foreach (var item in deleted)
+        {
+            item.IsSelected = false;
+        }
+
+        if (Details is { } shown && deleted.Contains(shown))
+        {
+            Details = null;
+        }
+
+        Rebuild();
+        return deleted.Count == items.Count;
+    }
+
     internal void OnSelectionChanged()
     {
         if (_isSelecting)
@@ -232,6 +330,16 @@ public sealed partial class MemoriesViewModel : ViewModelBase
 
     internal DateTimeOffset Local(DateTimeOffset time) => TimeZoneInfo.ConvertTime(time, Services.Time.LocalTimeZone);
 
+    internal void ShowNotice(string title, string message, string? folder = null)
+    {
+        NoticeTitle = title;
+        NoticeMessage = message;
+        NoticeFolder = folder;
+        IsNoticeOpen = true;
+        var notice = ++_notice;
+        _ = CloseNoticeLaterAsync(notice);
+    }
+
     internal void ShowError(string title, string message)
     {
         ErrorTitle = title;
@@ -239,7 +347,66 @@ public sealed partial class MemoriesViewModel : ViewModelBase
         IsErrorOpen = true;
     }
 
+    internal void ShowCardError() => ShowError("Can't write to the card", $"Pockit couldn't change files on {Library.Paths.Root}. Check that the card is inserted and isn't write-protected.");
+
     // Commands
+
+    [RelayCommand]
+    private async Task ImportAsync()
+    {
+        var files = await Services.Dialogs.PickSaveStatesAsync();
+        if (files.Count == 0)
+        {
+            return;
+        }
+
+        var results = new Dictionary<SaveStateImport, int>();
+        var failed = false;
+        IsBusy = true;
+        try
+        {
+            foreach (var file in files)
+            {
+                var result = await Task.Run(() => Library.ImportAsync(file));
+                results[result] = results.GetValueOrDefault(result) + 1;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            failed = true;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+
+        await LoadAsync();
+        var imported = results.GetValueOrDefault(SaveStateImport.Imported);
+        var skipped = SkippedText(results);
+        if (failed)
+        {
+            ShowCardError();
+        }
+        else if (imported == 0)
+        {
+            ShowError("Nothing was imported", skipped);
+        }
+        else
+        {
+            ShowNotice("Imported " + CountText(imported), skipped.Length > 0 ? skipped : "You find them in the Memories menu of your Analogue Pocket.");
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasAny))]
+    private Task ExportAllAsync() => ExportAsync(_items);
+
+    private bool HasAny() => Count > 0;
+
+    [RelayCommand(CanExecute = nameof(IsSelecting))]
+    private Task ExportSelectedAsync() => ExportAsync(Selected);
+
+    [RelayCommand(CanExecute = nameof(IsSelecting))]
+    private Task DeleteSelectedAsync() => DeleteAsync(Selected);
 
     [RelayCommand]
     private void SelectAll() => SetSelected(Shown, true);
@@ -249,6 +416,24 @@ public sealed partial class MemoriesViewModel : ViewModelBase
 
     [RelayCommand]
     private void CloseDetails() => Details = null;
+
+    [RelayCommand]
+    private async Task ExportDetailsAsync()
+    {
+        if (Details is { } item)
+        {
+            await ExportAsync([item]);
+        }
+    }
+
+    [RelayCommand]
+    private async Task DeleteDetailsAsync()
+    {
+        if (Details is { } item)
+        {
+            await DeleteAsync([item]);
+        }
+    }
 
     [RelayCommand]
     private async Task ShowDetailsInFolderAsync()
@@ -272,6 +457,15 @@ public sealed partial class MemoriesViewModel : ViewModelBase
         ClearSelection();
         Details = null;
         SelectedGroup = GroupOptions[0];
+    }
+
+    [RelayCommand]
+    private async Task OpenNoticeFolderAsync()
+    {
+        if (NoticeFolder is { } folder)
+        {
+            await Services.OpenFolder(folder);
+        }
     }
 
     partial void OnDetailsChanged(MemoryItemViewModel? oldValue, MemoryItemViewModel? newValue)
@@ -300,6 +494,27 @@ public sealed partial class MemoriesViewModel : ViewModelBase
     partial void OnSelectedGroupChanged(GroupOption<MemoryItemViewModel> value) => ApplyFilter();
 
     private MemoryItemViewModel Item(SaveState state) => new(state) { Owner = this };
+
+    private static string SkippedText(Dictionary<SaveStateImport, int> results)
+    {
+        var parts = new List<string>();
+        if (results.GetValueOrDefault(SaveStateImport.AlreadyOnCard) is > 0 and var already)
+        {
+            parts.Add(already == 1 ? "1 is already on the card" : $"{already} are already on the card");
+        }
+
+        if (results.GetValueOrDefault(SaveStateImport.NotASaveState) is > 0 and var other)
+        {
+            parts.Add(other == 1 ? "1 isn't a Pocket memory" : $"{other} aren't Pocket memories");
+        }
+
+        if (results.GetValueOrDefault(SaveStateImport.NoSlotLeft) is > 0 and var full)
+        {
+            parts.Add(full == 1 ? "1 has no free slot on the card" : $"{full} have no free slot on the card");
+        }
+
+        return parts.Count > 0 ? "Skipped: " + string.Join(", ", parts) + "." : string.Empty;
+    }
 
     private void SetSelected(IEnumerable<MemoryItemViewModel> items, bool selected)
     {
@@ -375,5 +590,14 @@ public sealed partial class MemoriesViewModel : ViewModelBase
         IsSearchEmpty = Shown.Count == 0 && _items.Count > 0;
         IsEmpty = _items.Count == 0 && !IsLoading;
         OnSelectionChanged();
+    }
+
+    private async Task CloseNoticeLaterAsync(int notice)
+    {
+        await Task.Delay(NoticeDuration);
+        if (notice == _notice)
+        {
+            IsNoticeOpen = false;
+        }
     }
 }
