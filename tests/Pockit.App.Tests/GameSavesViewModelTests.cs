@@ -10,6 +10,7 @@ public sealed class GameSavesViewModelTests : IDisposable
 
     private readonly CoresTestEnvironment _env = new();
     private readonly TempDirectory _export = new();
+    private readonly FakeHost _host = new();
 
     public GameSavesViewModelTests()
     {
@@ -29,6 +30,7 @@ public sealed class GameSavesViewModelTests : IDisposable
     private async Task<GameSavesViewModel> LoadAsync()
     {
         var vm = new GameSavesViewModel(_env.Paths, _env.SaveServices, _env.Settings);
+        vm.Host = _host;
         await vm.LoadAsync();
         return vm;
     }
@@ -133,6 +135,153 @@ public sealed class GameSavesViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task OpenSave_ShowsTheSaveAndItsVersions()
+    {
+        var vm = await LoadAsync();
+        await vm.BackUpNowCommand.ExecuteAsync(null);
+        Play("gba/common/Metroid Fusion.sav", "sector 22", Now.AddMinutes(-10));
+        await vm.LoadAsync();
+
+        vm.OpenSaveCommand.Execute(Row(vm, "Metroid Fusion"));
+
+        var (title, page) = Assert.Single(_host.Opened);
+        var detail = Assert.IsType<SaveDetailViewModel>(page);
+        Assert.Equal("Metroid Fusion", title);
+        Assert.Equal($"Game Boy Advance · 9 bytes · changed today at {Time(Now.AddMinutes(-10))}", detail.Subtitle);
+        Assert.Equal("Metroid Fusion.sav", detail.FileName);
+        Assert.Equal("Saves/gba/common", detail.Folder);
+        Assert.Equal("9 bytes", detail.SizeText);
+        Assert.False(vm.IsNoticeOpen);
+
+        Assert.Equal(2, detail.Versions.Count);
+        var onCard = detail.Versions[0];
+        Assert.Equal($"Today at {Time(Now.AddMinutes(-10))}", onCard.Title);
+        Assert.Equal(["Not backed up"], onCard.Tags.Select(t => t.Text));
+        Assert.True(onCard.CanBackUp);
+        Assert.False(onCard.CanRestore);
+        var stored = detail.Versions[1];
+        Assert.Equal($"Today at {Time(Now.AddHours(-2))}", stored.Title);
+        Assert.Equal($"Today at {Time(Now)}", stored.BackedUpText);
+        Assert.True(stored.CanRestore);
+
+        _env.Time.Now = Now.AddMinutes(5);
+        await detail.BackUpCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, detail.Versions.Count);
+        Assert.Equal(["Backed up"], detail.Versions[0].Tags.Select(t => t.Text));
+        Assert.False(detail.Versions[0].CanRestore);
+        Assert.Equal("All saves are backed up", vm.BackupTitle);
+    }
+
+    [AvaloniaFact]
+    public async Task Restore_AsksAndKeepsTheCurrentSaveAsAVersion()
+    {
+        var vm = await LoadAsync();
+        await vm.BackUpNowCommand.ExecuteAsync(null);
+        Play("gba/common/Metroid Fusion.sav", "sector 22", Now.AddMinutes(-10));
+        _env.Time.Now = Now.AddHours(1);
+        await vm.LoadAsync();
+        var row = Row(vm, "Metroid Fusion");
+        var detail = new SaveDetailViewModel(vm, row);
+        var path = _env.Paths.Resolve("Saves/gba/common/Metroid Fusion.sav");
+
+        _env.Dialogs.Answer = false;
+        await detail.Versions[1].RestoreCommand.ExecuteAsync(null);
+        Assert.Equal("sector 22", File.ReadAllText(path));
+
+        _env.Dialogs.Answer = true;
+        await detail.Versions[1].RestoreCommand.ExecuteAsync(null);
+
+        Assert.Equal("sector 1", File.ReadAllText(path));
+        Assert.Equal($"Restore the save from today at {Time(Now.AddHours(-2))}?", _env.Dialogs.Asked[^1]);
+        Assert.Contains("Pockit keeps it as a version first", _env.Dialogs.Messages[^1]);
+        Assert.True(row.IsBackedUp);
+        Assert.Equal("2 versions", row.VersionsText);
+        Assert.Equal("Restored the save", vm.NoticeTitle);
+
+        Assert.Equal(2, detail.Versions.Count);
+        Assert.True(detail.Versions[0].CanRestore);
+        Assert.Equal(["Backed up"], detail.Versions[1].Tags.Select(t => t.Text));
+        Assert.Equal("sector 22", File.ReadAllText(detail.Versions[0].Version!.Path));
+    }
+
+    [AvaloniaFact]
+    public async Task Replace_PutsTheFileOnTheCardAndKeepsTheSaveBefore()
+    {
+        var vm = await LoadAsync();
+        var row = Row(vm, "Tetris DX");
+        var detail = new SaveDetailViewModel(vm, row);
+        var file = Path.Combine(_export.Path, "from a friend.sav");
+        File.WriteAllText(file, "40 lines");
+
+        await detail.ReplaceCommand.ExecuteAsync(null);
+        Assert.Equal("lines", _env.Read("Saves/gbc/common/Tetris DX.sav"));
+
+        _env.Dialogs.SaveFile = file;
+        await detail.ReplaceCommand.ExecuteAsync(null);
+
+        Assert.Equal("40 lines", _env.Read("Saves/gbc/common/Tetris DX.sav"));
+        Assert.Equal("Replaced the save", vm.NoticeTitle);
+        Assert.Equal("8 bytes", detail.SizeText);
+        Assert.False(row.IsBackedUp);
+        Assert.Equal("lines", File.ReadAllText(Assert.Single(row.Status.Versions).Path));
+        Assert.Equal(2, detail.Versions.Count);
+    }
+
+    [AvaloniaFact]
+    public async Task Export_CopiesTheSaveOrAVersion()
+    {
+        var vm = await LoadAsync();
+        await vm.BackUpNowCommand.ExecuteAsync(null);
+        var detail = new SaveDetailViewModel(vm, Row(vm, "Tetris DX"));
+
+        await detail.ExportCommand.ExecuteAsync(null);
+        Assert.Empty(Directory.GetFiles(_export.Path));
+
+        _env.Dialogs.SaveFolder = _export.Path;
+        await detail.ExportCommand.ExecuteAsync(null);
+        await detail.Versions[0].ExportCommand.ExecuteAsync(null);
+
+        Assert.Equal(["Tetris DX (20261105_183000).sav", "Tetris DX.sav"], Directory.GetFiles(_export.Path).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal("Exported the save", vm.NoticeTitle);
+        Assert.Equal(_export.Path, vm.NoticeFolder);
+    }
+
+    [AvaloniaFact]
+    public async Task Delete_AsksAndGoesBackToTheList()
+    {
+        var vm = await LoadAsync();
+        var detail = new SaveDetailViewModel(vm, Row(vm, "Tetris DX"));
+
+        _env.Dialogs.Answer = false;
+        await detail.DeleteCommand.ExecuteAsync(null);
+        Assert.Equal(3, vm.Count);
+        Assert.Empty(_host.Closed);
+
+        _env.Dialogs.Answer = true;
+        await detail.DeleteCommand.ExecuteAsync(null);
+
+        Assert.Equal("Delete the save of Tetris DX?", _env.Dialogs.Asked[^1]);
+        Assert.Contains("It isn't backed up, so you can't undo this.", _env.Dialogs.Messages[^1]);
+        Assert.False(File.Exists(_env.Paths.Resolve("Saves/gbc/common/Tetris DX.sav")));
+        Assert.Equal(["Metroid Fusion", "Advance Wars"], Games(vm));
+        Assert.Equal("2 saves aren't backed up yet", vm.BackupTitle);
+        Assert.Equal([detail], _host.Closed);
+    }
+
+    [AvaloniaFact]
+    public async Task Delete_TellsThatTheVersionsStay()
+    {
+        var vm = await LoadAsync();
+        await vm.BackUpNowCommand.ExecuteAsync(null);
+
+        await vm.DeleteAsync(Row(vm, "Tetris DX"));
+
+        Assert.Contains("The backup stay on this computer.", _env.Dialogs.Messages[^1]);
+        Assert.True(File.Exists(Path.Combine(_env.BackupFolder, "gbc", "common", "Tetris DX.sav", "20261215T183000Z.sav")));
+    }
+
+    [AvaloniaFact]
     public async Task ChangeBackupFolder_ComparesWithTheNewFolder()
     {
         var vm = await LoadAsync();
@@ -149,5 +298,30 @@ public sealed class GameSavesViewModelTests : IDisposable
 
         await vm.OpenBackupFolderCommand.ExecuteAsync(null);
         Assert.Equal([_export.Path], _env.OpenedFolders);
+    }
+
+    [AvaloniaFact]
+    public async Task ShowInFolder_OpensTheSavesFolder()
+    {
+        var vm = await LoadAsync();
+
+        await new SaveDetailViewModel(vm, Row(vm, "Tetris DX")).ShowInFolderCommand.ExecuteAsync(null);
+
+        Assert.Equal([Path.GetDirectoryName(_env.Paths.Resolve("Saves/gbc/common/Tetris DX.sav"))!], _env.OpenedFolders);
+    }
+
+    private sealed class FakeHost : IPageHost
+    {
+        public List<(string Title, ViewModelBase Page)> Opened { get; } = [];
+
+        public List<ViewModelBase> Closed { get; } = [];
+
+        public void OpenSubPage(string title, ViewModelBase page) => Opened.Add((title, page));
+
+        public void CloseSubPage(ViewModelBase page) => Closed.Add(page);
+
+        public void RenameSubPage(ViewModelBase page, string title)
+        {
+        }
     }
 }

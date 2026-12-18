@@ -82,6 +82,8 @@ public sealed partial class GameSavesViewModel : ViewModelBase
 
     public SaveServices Services { get; }
 
+    public IPageHost? Host { get; set; }
+
     public IReadOnlyList<SaveRowViewModel> All => _rows;
 
     public string BackupFolder => _settings.SaveBackupFolder ?? Services.DefaultBackupFolder;
@@ -284,6 +286,101 @@ public sealed partial class GameSavesViewModel : ViewModelBase
         }
     }
 
+    public async Task<bool> RestoreAsync(SaveRowViewModel row, SaveVersion version)
+    {
+        var time = RelativeDate.Long(Local(version.ChangedAt), Today);
+        var message = $"Pockit puts this version of {row.Game} on the card in place of the current save.";
+        if (!row.IsBackedUp)
+        {
+            message += " The current save isn't backed up yet. Pockit keeps it as a version first, so you can go back to it.";
+        }
+
+        if (!await Services.Dialogs.ConfirmAsync($"Restore the save from {time}?", message, "Restore"))
+        {
+            return false;
+        }
+
+        var done = await ChangeAsync(row, (store, now) => store.RestoreAsync(Library, row.Save, version, now));
+        if (done)
+        {
+            ShowNotice("Restored the save", $"{row.Game} is back to the version from {time}.");
+        }
+
+        return done;
+    }
+
+    public async Task<bool> ReplaceAsync(SaveRowViewModel row)
+    {
+        if (await Services.Dialogs.PickSaveFileAsync($"Replace the save of {row.Game}") is not { } file)
+        {
+            return false;
+        }
+
+        var done = await ChangeAsync(row, async (store, now) =>
+        {
+            await store.BackUpAsync(row.Save, now);
+            return await Library.ReplaceAsync(row.Save, file);
+        });
+        if (done)
+        {
+            ShowNotice("Replaced the save", $"{row.Game} now has the save from {Path.GetFileName(file)}. The save before is kept as a version.");
+        }
+
+        return done;
+    }
+
+    public async Task ExportAsync(SaveRowViewModel row, SaveVersion? version = null)
+    {
+        if (await Services.Dialogs.PickSaveFolderAsync("Choose where to export the save") is not { } folder)
+        {
+            return;
+        }
+
+        try
+        {
+            var save = row.Save;
+            var zone = Services.Time.LocalTimeZone;
+            await Task.Run(() => version is null ? Library.Export(save, folder) : SaveBackupStore.Export(save, version, folder, zone));
+            ShowNotice("Exported the save", $"It's in {folder}.", folder);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            ShowError("Can't export the save", $"Pockit couldn't copy it to {folder}. {e.Message}");
+        }
+    }
+
+    /// <returns><see langword="true"/> when the save is deleted</returns>
+    public async Task<bool> DeleteAsync(SaveRowViewModel row)
+    {
+        var message = row.Status switch
+        {
+            { IsBackedUp: true } => "Pockit deletes it from the card. The backup stay on this computer.",
+            { Versions.Count: > 0 } => "Pockit deletes it from the card. It isn't backed up yet, only older versions stay on this computer.",
+            _ => "Pockit deletes it from the card. It isn't backed up, so you can't undo this.",
+        };
+        if (!await Services.Dialogs.ConfirmAsync($"Delete the save of {row.Game}?", message, "Delete"))
+        {
+            return false;
+        }
+
+        try
+        {
+            Library.Delete(row.Save);
+            IsErrorOpen = false;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowCardError();
+            return false;
+        }
+
+        _rows.Remove(row);
+        Rebuild();
+        return true;
+    }
+
+    public Task ShowInFolderAsync(SaveRowViewModel row) => Services.OpenFolder(Path.GetDirectoryName(row.Save.Path)!);
+
     internal DateTimeOffset Local(DateTimeOffset time) => TimeZoneInfo.ConvertTime(time, Services.Time.LocalTimeZone);
 
     internal DateTime Today => Services.Time.GetLocalNow().Date;
@@ -305,7 +402,20 @@ public sealed partial class GameSavesViewModel : ViewModelBase
         IsErrorOpen = true;
     }
 
+    internal void ShowCardError() => ShowError("Can't write to the card", $"Pockit couldn't change files on {Paths.Root}. Check that the card is inserted and isn't write-protected.");
+
     // Commands
+
+    [RelayCommand]
+    private void OpenSave(SaveRowViewModel? row)
+    {
+        if (row is not null && Host is not null)
+        {
+            IsNoticeOpen = false;
+            IsErrorOpen = false;
+            Host.OpenSubPage(row.Game, new SaveDetailViewModel(this, row));
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(CanBackUp))]
     private Task BackUpNowAsync() => BackUpAsync(_rows);
@@ -372,6 +482,29 @@ public sealed partial class GameSavesViewModel : ViewModelBase
     partial void OnSelectedSortChanged(SaveSortOption value) => ApplyFilter();
 
     partial void OnSelectedGroupChanged(GroupOption<SaveRowViewModel> value) => ApplyFilter();
+
+    private async Task<bool> ChangeAsync(SaveRowViewModel row, Func<SaveBackupStore, DateTimeOffset, Task<SaveFile>> change)
+    {
+        var store = Store;
+        var now = Services.Time.GetUtcNow();
+        IsBusy = true;
+        try
+        {
+            row.Status = await Task.Run(async () => await store.StatusAsync(await change(store, now)));
+            IsErrorOpen = false;
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowCardError();
+            return false;
+        }
+        finally
+        {
+            IsBusy = false;
+            Refresh();
+        }
+    }
 
     private void Rebuild()
     {

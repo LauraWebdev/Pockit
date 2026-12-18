@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Pockit.Core.Saves;
 
 namespace Pockit.App.ViewModels;
@@ -58,4 +59,45 @@ public sealed partial class SaveRowViewModel : ViewModelBase
 
     public bool Matches(string search) =>
         Game.Contains(search, StringComparison.CurrentCultureIgnoreCase) || Platform.Contains(search, StringComparison.CurrentCultureIgnoreCase);
+}
+
+public sealed class SaveVersionRowViewModel
+{
+    /// <param name="version">The version, <see langword="null"/> for a save without backedup</param>
+    /// <param name="title">When the game saved it</param>
+    /// <param name="isCurrent">The card has this version</param>
+    public SaveVersionRowViewModel(SaveDetailViewModel owner, SaveVersion? version, string title, string backedUpText, bool isCurrent)
+    {
+        Version = version;
+        Title = title;
+        BackedUpText = backedUpText;
+        IsCurrent = isCurrent;
+        RestoreCommand = new AsyncRelayCommand(() => owner.RestoreAsync(this), () => CanRestore);
+        ExportCommand = new AsyncRelayCommand(() => owner.ExportVersionAsync(this), () => IsStored);
+    }
+
+    public SaveVersion? Version { get; }
+
+    public string Title { get; }
+
+    public string BackedUpText { get; }
+
+    public bool IsCurrent { get; }
+
+    public bool IsStored => Version is not null;
+
+    public bool CanRestore => IsStored && !IsCurrent;
+
+    public bool CanBackUp => !IsStored;
+
+    public IReadOnlyList<CoreTagViewModel> Tags => (IsCurrent, IsStored) switch
+    {
+        (true, true) => [new CoreTagViewModel("Backed up", TagKind.Success)],
+        (true, false) => [new CoreTagViewModel("Not backed up", TagKind.Caution)],
+        _ => [],
+    };
+
+    public IAsyncRelayCommand RestoreCommand { get; }
+
+    public IAsyncRelayCommand ExportCommand { get; }
 }
