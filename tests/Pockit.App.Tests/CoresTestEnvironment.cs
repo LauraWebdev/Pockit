@@ -124,6 +124,12 @@ public sealed class CoresTestEnvironment : IDisposable
         File.SetLastWriteTimeUtc(Paths.Resolve("Saves/" + relativePath), changedAt.UtcDateTime);
     }
 
+    public void WriteSaveState(string relativePath, byte[] content, DateTimeOffset savedAt)
+    {
+        WriteBytes("Memories/Save States/" + relativePath, content);
+        File.SetLastWriteTimeUtc(Paths.Resolve("Memories/Save States/" + relativePath), savedAt.UtcDateTime);
+    }
+
     /// <summary>Fake clock for test</summary>
     public FakeTime Time { get; } = new(new DateTimeOffset(2026, 12, 15, 18, 30, 0, TimeSpan.Zero));
 

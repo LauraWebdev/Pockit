@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\src\Pockit.App\Pockit.App.csproj" />
     <Compile Include="..\Pockit.Core.Tests\TempDirectory.cs" Link="TempDirectory.cs" />
     <Compile Include="..\Pockit.Core.Tests\StubHttpHandler.cs" Link="StubHttpHandler.cs" />
+    <Compile Include="..\Pockit.Core.Tests\SaveStates\SaveStateFiles.cs" Link="SaveStateFiles.cs" />
   </ItemGroup>
 
 </Project>
