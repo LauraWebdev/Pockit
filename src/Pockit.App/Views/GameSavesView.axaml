@@ -1,0 +1,218 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:c="using:Pockit.App.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="800"
+             x:Class="Pockit.App.Views.GameSavesView"
+             x:DataType="vm:GameSavesViewModel">
+
+    <Design.DataContext>
+        <vm:GameSavesViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Grid.filters > TextBox.search">
+            <Setter Property="Width" Value="280" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid.filters > WrapPanel.filterBar">
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid.filters.narrow > TextBox.search">
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+        </Style>
+        <Style Selector="Grid.filters.narrow > WrapPanel.filterBar">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,12,0,0" />
+        </Style>
+
+        <Style Selector="StackPanel.group">
+            <Setter Property="Margin" Value="1,20,0,6" />
+        </Style>
+
+        <Style Selector="Border.card">
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+
+        <Style Selector="Button.row">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="16,10,12,10" />
+            <Setter Property="MinHeight" Value="64" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        </Style>
+        <Style Selector="Button.row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorSecondaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        </Style>
+        <Style Selector="Button.row:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorTertiaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:CoreGroupViewModel">
+            <StackPanel Classes="group" Orientation="Horizontal" Spacing="6">
+                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" />
+                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Count}" VerticalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="vm:SaveRowViewModel">
+            <Button Classes="row" Margin="0,0,0,4"
+                    Command="{Binding $parent[UserControl].((vm:GameSavesViewModel)DataContext).OpenSaveCommand}"
+                    CommandParameter="{Binding}"
+                    AutomationProperties.Name="{Binding Game}"
+                    AutomationProperties.HelpText="{Binding Caption}">
+                <Grid ColumnDefinitions="*,Auto,72,88,Auto" ColumnSpacing="16">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Game}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Caption}"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <ItemsControl Grid.Column="1" ItemsSource="{Binding Tags}" VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="6" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+
+                    <TextBlock Grid.Column="2" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding SizeText}"
+                               TextAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding VersionsText}"
+                               TextAlignment="Right" VerticalAlignment="Center" />
+                    <ic:SymbolIcon Grid.Column="4" Symbol="ChevronRight" FontSize="12" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </Grid>
+            </Button>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="36,0,36,36">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="1000" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+
+                <!-- Backup -->
+                <Border Classes="card" Margin="0,4,0,16" IsVisible="{Binding HasSaves}">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                        <Panel VerticalAlignment="Center" Margin="0,0,4,0">
+                            <ic:SymbolIcon Symbol="Warning" IconVariant="Filled" FontSize="24" IsVisible="{Binding IsBackupNeeded}"
+                                           Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                            <ic:SymbolIcon Symbol="CheckmarkCircle" IconVariant="Filled" FontSize="24" IsVisible="{Binding !IsBackupNeeded}"
+                                           Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
+                        </Panel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding BackupTitle}" TextWrapping="Wrap"
+                                       AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding BackupCaption}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Classes="accent" Content="Back up now" Command="{Binding BackUpNowCommand}" VerticalAlignment="Center"
+                                ToolTip.Tip="Keep a version of every save that changed" />
+                        <Button Grid.Column="3" VerticalAlignment="Center" ToolTip.Tip="Backup options" AutomationProperties.Name="Backup options">
+                            <ic:SymbolIcon Symbol="MoreHorizontal" FontSize="16" />
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="Open backup folder" Command="{Binding OpenBackupFolderCommand}">
+                                        <MenuItem.Icon>
+                                            <ic:SymbolIcon Symbol="FolderOpen" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Change backup folder" Command="{Binding ChangeBackupFolderCommand}">
+                                        <MenuItem.Icon>
+                                            <ic:SymbolIcon Symbol="FolderSwap" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- Search and filters -->
+                <Grid Classes="filters" c:Adaptive.NarrowBelow="760" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                      ColumnSpacing="12" Margin="0,0,0,16" IsVisible="{Binding HasSaves}">
+                    <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search by game or platform"
+                             AutomationProperties.Name="Search saves">
+                        <TextBox.InnerRightContent>
+                            <ic:SymbolIcon Symbol="Search" FontSize="16" Margin="0,0,10,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                           IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                        </TextBox.InnerRightContent>
+                    </TextBox>
+                    <WrapPanel Classes="filterBar" ItemSpacing="8" LineSpacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,8,0">
+                            <TextBlock Text="Platform" VerticalAlignment="Center" />
+                            <ComboBox MinWidth="160" ItemsSource="{Binding PlatformFilters}" SelectedItem="{Binding SelectedPlatform}"
+                                      AutomationProperties.Name="Platform" />
+                        </StackPanel>
+                        <Button ToolTip.Tip="{Binding GroupingTooltip}" AutomationProperties.Name="{Binding GroupingTooltip}"
+                                c:ChoiceMenu.Choices="{Binding GroupOptions}" c:ChoiceMenu.Selected="{Binding SelectedGroup}">
+                            <ic:SymbolIcon Symbol="GroupList" FontSize="16" />
+                        </Button>
+                        <Button ToolTip.Tip="{Binding SortTooltip}" AutomationProperties.Name="{Binding SortTooltip}"
+                                c:ChoiceMenu.Choices="{Binding SortOptions}" c:ChoiceMenu.Selected="{Binding SelectedSort}">
+                            <ic:SymbolIcon Symbol="ArrowSort" FontSize="16" />
+                        </Button>
+                    </WrapPanel>
+                </Grid>
+
+                <!-- Message bars -->
+                <StackPanel Spacing="8">
+                    <c:StackedInfoBar Severity="Error" Heading="{Binding ErrorTitle}" Text="{Binding ErrorMessage}"
+                                      IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                                      AutomationProperties.LiveSetting="Assertive" />
+                    <c:StackedInfoBar Severity="Success" Heading="{Binding NoticeTitle}" Text="{Binding NoticeMessage}"
+                                      IsOpen="{Binding IsNoticeOpen, Mode=TwoWay}" IsClosable="True"
+                                      AutomationProperties.LiveSetting="Polite">
+                        <c:StackedInfoBar.Actions>
+                            <Button Content="Open folder" Command="{Binding OpenNoticeFolderCommand}" IsVisible="{Binding HasNoticeFolder}" />
+                        </c:StackedInfoBar.Actions>
+                    </c:StackedInfoBar>
+                </StackPanel>
+
+                <ItemsControl x:Name="Rows" ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+
+                <!-- Empty states -->
+                <StackPanel Spacing="12" Margin="0,48" HorizontalAlignment="Center" IsVisible="{Binding IsSearchEmpty}">
+                    <TextBlock Classes="secondary" Text="No saves match the search and filter." HorizontalAlignment="Center" />
+                    <Button Content="Clear search and filter" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Spacing="12" Margin="0,64" MaxWidth="420" HorizontalAlignment="Center" IsVisible="{Binding IsEmpty}">
+                    <ic:SymbolIcon Symbol="Save" FontSize="40" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="No saves on this card yet" HorizontalAlignment="Center" />
+                    <TextBlock Classes="secondary" TextAlignment="Center" TextWrapping="Wrap"
+                               Text="When you save in a game on your Pocket, the save shows up here. Saves are kept in the Saves folder on the card." />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>
