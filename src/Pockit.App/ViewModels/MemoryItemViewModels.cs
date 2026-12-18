@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -53,6 +54,12 @@ public sealed partial class MemoryItemViewModel(SaveState state) : ViewModelBase
     [ObservableProperty]
     public partial string Caption { get; set; } = string.Empty;
 
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsShown { get; set; }
+
     public Bitmap? Picture
     {
         get
@@ -63,6 +70,8 @@ public sealed partial class MemoryItemViewModel(SaveState state) : ViewModelBase
     }
 
     public Task<Bitmap?> LoadPictureAsync() => _load ??= ReadPictureAsync();
+
+    partial void OnIsSelectedChanged(bool value) => Owner?.OnSelectionChanged();
 
     private async Task<Bitmap?> ReadPictureAsync()
     {
@@ -119,4 +128,21 @@ public sealed partial class MemoryGroupViewModel(string title, string? subtitle,
     public string SlotText => string.Create(CultureInfo.CurrentCulture, $"{UsedSlots} of {SaveState.SlotLimit} slots");
 
     public bool IsFull => UsedSlots >= SaveState.SlotLimit;
+
+    public bool? IsChecked
+    {
+        get => Items.All(i => i.IsSelected) ? true : Items.Any(i => i.IsSelected) ? null : false;
+        set
+        {
+            var select = Items.Any(i => !i.IsSelected);
+            foreach (var item in Items)
+            {
+                item.IsSelected = select;
+            }
+
+            OnPropertyChanged();
+        }
+    }
+
+    public void Refresh() => OnPropertyChanged(nameof(IsChecked));
 }

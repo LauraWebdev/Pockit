@@ -25,6 +25,7 @@ public sealed partial class MemoriesViewModel : ViewModelBase
     private List<MemoryItemViewModel> _items = [];
     private Task? _firstLoad;
     private bool _reloadPending;
+    private bool _isSelecting;
 
     public MemoriesViewModel() : this(new PocketPaths(@"E:\"), GameSavesViewModel.DesignServices())
     {
@@ -114,6 +115,28 @@ public sealed partial class MemoriesViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IsSearchEmpty { get; private set; }
 
+    // Selection
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSelecting), nameof(ShowsFilters), nameof(SelectionText))]
+    public partial int SelectedCount { get; private set; }
+
+    public bool IsSelecting => SelectedCount > 0;
+
+    public bool ShowsFilters => HasMemories && !IsSelecting;
+
+    public string SelectionText => string.Create(CultureInfo.CurrentCulture, $"{SelectedCount} selected");
+
+    public IReadOnlyList<MemoryItemViewModel> Selected => Shown.Where(i => i.IsSelected).ToList();
+
+    // Details
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDetailsOpen))]
+    public partial MemoryItemViewModel? Details { get; private set; }
+
+    public bool IsDetailsOpen => Details is not null;
+
     // Message bars
 
     [ObservableProperty]
@@ -142,6 +165,7 @@ public sealed partial class MemoriesViewModel : ViewModelBase
         IsLoading = true;
         try
         {
+            var shown = Details?.State.Path;
             try
             {
                 var states = await Task.Run(() => Library.LoadAllAsync());
@@ -155,6 +179,7 @@ public sealed partial class MemoriesViewModel : ViewModelBase
             }
 
             Rebuild();
+            Details = Shown.FirstOrDefault(i => i.State.Path == shown);
         }
         finally
         {
@@ -165,6 +190,43 @@ public sealed partial class MemoriesViewModel : ViewModelBase
         {
             _reloadPending = false;
             await LoadAsync();
+        }
+    }
+
+    [RelayCommand]
+    public void Open(MemoryItemViewModel? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        if (IsSelecting)
+        {
+            item.IsSelected = !item.IsSelected;
+            return;
+        }
+
+        Details = item == Details ? null : item;
+    }
+
+    internal void OnSelectionChanged()
+    {
+        if (_isSelecting)
+        {
+            return;
+        }
+
+        SelectedCount = Selected.Count;
+        foreach (var group in Groups)
+        {
+            group.Refresh();
+        }
+
+        // The details are about one memory
+        if (IsSelecting)
+        {
+            Details = null;
         }
     }
 
@@ -180,6 +242,24 @@ public sealed partial class MemoriesViewModel : ViewModelBase
     // Commands
 
     [RelayCommand]
+    private void SelectAll() => SetSelected(Shown, true);
+
+    [RelayCommand]
+    private void ClearSelection() => SetSelected(_items, false);
+
+    [RelayCommand]
+    private void CloseDetails() => Details = null;
+
+    [RelayCommand]
+    private async Task ShowDetailsInFolderAsync()
+    {
+        if (Details is { } item)
+        {
+            await Services.OpenFolder(Path.GetDirectoryName(item.State.Path)!);
+        }
+    }
+
+    [RelayCommand]
     private void ClearSearch()
     {
         SearchText = null;
@@ -189,10 +269,27 @@ public sealed partial class MemoriesViewModel : ViewModelBase
     public void ResetView()
     {
         ClearSearch();
+        ClearSelection();
+        Details = null;
         SelectedGroup = GroupOptions[0];
     }
 
+    partial void OnDetailsChanged(MemoryItemViewModel? oldValue, MemoryItemViewModel? newValue)
+    {
+        if (oldValue is not null)
+        {
+            oldValue.IsShown = false;
+        }
+
+        if (newValue is not null)
+        {
+            newValue.IsShown = true;
+        }
+    }
+
     partial void OnIsLoadingChanged(bool value) => IsEmpty = _items.Count == 0 && !value;
+
+    partial void OnIsEmptyChanged(bool value) => OnPropertyChanged(nameof(ShowsFilters));
 
     partial void OnSearchTextChanged(string? value) => ApplyFilter();
 
@@ -203,6 +300,24 @@ public sealed partial class MemoriesViewModel : ViewModelBase
     partial void OnSelectedGroupChanged(GroupOption<MemoryItemViewModel> value) => ApplyFilter();
 
     private MemoryItemViewModel Item(SaveState state) => new(state) { Owner = this };
+
+    private void SetSelected(IEnumerable<MemoryItemViewModel> items, bool selected)
+    {
+        _isSelecting = true;
+        try
+        {
+            foreach (var item in items)
+            {
+                item.IsSelected = selected;
+            }
+        }
+        finally
+        {
+            _isSelecting = false;
+        }
+
+        OnSelectionChanged();
+    }
 
     private void Rebuild()
     {
@@ -229,6 +344,18 @@ public sealed partial class MemoriesViewModel : ViewModelBase
             && (SelectedPlatform == AllPlatforms || i.Platform.Equals(SelectedPlatform, StringComparison.OrdinalIgnoreCase)));
         var sorted = (SelectedSort?.Apply(shown) ?? shown).ToList();
 
+        _isSelecting = true;
+        foreach (var item in _items.Except(sorted))
+        {
+            item.IsSelected = false;
+        }
+
+        _isSelecting = false;
+        if (Details is { } details && !sorted.Contains(details))
+        {
+            Details = null;
+        }
+
         var today = Services.Time.GetLocalNow().Date;
         foreach (var item in sorted)
         {
@@ -247,5 +374,6 @@ public sealed partial class MemoriesViewModel : ViewModelBase
         Shown = Groups.SelectMany(g => g.Items).ToList();
         IsSearchEmpty = Shown.Count == 0 && _items.Count > 0;
         IsEmpty = _items.Count == 0 && !IsLoading;
+        OnSelectionChanged();
     }
 }

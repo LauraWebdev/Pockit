@@ -74,6 +74,7 @@ public sealed class MemoriesViewModelTests : IDisposable
         var vm = await LoadAsync();
 
         Assert.True(vm.IsEmpty);
+        Assert.False(vm.ShowsFilters);
         Assert.Empty(vm.Groups);
     }
 
@@ -136,5 +137,71 @@ public sealed class MemoriesViewModelTests : IDisposable
         Assert.False(Assert.Single(vm.Groups).HasTitle);
         Assert.Equal(["broken", "Pokemon: Kristall-Edition", "Wario Land II", "Donkey Kong Country (Europe) (En,Fr,De,Es,It)"], Games(vm));
         Assert.Equal("Sort by: Oldest first", vm.SortTooltip);
+    }
+
+    [AvaloniaFact]
+    public async Task Open_ShowsTheDetailsUntilSelecting()
+    {
+        var vm = await LoadAsync();
+        var wario = Memory(vm, "Wario");
+        var donkey = Memory(vm, "Donkey");
+
+        vm.OpenCommand.Execute(donkey);
+        Assert.Same(donkey, vm.Details);
+        Assert.True(donkey.IsShown);
+        Assert.Equal(Now.AddHours(-2).ToString("f"), donkey.SavedText);
+
+        vm.OpenCommand.Execute(wario);
+        Assert.Same(wario, vm.Details);
+        Assert.False(donkey.IsShown);
+
+        wario.IsSelected = true;
+        Assert.Null(vm.Details);
+        Assert.True(vm.IsSelecting);
+        Assert.False(vm.ShowsFilters);
+        Assert.Equal("1 selected", vm.SelectionText);
+
+        vm.OpenCommand.Execute(donkey);
+        Assert.True(donkey.IsSelected);
+        Assert.Null(vm.Details);
+
+        vm.SelectAllCommand.Execute(null);
+        Assert.Equal(4, vm.SelectedCount);
+        vm.ClearSelectionCommand.Execute(null);
+        Assert.False(vm.IsSelecting);
+    }
+
+    [AvaloniaFact]
+    public async Task Selection_GroupCheckboxSelectsTheGroup()
+    {
+        var vm = await LoadAsync();
+        var cartridge = vm.Groups[0];
+
+        Memory(vm, "Wario").IsSelected = true;
+        Assert.Null(cartridge.IsChecked);
+
+        cartridge.IsChecked = false;
+        Assert.True(cartridge.IsChecked);
+        Assert.Equal(2, vm.SelectedCount);
+
+        vm.SearchText = "wario";
+        Assert.Equal(1, vm.SelectedCount);
+    }
+
+    [AvaloniaFact]
+    public async Task Reload_KeepsTheDetailsOpen()
+    {
+        var vm = await LoadAsync();
+        vm.OpenCommand.Execute(Memory(vm, "Wario"));
+
+        await vm.LoadAsync();
+
+        Assert.Equal("Wario Land II", vm.Details!.Game);
+        Assert.True(vm.Details.IsShown);
+
+        await vm.ShowDetailsInFolderCommand.ExecuteAsync(null);
+        Assert.Equal([_env.Paths.SaveStates], _env.OpenedFolders);
+        vm.CloseDetailsCommand.Execute(null);
+        Assert.Null(vm.Details);
     }
 }
