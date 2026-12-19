@@ -337,6 +337,8 @@ public sealed partial class PlatformsViewModel : ViewModelBase
 
     partial void OnCorelessCountChanged(int value) => OnPropertyChanged(nameof(IsCorelessVisible));
 
+    partial void OnIsLoadingChanged(bool value) => IsEmpty = _rows.Count == 0 && !value;
+
     private void Rebuild()
     {
         _rows = Platforms.Select(p =>

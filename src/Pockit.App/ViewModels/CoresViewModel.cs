@@ -553,6 +553,8 @@ public sealed partial class CoresViewModel : ViewModelBase
 
     partial void OnAvailableCountChanged(int value) => OnPropertyChanged(nameof(AvailableTabText));
 
+    partial void OnIsLoadingChanged(bool value) => IsEmpty = (IsInstalledTab ? _installedRows : _availableRows).Count == 0 && !value;
+
     private async Task OfferReplacementsAsync(IReadOnlyList<CoreReplacement> replacements)
     {
         foreach (var replacement in replacements)

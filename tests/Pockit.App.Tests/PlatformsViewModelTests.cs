@@ -142,6 +142,19 @@ public sealed class PlatformsViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Load_WithoutPlatforms_ShowsTheEmptyMessage()
+    {
+        Directory.Delete(_env.Paths.Platforms, recursive: true);
+        Directory.CreateDirectory(_env.Paths.Platforms);
+        var vm = _env.CreatePlatforms();
+
+        await vm.LoadAsync();
+
+        Assert.True(vm.IsEmpty);
+        Assert.False(vm.IsSearchEmpty);
+    }
+
+    [AvaloniaFact]
     public async Task RemoveCoreless_KeepsFilesWhenCancelled()
     {
         var vm = await LoadAsync();

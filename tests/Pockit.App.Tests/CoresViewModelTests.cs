@@ -133,6 +133,21 @@ public sealed class CoresViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Load_WithoutCores_ShowsTheEmptyMessage()
+    {
+        Directory.Delete(_env.Paths.Cores, recursive: true);
+        Directory.CreateDirectory(_env.Paths.Cores);
+        var vm = _env.CreateCores();
+
+        await vm.LoadAsync(refresh: false);
+
+        Assert.True(vm.IsEmpty);
+        Assert.Equal("No cores on the card yet. Install one from Available.", vm.EmptyText);
+        vm.SelectedTab = 1;
+        Assert.False(vm.IsEmpty);
+    }
+
+    [Fact]
     public async Task UpdateAll_InstallsTheLatestReleases()
     {
         var vm = _env.CreateCores();
