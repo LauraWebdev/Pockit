@@ -306,4 +306,31 @@ public sealed class PalettesViewTests : IDisposable
         Assert.Contains("New palette", texts);
         Assert.Contains("Campfire", texts);
     }
+
+    [AvaloniaFact]
+    public async Task MainWindow_F2InTheEditor_RenamesThePalette()
+    {
+        var vm = new MainViewModel(
+            new Pockit.Core.Storage.PocketFolderCheck(_env.Paths.Root, Pockit.Core.Storage.PocketFolderProblem.None,
+                new Pockit.Core.Storage.DeviceInfo(null, null, new Pockit.Core.Storage.FirmwareVersion(2, 5), null)),
+            _env.Settings, new FirmwareViewModel(), _env.CreateCores(), _env.CreatePlatforms(), _env.CreatePalettes(), _env.CreateScreenshots(), _env.CreateSaves());
+        var window = new MainWindow { DataContext = vm, Width = 1300, Height = 900 };
+        window.Show();
+        vm.Navigate("Palettes");
+        await vm.Palettes.EnsureLoadedAsync();
+        vm.Palettes.OpenEditor(vm.Palettes.Items.OfType<PaletteCardRowViewModel>().SelectMany(r => r.Cards).OfType<PaletteItemViewModel>().Single(c => c.Name == "Campfire").File);
+        await SettleAsync();
+        _env.Dialogs.OnForm = form =>
+        {
+            form.Name = "Bonfire";
+            return true;
+        };
+
+        window.KeyPress(Key.F2, RawInputModifiers.None, PhysicalKey.F2, null);
+        await SettleAsync();
+
+        Assert.True(_env.HasPalette("Bonfire.pal"));
+        Assert.False(_env.HasPalette("Campfire.pal"));
+        Assert.Equal(["Palettes", "Bonfire"], vm.Breadcrumbs);
+    }
 }

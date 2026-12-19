@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Input;
 using FluentAvalonia.UI.Controls;
 using Pockit.App.Controls;
 using Pockit.App.ViewModels;
@@ -34,6 +35,18 @@ public partial class MainWindow : Window
 
         PageHost.PageTransition = null;
         PageHost.Content = _vm?.CurrentPage;
+    }
+
+    // Shortcuts
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (!e.Handled && e.Key == Key.F2 && e.KeyModifiers == KeyModifiers.None && _vm?.CurrentPage is PaletteEditorViewModel editor
+            && editor.RenameCommand.CanExecute(null))
+        {
+            editor.RenameCommand.Execute(null);
+            e.Handled = true;
+        }
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
