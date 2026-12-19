@@ -292,7 +292,7 @@ public sealed class PalettesViewTests : IDisposable
         var vm = new MainViewModel(
             new Pockit.Core.Storage.PocketFolderCheck(_env.Paths.Root, Pockit.Core.Storage.PocketFolderProblem.None,
                 new Pockit.Core.Storage.DeviceInfo(null, null, new Pockit.Core.Storage.FirmwareVersion(2, 5), null)),
-            _env.Settings, new FirmwareViewModel(), _env.CreateCores(), _env.CreatePlatforms(), _env.CreatePalettes(), _env.CreateScreenshots());
+            _env.Settings, new FirmwareViewModel(), _env.CreateCores(), _env.CreatePlatforms(), _env.CreatePalettes(), _env.CreateScreenshots(), _env.CreateSaves());
         var window = new MainWindow { DataContext = vm, Width = 1300, Height = 900 };
         window.Show();
         vm.Navigate("Palettes");

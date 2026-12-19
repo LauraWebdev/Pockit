@@ -7,7 +7,8 @@ public class MainViewModelTests
 {
     private static MainViewModel Create() => new(
         new PocketFolderCheck(Path.GetTempPath(), PocketFolderProblem.None, new DeviceInfo(null, null, new FirmwareVersion(2, 5), null)),
-        new SettingsViewModel(), new FirmwareViewModel(), new CoresViewModel(), new PlatformsViewModel(), new PalettesViewModel(), new ScreenshotsViewModel());
+        new SettingsViewModel(), new FirmwareViewModel(), new CoresViewModel(), new PlatformsViewModel(), new PalettesViewModel(), new ScreenshotsViewModel(),
+        new SavesViewModel());
 
     [Fact]
     public void BackToStart_RaisesBackToStartRequested()
@@ -48,10 +49,41 @@ public class MainViewModelTests
         var vm = Create();
         vm.Navigate("Settings");
 
+        vm.Navigate("Elsewhere");
+
+        Assert.Equal("Elsewhere", vm.Header);
+        Assert.Null(vm.CurrentPage);
+    }
+
+    [Fact]
+    public void Navigate_ToSaves_ShowsTheFirstTabAndResetsTheLists()
+    {
+        var vm = Create();
+        vm.Saves.SelectedTab = 1;
+        vm.Saves.GameSaves.SearchText = "emerald";
+        vm.Saves.Memories.SearchText = "wario";
+        vm.Saves.Memories.SelectedGroup = vm.Saves.Memories.GroupOptions[1];
+
         vm.Navigate("Saves");
 
-        Assert.Equal("Saves", vm.Header);
-        Assert.Null(vm.CurrentPage);
+        Assert.Same(vm.Saves, vm.CurrentPage);
+        Assert.Equal(0, vm.Saves.SelectedTab);
+        Assert.Null(vm.Saves.GameSaves.SearchText);
+        Assert.Null(vm.Saves.Memories.SearchText);
+        Assert.Same(vm.Saves.Memories.GroupOptions[0], vm.Saves.Memories.SelectedGroup);
+    }
+
+    [Fact]
+    public void OpeningASave_ExtendsTheBreadcrumb()
+    {
+        var vm = Create();
+        vm.Navigate("Saves");
+        var row = vm.Saves.GameSaves.All[0];
+
+        vm.Saves.GameSaves.OpenSaveCommand.Execute(row);
+
+        Assert.Equal(["Saves", row.Game], vm.Breadcrumbs);
+        Assert.IsType<SaveDetailViewModel>(vm.CurrentPage);
     }
 
     [Fact]

@@ -118,6 +118,8 @@ public sealed class CoresTestEnvironment : IDisposable
 
     public SaveServices SaveServices => new(Dialogs, path => { OpenedFolders.Add(path); return Task.CompletedTask; }, Time, BackupFolder);
 
+    public SavesViewModel CreateSaves() => new(Paths, SaveServices, Settings);
+
     public void WriteSave(string relativePath, string content, DateTimeOffset changedAt)
     {
         Write("Saves/" + relativePath, content);
@@ -348,6 +350,7 @@ public sealed class CoresTestEnvironment : IDisposable
         };
     }
 }
+
 
 public sealed class FakeTime(DateTimeOffset now) : TimeProvider
 {

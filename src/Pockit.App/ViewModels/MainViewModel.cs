@@ -17,7 +17,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
 
     public MainViewModel() : this(new PocketFolderCheck(@"E:\", PocketFolderProblem.None,
         new DeviceInfo("Analogue Pocket", "2.5", new FirmwareVersion(2, 5), null)), new SettingsViewModel(), new FirmwareViewModel(), new CoresViewModel(),
-        new PlatformsViewModel(), new PalettesViewModel(), new ScreenshotsViewModel())
+        new PlatformsViewModel(), new PalettesViewModel(), new ScreenshotsViewModel(), new SavesViewModel())
     {
         Kind = StorageKind.SdCard;
         TotalBytes = 128L * 1000 * 1000 * 1000;
@@ -25,7 +25,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     }
 
     public MainViewModel(PocketFolderCheck folder, SettingsViewModel settings, FirmwareViewModel firmware, CoresViewModel cores, PlatformsViewModel platforms,
-        PalettesViewModel palettes, ScreenshotsViewModel screenshots)
+        PalettesViewModel palettes, ScreenshotsViewModel screenshots, SavesViewModel saves)
     {
         Settings = settings;
         Firmware = firmware;
@@ -43,6 +43,8 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
                 OnPropertyChanged(nameof(IsHeaderVisible));
             }
         };
+        Saves = saves;
+        Saves.Host = this;
         RootPath = folder.Path;
         Device = folder.Device!;
 
@@ -70,6 +72,8 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     public PalettesViewModel Palettes { get; }
 
     public ScreenshotsViewModel Screenshots { get; }
+
+    public SavesViewModel Saves { get; }
 
     public ObservableCollection<string> Breadcrumbs { get; } = [];
 
@@ -126,7 +130,8 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
             "Platforms" => Platforms,
             "Palettes" => Palettes,
             "Screenshots" => Screenshots,
-            _ => (ViewModelBase?)null, // TODO: Prepare the other pages
+            "Saves" => Saves,
+            _ => (ViewModelBase?)null,
         };
 
         if (_pages.Count == 0 || _pages[0] != page)
@@ -161,6 +166,10 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         else if (CurrentPage == Screenshots)
         {
             _ = Screenshots.EnsureLoadedAsync();
+        }
+        else if (CurrentPage == Saves)
+        {
+            _ = Saves.EnsureLoadedAsync();
         }
     }
 
@@ -224,6 +233,10 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         else if (page == Screenshots)
         {
             Screenshots.ResetView();
+        }
+        else if (page == Saves)
+        {
+            Saves.ResetView();
         }
     }
 

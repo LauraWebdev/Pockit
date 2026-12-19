@@ -88,6 +88,13 @@ public sealed class SavesViewTests : IDisposable
         return vm;
     }
 
+    private async Task<SavesViewModel> LoadPageAsync()
+    {
+        var vm = _env.CreateSaves();
+        await vm.LoadAsync();
+        return vm;
+    }
+
     [AvaloniaFact]
     public async Task Saves_ShowTheBackupStateAndTheSaves()
     {
@@ -240,5 +247,60 @@ public sealed class SavesViewTests : IDisposable
         await SettleAsync();
 
         Assert.Contains("No memories on this card yet", VisibleTexts(window));
+    }
+
+    [AvaloniaFact]
+    public async Task Tabs_SwitchBetweenSavesAndMemories()
+    {
+        var vm = await LoadPageAsync();
+        var window = Show(new SavesView { DataContext = vm });
+        await SettleAsync();
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("3 saves aren't backed up yet", texts);
+        Assert.DoesNotContain("Cartridge", texts);
+
+        vm.SelectedTab = 1;
+        await SettleAsync();
+
+        texts = VisibleTexts(window);
+        Assert.Contains("Cartridge", texts);
+        Assert.Contains("Wario Land II", texts);
+        Assert.DoesNotContain("3 saves aren't backed up yet", texts);
+    }
+
+    [AvaloniaFact]
+    public async Task MainWindow_ShowsTheCommandsOfTheTab()
+    {
+        var vm = new MainViewModel(
+            new Pockit.Core.Storage.PocketFolderCheck(_env.Paths.Root, Pockit.Core.Storage.PocketFolderProblem.None,
+                new Pockit.Core.Storage.DeviceInfo(null, null, new Pockit.Core.Storage.FirmwareVersion(2, 5), null)),
+            _env.Settings, new FirmwareViewModel(), _env.CreateCores(), _env.CreatePlatforms(), _env.CreatePalettes(), _env.CreateScreenshots(), _env.CreateSaves());
+        var window = new MainWindow { DataContext = vm, Width = 1300, Height = 900 };
+        window.Show();
+        vm.Navigate("Saves");
+        await vm.Saves.EnsureLoadedAsync();
+        await SettleAsync();
+        Screenshot(window, "saves-main");
+
+        Assert.Same(vm.Saves, vm.CurrentPage);
+        Assert.Contains("Metroid Fusion", VisibleTexts(window));
+        Assert.Null(VisibleButton(window, "Export all"));
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<FluentAvalonia.UI.Controls.FANavigationViewItem>(), i => i.Content as string == "Memories");
+
+        vm.Saves.SelectedTab = 1;
+        await SettleAsync();
+        Screenshot(window, "saves-main-memories");
+
+        Assert.True(VisibleButton(window, "Export all")!.IsEffectivelyEnabled);
+        Assert.NotNull(VisibleButton(window, "Import"));
+
+        vm.Saves.SelectedTab = 0;
+        vm.Saves.GameSaves.OpenSaveCommand.Execute(vm.Saves.GameSaves.All[0]);
+        await SettleAsync();
+        Screenshot(window, "saves-main-detail");
+
+        Assert.Equal(["Saves", vm.Saves.GameSaves.All[0].Game], vm.Breadcrumbs);
+        Assert.Contains("Versions", VisibleTexts(window));
     }
 }

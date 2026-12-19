@@ -112,7 +112,8 @@ public partial class App : Application
         var screenshots = new ScreenshotsViewModel(paths, new ScreenshotServices(dialogs, OpenFolderAsync,
             picture => mainWindow.Clipboard?.SetBitmapAsync(picture) ?? Task.CompletedTask,
             files => CopyFilesAsync(mainWindow, files), TimeProvider.System));
-        var main = new MainViewModel(folder, _settings!, firmware, cores, platforms, palettes, screenshots);
+        var saves = new SavesViewModel(paths, new SaveServices(dialogs, OpenFolderAsync, TimeProvider.System, AppPaths.SaveBackupsFolder), _settings!);
+        var main = new MainViewModel(folder, _settings!, firmware, cores, platforms, palettes, screenshots, saves);
         mainWindow.DataContext = main;
         main.BackToStartRequested += (_, _) => SwitchTo(mainWindow, CreateStartWindow());
         return mainWindow;
