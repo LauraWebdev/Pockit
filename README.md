@@ -5,17 +5,6 @@ Pockit is a desktop app for managing your Analogue Pocket. It is currently in de
 
 ![Pockit](docs/images/pockit-screenshot.png)
 
-## Features / Progress
-| Feature | Progress | Comment |
-|--- |--- |--- |
-| Cores | 100% | Listing, installation, updates, required files, AI-score by openFPGA, settings |
-| Platforms | 100% | Listing, metadata editing, custom banners, image/data packs |
-| Firmware | 100% | Listing, download, changelog |
-| Saves & Memories | 0% | - |
-| Palettes | 0% | - |
-| Screenshots | 0% | - |
-
-
 ## Usage
 ### Install
 
