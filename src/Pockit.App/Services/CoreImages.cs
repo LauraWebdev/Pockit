@@ -18,36 +18,56 @@ public sealed class CoreImages(CoreCatalogClient? catalog)
 {
     private readonly Dictionary<string, Task<Bitmap?>> _cache = new(StringComparer.OrdinalIgnoreCase);
 
+    private readonly HashSet<string> _failed = new(StringComparer.OrdinalIgnoreCase);
+
     /// <returns>The picture, or <see langword="null"/> when the core has none</returns>
     public Task<Bitmap?> GetAsync(PocketPaths paths, string coreId, bool installed)
     {
-        var key = (installed ? "card:" : "web:") + coreId;
-        if (!_cache.TryGetValue(key, out var task))
-        {
-            task = installed ? LoadIconAsync(paths, coreId) : DownloadAsync(coreId);
-            _cache[key] = task;
-        }
-
-        return task;
+        var key = installed ? CardKey(paths, coreId) : "web:" + coreId;
+        return Remember(key, () => installed ? LoadIconAsync(paths, coreId) : DownloadAsync(key, coreId));
     }
 
     /// <summary>The platform banner</summary>
     /// <returns>The banner, or <see langword="null"/> when neither the card nor the library has one</returns>
     public Task<Bitmap?> GetPlatformAsync(PocketPaths paths, string platformId)
     {
-        var key = "platform:" + platformId;
-        if (!_cache.TryGetValue(key, out var task))
-        {
-            task = LoadPlatformAsync(paths, platformId);
-            _cache[key] = task;
-        }
-
-        return task;
+        var key = PlatformKey(paths, platformId);
+        return Remember(key, () => LoadPlatformAsync(key, paths, platformId));
     }
 
-    public void Forget(string coreId) => _cache.Remove("card:" + coreId);
+    public void Forget(PocketPaths paths, string coreId) => _cache.Remove(CardKey(paths, coreId));
 
-    public void ForgetPlatform(string platformId) => _cache.Remove("platform:" + platformId);
+    public void ForgetPlatform(PocketPaths paths, string platformId) => _cache.Remove(PlatformKey(paths, platformId));
+
+    private static string CardKey(PocketPaths paths, string coreId) => $"card:{paths.Root}|{coreId}";
+
+    private static string PlatformKey(PocketPaths paths, string platformId) => $"platform:{paths.Root}|{platformId}";
+
+    private Task<Bitmap?> Remember(string key, Func<Task<Bitmap?>> load)
+    {
+        lock (_cache)
+        {
+            if (!_cache.TryGetValue(key, out var task) || _failed.Remove(key))
+            {
+                task = load();
+                _cache[key] = task;
+            }
+
+            return task;
+        }
+    }
+
+
+    private void DownloadFailed(string key, ApiException e)
+    {
+        if (e.StatusCode != System.Net.HttpStatusCode.NotFound)
+        {
+            lock (_cache)
+            {
+                _failed.Add(key);
+            }
+        }
+    }
 
     /// <summary>Turns a Pocket image into a bitmap</summary>
     public static Bitmap ToBitmap(PocketImage image)
@@ -76,7 +96,7 @@ public sealed class CoreImages(CoreCatalogClient? catalog)
         }
     }
 
-    private async Task<Bitmap?> LoadPlatformAsync(PocketPaths paths, string platformId)
+    private async Task<Bitmap?> LoadPlatformAsync(string key, PocketPaths paths, string platformId)
     {
         try
         {
@@ -96,13 +116,18 @@ public sealed class CoreImages(CoreCatalogClient? catalog)
         {
             return new Bitmap(new MemoryStream(await catalog.GetPlatformImageAsync(platformId)));
         }
-        catch (Exception e) when (e is ApiException or ArgumentException or InvalidOperationException or NotSupportedException)
+        catch (ApiException e)
+        {
+            DownloadFailed(key, e);
+            return null;
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or NotSupportedException)
         {
             return null;
         }
     }
 
-    private async Task<Bitmap?> DownloadAsync(string coreId)
+    private async Task<Bitmap?> DownloadAsync(string key, string coreId)
     {
         if (catalog is null)
         {
@@ -114,7 +139,12 @@ public sealed class CoreImages(CoreCatalogClient? catalog)
             var png = await catalog.GetAuthorImageAsync(coreId);
             return new Bitmap(new MemoryStream(png));
         }
-        catch (Exception e) when (e is ApiException or ArgumentException or InvalidOperationException or NotSupportedException)
+        catch (ApiException e)
+        {
+            DownloadFailed(key, e);
+            return null;
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or NotSupportedException)
         {
             return null;
         }

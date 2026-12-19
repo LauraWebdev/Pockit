@@ -329,7 +329,7 @@ public sealed partial class CoresViewModel : ViewModelBase
 
             var progress = new Progress<InstallProgress>(p => Operation.Report(new ReleaseInstallProgress(null, p)));
             var result = await CoreInstaller.InstallAsync(Paths, package, dialog.SelectedPaths, new InstallOptions(dialog.RemoveMovedFiles), progress);
-            Services.Images.Forget(core.Id);
+            Services.Images.Forget(Paths, core.Id);
             await OfferReplacementsAsync(result.Replacements, showError);
             return true;
         }
@@ -367,7 +367,7 @@ public sealed partial class CoresViewModel : ViewModelBase
         try
         {
             await CoreUninstaller.UninstallAsync(Paths, coreId);
-            Services.Images.Forget(coreId);
+            Services.Images.Forget(Paths, coreId);
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -443,7 +443,7 @@ public sealed partial class CoresViewModel : ViewModelBase
             try
             {
                 var result = await Services.Releases.InstallAsync(Paths, update.Catalog!.Latest, new Progress<ReleaseInstallProgress>(Operation.Report));
-                Services.Images.Forget(update.Core.Id);
+                Services.Images.Forget(Paths, update.Core.Id);
                 await OfferReplacementsAsync(result.Replacements);
             }
             catch (Exception e) when (e is HttpRequestException or OperationCanceledException or InvalidDataException)
@@ -511,7 +511,7 @@ public sealed partial class CoresViewModel : ViewModelBase
                 var result = await CoreInstaller.InstallAsync(Paths, package, dialog.SelectedPaths, new InstallOptions(dialog.RemoveMovedFiles), progress);
                 foreach (var id in result.InstalledCores)
                 {
-                    Services.Images.Forget(id);
+                    Services.Images.Forget(Paths, id);
                 }
 
                 await OfferReplacementsAsync(result.Replacements);

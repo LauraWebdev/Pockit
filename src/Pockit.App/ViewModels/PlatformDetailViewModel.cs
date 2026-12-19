@@ -302,7 +302,7 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase
         try
         {
             await image.SaveAsync(_owner.Paths.PlatformImage(Id));
-            _owner.Services.Images.ForgetPlatform(Id);
+            _owner.Services.Images.ForgetPlatform(_owner.Paths, Id);
             Banner = await _owner.Services.Images.GetPlatformAsync(_owner.Paths, Id);
             _owner.Update(Platform);
             IsErrorOpen = false;
