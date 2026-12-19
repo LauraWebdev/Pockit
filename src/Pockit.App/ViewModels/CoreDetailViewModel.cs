@@ -20,6 +20,7 @@ namespace Pockit.App.ViewModels;
 public sealed partial class CoreDetailViewModel : ViewModelBase
 {
     private const int CollapsedFileCount = 6;
+    private const string DefaultErrorTitle = "Something went wrong";
 
     private readonly CoresViewModel _owner;
     private IReadOnlyList<RequiredFileViewModel> _allFiles = [];
@@ -104,6 +105,9 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial bool IsErrorOpen { get; set; }
+
+    [ObservableProperty]
+    public partial string ErrorTitle { get; private set; } = DefaultErrorTitle;
 
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
@@ -248,7 +252,8 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(IsInstalled))]
     private async Task UninstallAsync()
     {
-        if (await _owner.UninstallAsync(CoreId))
+        IsErrorOpen = false;
+        if (await _owner.UninstallAsync(CoreId, ShowError))
         {
             await LoadAsync();
 
@@ -321,7 +326,7 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
         }
 
         IsErrorOpen = false;
-        await _owner.InstallReleaseAsync(Catalog, release);
+        await _owner.InstallReleaseAsync(Catalog, release, ShowError);
         await LoadAsync();
     }
 
@@ -584,8 +589,11 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
         IsWarningOpen = true;
     }
 
-    private void ShowError(string message)
+    private void ShowError(string message) => ShowError(DefaultErrorTitle, message);
+
+    private void ShowError(string title, string message)
     {
+        ErrorTitle = title;
         ErrorMessage = message;
         IsErrorOpen = true;
     }

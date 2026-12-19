@@ -296,9 +296,11 @@ public sealed partial class CoresViewModel : ViewModelBase
     }
 
     /// <summary>Downloads and installs a release</summary>
+    /// <param name="showError">Shows an error on the page</param>
     /// <returns><see langword="true"/> when the core was installed</returns>
-    public async Task<bool> InstallReleaseAsync(CatalogCore core, CoreRelease release)
+    public async Task<bool> InstallReleaseAsync(CatalogCore core, CoreRelease release, Action<string, string>? showError = null)
     {
+        showError ??= ShowError;
         if (IsBusy)
         {
             return false;
@@ -314,7 +316,7 @@ public sealed partial class CoresViewModel : ViewModelBase
             using var package = await Services.Releases.DownloadAsync(Paths, release, download);
             if (package.Files.Count == 0)
             {
-                ShowError($"Can't install {core.Id}", "The release has no files for the Pocket. Try another version, or report it to the core's author.");
+                showError($"Can't install {core.Id}", "The release has no files for the Pocket. Try another version, or report it to the core's author.");
                 return false;
             }
 
@@ -328,20 +330,20 @@ public sealed partial class CoresViewModel : ViewModelBase
             var progress = new Progress<InstallProgress>(p => Operation.Report(new ReleaseInstallProgress(null, p)));
             var result = await CoreInstaller.InstallAsync(Paths, package, dialog.SelectedPaths, new InstallOptions(dialog.RemoveMovedFiles), progress);
             Services.Images.Forget(core.Id);
-            await OfferReplacementsAsync(result.Replacements);
+            await OfferReplacementsAsync(result.Replacements, showError);
             return true;
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException)
         {
-            ShowError($"Can't download {core.Id}", "Pockit couldn't download the release. Check your internet connection and try again.");
+            showError($"Can't download {core.Id}", "Pockit couldn't download the release. Check your internet connection and try again.");
         }
         catch (InvalidDataException)
         {
-            ShowError($"Can't install {core.Id}", "The downloaded file isn't a valid ZIP. Try again later, or report it to the core's author.");
+            showError($"Can't install {core.Id}", "The downloaded file isn't a valid ZIP. Try again later, or report it to the core's author.");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            ShowCardError();
+            showError(CardErrorTitle, CardErrorMessage);
         }
         finally
         {
@@ -352,8 +354,10 @@ public sealed partial class CoresViewModel : ViewModelBase
         return false;
     }
 
-    public async Task<bool> UninstallAsync(string coreId)
+    /// <param name="showError">Shows an error on the page</param>
+    public async Task<bool> UninstallAsync(string coreId, Action<string, string>? showError = null)
     {
+        showError ??= ShowError;
         if (IsBusy)
         {
             return false;
@@ -368,7 +372,7 @@ public sealed partial class CoresViewModel : ViewModelBase
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            ShowCardError();
+            showError(CardErrorTitle, CardErrorMessage);
             return false;
         }
         finally
@@ -555,8 +559,9 @@ public sealed partial class CoresViewModel : ViewModelBase
 
     partial void OnIsLoadingChanged(bool value) => IsEmpty = (IsInstalledTab ? _installedRows : _availableRows).Count == 0 && !value;
 
-    private async Task OfferReplacementsAsync(IReadOnlyList<CoreReplacement> replacements)
+    private async Task OfferReplacementsAsync(IReadOnlyList<CoreReplacement> replacements, Action<string, string>? showError = null)
     {
+        showError ??= ShowError;
         foreach (var replacement in replacements)
         {
             if (!await Services.Dialogs.ConfirmAsync($"Replace {replacement.OldId}?", $"{replacement.NewId} replaces {replacement.OldId}. Pockit moves its games, saves and settings to {replacement.NewId} and removes the old core.", "Replace"))
@@ -570,7 +575,7 @@ public sealed partial class CoresViewModel : ViewModelBase
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                ShowCardError();
+                showError(CardErrorTitle, CardErrorMessage);
                 return;
             }
         }
@@ -762,8 +767,11 @@ public sealed partial class CoresViewModel : ViewModelBase
         IsErrorOpen = true;
     }
 
-    internal void ShowCardError() =>
-        ShowError("Can't write to the card", $"Pockit couldn't change files on {Paths.Root}. Check that the card is inserted, isn't write-protected and has enough free space.");
+    private const string CardErrorTitle = "Can't write to the card";
+
+    private string CardErrorMessage => $"Pockit couldn't change files on {Paths.Root}. Check that the card is inserted, isn't write-protected and has enough free space.";
+
+    internal void ShowCardError() => ShowError(CardErrorTitle, CardErrorMessage);
 
     private void ShowInfo(string title, string message)
     {

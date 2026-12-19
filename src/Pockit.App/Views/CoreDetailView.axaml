@@ -142,7 +142,7 @@
 
                 <!-- Message bars -->
                 <StackPanel Classes="bars">
-                    <c:StackedInfoBar Severity="Error" Heading="Something went wrong" Text="{Binding ErrorMessage}"
+                    <c:StackedInfoBar Severity="Error" Heading="{Binding ErrorTitle}" Text="{Binding ErrorMessage}"
                                       IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
                                       AutomationProperties.LiveSetting="Assertive" />
                     <c:StackedInfoBar Severity="Error" Heading="{Binding MissingFilesTitle}" Text="{Binding MissingFilesMessage}"

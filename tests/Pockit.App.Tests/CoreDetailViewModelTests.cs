@@ -173,6 +173,46 @@ public sealed class CoreDetailViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Install_Fails_ShowsTheErrorOnThePage()
+    {
+        var (cores, detail) = await OpenAsync("spiritualized.GG");
+        _env.Offline = true;
+
+        await detail.PrimaryActionCommand.ExecuteAsync(null);
+
+        Assert.True(detail.IsErrorOpen);
+        Assert.Equal("Can't download spiritualized.GG", detail.ErrorTitle);
+        Assert.Equal("Pockit couldn't download the release. Check your internet connection and try again.", detail.ErrorMessage);
+        Assert.False(cores.IsErrorOpen);
+        Assert.False(detail.IsInstalled);
+
+        _env.Offline = false;
+        await detail.PrimaryActionCommand.ExecuteAsync(null);
+
+        Assert.False(detail.IsErrorOpen);
+        Assert.True(detail.IsInstalled);
+    }
+
+    [Fact]
+    public async Task Uninstall_Fails_ShowsTheErrorOnThePage()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return; // Only Windows, because Linux allows keeping deleted files open
+        }
+
+        var (cores, detail) = await OpenAsync("agg23.SNES");
+        using (File.Open(_env.Paths.Resolve("Cores/agg23.SNES/core.json"), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            await detail.UninstallCommand.ExecuteAsync(null);
+        }
+
+        Assert.True(detail.IsErrorOpen);
+        Assert.Equal("Can't write to the card", detail.ErrorTitle);
+        Assert.False(cores.IsErrorOpen);
+    }
+
+    [Fact]
     public async Task Uninstall_RemovesTheCoreButKeepsAssets()
     {
         var (cores, detail) = await OpenAsync("agg23.SNES");
