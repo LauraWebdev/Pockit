@@ -155,7 +155,7 @@ public sealed class CoresViewModelTests : IDisposable
 
         await vm.UpdateAllCommand.ExecuteAsync(null);
 
-        Assert.Equal(["Update 1 cores?"], _env.Dialogs.Asked);
+        Assert.Equal(["Update 1 core?"], _env.Dialogs.Asked);
         Assert.Contains("\"0.5.0\"", _env.Read("Cores/agg23.SNES/core.json"));
         Assert.Equal(0, vm.UpdateCount);
         Assert.False(vm.Operation.IsActive);

@@ -58,9 +58,8 @@ public sealed record SaveStateHeader(bool IsCartridge, string Author, string Cor
             return new SaveStateHeader(true, string.Empty, string.Empty, string.Empty, PocketText.DecodeField(header[0x1C..0x15C]), string.Empty, string.Empty);
         }
 
-        // Core metadata: 0x68
-        // All fields have a fixed width of 32
-        var text = header[68..];
+        // Core metadata: 0x44
+        var text = header[0x44..];
         return new SaveStateHeader(
             false,
             PocketText.DecodeField(text[..32]),

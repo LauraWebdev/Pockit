@@ -12,12 +12,12 @@ public static class SaveStateFiles
         // Format explained in SaveState.cs:61
         var data = Empty();
         data[0x10] = 0x0A;  // Mark as non-cartridge save
-        Encoding.UTF8.GetBytes(author).CopyTo(data, 68);
-        Encoding.UTF8.GetBytes(core).CopyTo(data, 68 + 32);
-        Encoding.UTF8.GetBytes(version).CopyTo(data, 68 + 64);
-        Encoding.UTF8.GetBytes(game).CopyTo(data, 68 + 96);
-        Encoding.UTF8.GetBytes(platformId).CopyTo(data, 68 + 352);
-        Encoding.UTF8.GetBytes(platform).CopyTo(data, 68 + 368);
+        Encoding.UTF8.GetBytes(author).CopyTo(data, 0x44);
+        Encoding.UTF8.GetBytes(core).CopyTo(data, 0x44 + 32);
+        Encoding.UTF8.GetBytes(version).CopyTo(data, 0x44 + 64);
+        Encoding.UTF8.GetBytes(game).CopyTo(data, 0x44 + 96);
+        Encoding.UTF8.GetBytes(platformId).CopyTo(data, 0x44 + 352);
+        Encoding.UTF8.GetBytes(platform).CopyTo(data, 0x44 + 368);
         return data;
     }
 

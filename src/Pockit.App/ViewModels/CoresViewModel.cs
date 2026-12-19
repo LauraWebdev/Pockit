@@ -430,7 +430,7 @@ public sealed partial class CoresViewModel : ViewModelBase
         }
 
         var names = string.Join(", ", updates.Select(u => u.Core.Id));
-        if (!await Services.Dialogs.ConfirmAsync($"Update {updates.Length} cores?", $"Pockit downloads and installs the latest release of {names}.", "Update all"))
+        if (!await Services.Dialogs.ConfirmAsync(updates.Length == 1 ? "Update 1 core?" : $"Update {updates.Length} cores?", $"Pockit downloads and installs the latest release of {names}.", "Update all"))
         {
             return;
         }

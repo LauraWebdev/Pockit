@@ -354,7 +354,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
     {
         var message = row.Status switch
         {
-            { IsBackedUp: true } => "Pockit deletes it from the card. The backup stay on this computer.",
+            { IsBackedUp: true } => "Pockit deletes it from the card. The backup stays on this computer.",
             { Versions.Count: > 0 } => "Pockit deletes it from the card. It isn't backed up yet, only older versions stay on this computer.",
             _ => "Pockit deletes it from the card. It isn't backed up, so you can't undo this.",
         };

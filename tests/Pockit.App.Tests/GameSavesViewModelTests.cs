@@ -277,7 +277,7 @@ public sealed class GameSavesViewModelTests : IDisposable
 
         await vm.DeleteAsync(Row(vm, "Tetris DX"));
 
-        Assert.Contains("The backup stay on this computer.", _env.Dialogs.Messages[^1]);
+        Assert.Contains("The backup stays on this computer.", _env.Dialogs.Messages[^1]);
         Assert.True(File.Exists(Path.Combine(_env.BackupFolder, "gbc", "common", "Tetris DX.sav", "20261215T183000Z.sav")));
     }
 
