@@ -271,6 +271,7 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase
             Platform = changed;
             ShowPlatform();
             _owner.Update(changed);
+            _owner.Host?.RenameSubPage(this, Title);
             IsErrorOpen = false;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)

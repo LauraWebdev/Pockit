@@ -253,6 +253,20 @@ public sealed class PlatformDetailViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Save_RenamesTheBreadcrumb()
+    {
+        var (list, detail) = await OpenAsync();
+        var host = new RecordingHost();
+        list.Host = host;
+        host.OpenSubPage(detail.Title, detail);
+
+        detail.Name = "Super Famicom";
+        await detail.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(["Super Famicom"], host.Titles);
+    }
+
+    [AvaloniaFact]
     public async Task Discard_RestoresTheDetails()
     {
         var (_, detail) = await OpenAsync();
@@ -373,6 +387,23 @@ public sealed class PlatformDetailViewModelTests : IDisposable
 
         Assert.False(File.Exists(_env.Paths.Platform("ws")));
         Assert.DoesNotContain(list.Platforms, p => p.Id == "ws");
+    }
+
+    private sealed class RecordingHost : IPageHost
+    {
+        public List<string> Titles { get; } = [];
+
+        public List<ViewModelBase> Pages { get; } = [];
+
+        public void OpenSubPage(string title, ViewModelBase page)
+        {
+            Titles.Add(title);
+            Pages.Add(page);
+        }
+
+        public void CloseSubPage(ViewModelBase page) => Pages.Remove(page);
+
+        public void RenameSubPage(ViewModelBase page, string title) => Titles[Pages.IndexOf(page)] = title;
     }
 }
 
