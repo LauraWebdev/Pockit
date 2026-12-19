@@ -142,6 +142,21 @@ public sealed class PlatformsViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task RemoveCoreless_KeepsTheErrorAfterReloading()
+    {
+        var vm = await LoadAsync();
+
+        File.Delete(_env.Paths.Platform("ws"));
+        _env.Write("Platforms/ws.json/locked.txt");
+
+        await vm.RemoveCorelessCommand.ExecuteAsync(null);
+
+        Assert.True(vm.IsErrorOpen);
+        Assert.Equal("Can't write to the card", vm.ErrorTitle);
+        Assert.False(vm.IsLoading);
+    }
+
+    [AvaloniaFact]
     public async Task Load_WithoutPlatforms_ShowsTheEmptyMessage()
     {
         Directory.Delete(_env.Paths.Platforms, recursive: true);

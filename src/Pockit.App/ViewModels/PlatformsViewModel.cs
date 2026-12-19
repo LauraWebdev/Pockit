@@ -43,6 +43,7 @@ public sealed partial class PlatformsViewModel : ViewModelBase
     private CancellationTokenSource? _detailsCancel;
     private Task? _firstLoad;
     private bool _reloadPending;
+    private bool _readFailed;
 
     public PlatformsViewModel() : this(new PocketPaths(@"E:\"), DesignServices(), new SettingsViewModel(), new CoresViewModel())
     {
@@ -201,12 +202,18 @@ public sealed partial class PlatformsViewModel : ViewModelBase
             {
                 Installed = await Task.Run(() => InstalledCore.LoadAllAsync(Paths));
                 Platforms = await Task.Run(() => PlatformInfo.LoadAllAsync(Paths));
-                IsErrorOpen = false;
+
+                if (_readFailed)
+                {
+                    IsErrorOpen = false;
+                    _readFailed = false;
+                }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 Platforms = [];
                 ShowError("Can't read the card", $"Pockit couldn't read {Paths.Platforms}. Check that the card is inserted.");
+                _readFailed = true;
             }
 
             _games.Clear();
@@ -310,6 +317,7 @@ public sealed partial class PlatformsViewModel : ViewModelBase
             return;
         }
 
+        IsErrorOpen = false;
         try
         {
             foreach (var platform in coreless)
@@ -418,6 +426,7 @@ public sealed partial class PlatformsViewModel : ViewModelBase
 
     internal void ShowError(string title, string message)
     {
+        _readFailed = false;
         ErrorTitle = title;
         ErrorMessage = message;
         IsErrorOpen = true;
