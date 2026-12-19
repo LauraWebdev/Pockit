@@ -1,0 +1,332 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:c="using:Pockit.App.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="800"
+             x:Class="Pockit.App.Views.MemoriesView"
+             x:DataType="vm:MemoriesViewModel">
+
+    <Design.DataContext>
+        <vm:MemoriesViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="Grid.filters > TextBox.search">
+            <Setter Property="Width" Value="280" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid.filters > WrapPanel.filterBar">
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Grid.filters.narrow > TextBox.search">
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+        </Style>
+        <Style Selector="Grid.filters.narrow > WrapPanel.filterBar">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,12,0,0" />
+        </Style>
+        <Style Selector="Border.selectionBar">
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="Margin" Value="0,4,0,16" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
+        </Style>
+        <Style Selector="Grid.group">
+            <Setter Property="Margin" Value="0,20,0,8" />
+        </Style>
+        <Style Selector="ProgressBar.slots">
+            <Setter Property="Width" Value="96" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="ProgressBar.slots.full">
+            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+        </Style>
+
+        <Style Selector="Button.memory.selected, Button.memory.shown">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        </Style>
+        <Style Selector="Button.memory.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.memory.shown:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        </Style>
+
+        <Style Selector="Border.pick">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="Margin" Value="18" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}" />
+        </Style>
+        <Style Selector="Border.pick > CheckBox">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="Grid.tile:pointerover Border.pick, Grid.tile:focus-within Border.pick, Grid.tile.selecting Border.pick">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Grid.group CheckBox">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="Grid.group:pointerover CheckBox, Grid.group CheckBox:focus-visible, Grid.group.selecting CheckBox">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+
+        <Style Selector="Border.details">
+            <Setter Property="Width" Value="320" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1,0,0,0" />
+        </Style>
+        <Style Selector="Border.details.closed">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="StackPanel.detail > TextBlock:nth-child(1)">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="LineHeight" Value="16" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="StackPanel.detail > TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.DataTemplates>
+        <DataTemplate DataType="vm:MemoryGroupViewModel">
+            <StackPanel>
+                <Grid Classes="group" Classes.selecting="{Binding $parent[UserControl].((vm:MemoriesViewModel)DataContext).IsSelecting}"
+                      ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" IsVisible="{Binding HasTitle}">
+                    <CheckBox IsChecked="{Binding IsChecked}" Margin="0,0,-4,0" ToolTip.Tip="Select the group"
+                              AutomationProperties.Name="{Binding Title, StringFormat='Select {0}'}" />
+                    <WrapPanel Grid.Column="1" ItemSpacing="6" VerticalAlignment="Center">
+                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" VerticalAlignment="Center" />
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Subtitle}"
+                                   VerticalAlignment="Center" IsVisible="{Binding HasSubtitle}" />
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding CountText}"
+                                   VerticalAlignment="Center" IsVisible="{Binding HasNoSlots}" />
+                    </WrapPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" IsVisible="{Binding HasSlots}"
+                                ToolTip.Tip="The Pocket keeps up to 128 memories for each core, and 128 for cartridges">
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding SlotText}" VerticalAlignment="Center" />
+                        <ProgressBar Classes="slots" Classes.full="{Binding IsFull}" Minimum="0" Maximum="128" Value="{Binding UsedSlots}"
+                                     AutomationProperties.Name="{Binding SlotText}" />
+                    </StackPanel>
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Items}" Margin="0,0,0,4">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel ItemSpacing="12" LineSpacing="12" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate DataType="vm:MemoryItemViewModel">
+            <Grid Classes="tile" Classes.selecting="{Binding Owner.IsSelecting, FallbackValue=False}" ToolTip.Tip="{Binding Tooltip}">
+                <Button Classes="paletteCard memory" Classes.selected="{Binding IsSelected}" Classes.shown="{Binding IsShown}" Width="NaN"
+                        Command="{Binding Owner.OpenCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}"
+                        AutomationProperties.Name="{Binding Game}" AutomationProperties.HelpText="{Binding Caption}">
+                    <StackPanel Spacing="10" Width="{Binding Width}">
+                        <Border Classes="screen" Height="{Binding Height}">
+                            <Panel>
+                                <Image Source="{Binding Picture}" Stretch="Fill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                <ic:SymbolIcon Symbol="ImageOff" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" IsVisible="{Binding IsBroken}" />
+                            </Panel>
+                        </Border>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Game}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Caption}"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+                <Border Classes="pick">
+                    <CheckBox IsChecked="{Binding IsSelected}" ToolTip.Tip="Select"
+                              AutomationProperties.Name="{Binding Game, StringFormat='Select {0}'}" />
+                </Border>
+            </Grid>
+        </DataTemplate>
+    </UserControl.DataTemplates>
+
+    <Grid ColumnDefinitions="*,Auto">
+        <ScrollViewer x:Name="List" HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="36,0,36,36">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="1000" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+
+                    <!-- Search and filters -->
+                    <Grid Classes="filters" c:Adaptive.NarrowBelow="760" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                          ColumnSpacing="12" Margin="0,4,0,16" IsVisible="{Binding ShowsFilters}">
+                        <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search by game, platform or core"
+                                 AutomationProperties.Name="Search memories">
+                            <TextBox.InnerRightContent>
+                                <ic:SymbolIcon Symbol="Search" FontSize="16" Margin="0,0,10,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                        <WrapPanel Classes="filterBar" ItemSpacing="8" LineSpacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,8,0">
+                                <TextBlock Text="Platform" VerticalAlignment="Center" />
+                                <ComboBox MinWidth="160" ItemsSource="{Binding PlatformFilters}" SelectedItem="{Binding SelectedPlatform}"
+                                          AutomationProperties.Name="Platform" />
+                            </StackPanel>
+                            <Button ToolTip.Tip="{Binding GroupingTooltip}" AutomationProperties.Name="{Binding GroupingTooltip}"
+                                    c:ChoiceMenu.Choices="{Binding GroupOptions}" c:ChoiceMenu.Selected="{Binding SelectedGroup}">
+                                <ic:SymbolIcon Symbol="GroupList" FontSize="16" />
+                            </Button>
+                            <Button ToolTip.Tip="{Binding SortTooltip}" AutomationProperties.Name="{Binding SortTooltip}"
+                                    c:ChoiceMenu.Choices="{Binding SortOptions}" c:ChoiceMenu.Selected="{Binding SelectedSort}">
+                                <ic:SymbolIcon Symbol="ArrowSort" FontSize="16" />
+                            </Button>
+                        </WrapPanel>
+                    </Grid>
+
+                    <!-- Selection commands -->
+                    <Border Classes="selectionBar" IsVisible="{Binding IsSelecting}">
+                        <WrapPanel ItemSpacing="4" LineSpacing="4">
+                            <Button Classes="subtle" Command="{Binding ClearSelectionCommand}" ToolTip.Tip="Cancel selection (Esc)"
+                                    AutomationProperties.Name="Cancel selection">
+                                <ic:SymbolIcon Symbol="Dismiss" FontSize="16" />
+                            </Button>
+                            <TextBlock Text="{Binding SelectionText}" VerticalAlignment="Center" Margin="8,0,16,0" MinWidth="80" />
+                            <Button Classes="subtle" Command="{Binding SelectAllCommand}" ToolTip.Tip="Select all (Ctrl+A)">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ic:SymbolIcon Symbol="SelectAllOn" FontSize="16" />
+                                    <TextBlock Text="Select all" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="subtle" Command="{Binding ExportSelectedCommand}" ToolTip.Tip="Copy the selected memories to this computer">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ic:SymbolIcon Symbol="Share" FontSize="16" />
+                                    <TextBlock Text="Export" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="subtle" Command="{Binding DeleteSelectedCommand}" ToolTip.Tip="Delete (Del)">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ic:SymbolIcon Symbol="Delete" FontSize="16" />
+                                    <TextBlock Text="Delete" />
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
+                    </Border>
+
+                    <!-- Message bars -->
+                    <StackPanel Spacing="8">
+                        <c:StackedInfoBar Severity="Error" Heading="{Binding ErrorTitle}" Text="{Binding ErrorMessage}"
+                                          IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                                          AutomationProperties.LiveSetting="Assertive" />
+                        <c:StackedInfoBar Severity="Success" Heading="{Binding NoticeTitle}" Text="{Binding NoticeMessage}"
+                                          IsOpen="{Binding IsNoticeOpen, Mode=TwoWay}" IsClosable="True"
+                                          AutomationProperties.LiveSetting="Polite">
+                            <c:StackedInfoBar.Actions>
+                                <Button Content="Open folder" Command="{Binding OpenNoticeFolderCommand}" IsVisible="{Binding HasNoticeFolder}" />
+                            </c:StackedInfoBar.Actions>
+                        </c:StackedInfoBar>
+                    </StackPanel>
+
+                    <ItemsControl x:Name="Groups" ItemsSource="{Binding Groups}" />
+
+                    <!-- Empty states -->
+                    <StackPanel Spacing="12" Margin="0,48" HorizontalAlignment="Center" IsVisible="{Binding IsSearchEmpty}">
+                        <TextBlock Classes="secondary" Text="No memories match the search and filter." HorizontalAlignment="Center" />
+                        <Button Content="Clear search and filter" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Spacing="12" Margin="0,64" MaxWidth="420" HorizontalAlignment="Center" IsVisible="{Binding IsEmpty}">
+                        <ic:SymbolIcon Symbol="History" FontSize="40" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="No memories on this card yet" HorizontalAlignment="Center" />
+                        <TextBlock Classes="secondary" TextAlignment="Center" TextWrapping="Wrap"
+                                   Text="A memory keeps a game exactly where you paused it. Make one on your Pocket and it shows up here. They're saved in Memories/Save States on the card." />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- Details -->
+        <Border x:Name="DetailsPane" Grid.Column="1" Classes="details" Classes.closed="{Binding !IsDetailsOpen}">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="16" Margin="20,4,20,16">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Details" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" Classes="subtle" Width="32" Height="32" Padding="0" Command="{Binding CloseDetailsCommand}"
+                                ToolTip.Tip="Close details (Esc)" AutomationProperties.Name="Close details">
+                            <ic:SymbolIcon Symbol="Dismiss" FontSize="16" />
+                        </Button>
+                    </Grid>
+                    <Border Classes="screen" Height="{Binding Details.DetailsHeight, FallbackValue=0}">
+                        <Panel>
+                            <Image Source="{Binding Details.Picture}" Stretch="Fill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                            <ic:SymbolIcon Symbol="ImageOff" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" IsVisible="{Binding Details.IsBroken, FallbackValue=False}" />
+                        </Panel>
+                    </Border>
+                    <StackPanel Classes="detail">
+                        <TextBlock Text="Game" />
+                        <TextBlock Text="{Binding Details.Game}" />
+                    </StackPanel>
+                    <StackPanel Classes="detail">
+                        <TextBlock Text="Platform" />
+                        <TextBlock Text="{Binding Details.Platform}" />
+                    </StackPanel>
+                    <StackPanel Classes="detail">
+                        <TextBlock Text="Core" />
+                        <TextBlock Text="{Binding Details.CoreText}" />
+                    </StackPanel>
+                    <StackPanel Classes="detail">
+                        <TextBlock Text="Saved" />
+                        <TextBlock Text="{Binding Details.SavedText}" />
+                    </StackPanel>
+                    <StackPanel Classes="detail">
+                        <TextBlock Text="Size" />
+                        <TextBlock Text="{Binding Details.SizeText}" />
+                    </StackPanel>
+                    <StackPanel Classes="detail">
+                        <TextBlock Text="File" />
+                        <TextBlock Text="{Binding Details.State.FileName}" />
+                    </StackPanel>
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Button HorizontalAlignment="Stretch" Command="{Binding ExportDetailsCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ic:SymbolIcon Symbol="Share" FontSize="16" />
+                                    <TextBlock Text="Export" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="1" HorizontalAlignment="Stretch" Command="{Binding DeleteDetailsCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ic:SymbolIcon Symbol="Delete" FontSize="16" />
+                                    <TextBlock Text="Delete" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <Button HorizontalAlignment="Stretch" Command="{Binding ShowDetailsInFolderCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ic:SymbolIcon Symbol="FolderOpen" FontSize="16" />
+                                <TextBlock Text="Show in folder" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</UserControl>

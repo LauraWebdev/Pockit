@@ -2,11 +2,13 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Pockit.App.ViewModels;
 using Pockit.App.Views;
+using Pockit.Core.Tests.SaveStates;
 
 namespace Pockit.App.Tests;
 
@@ -22,6 +24,11 @@ public sealed class SavesViewTests : IDisposable
         _env.WriteSave("gba/common/Metroid Fusion.sav", "sector 1", Now.AddHours(-2));
         _env.WriteSave("gba/common/Advance Wars.sav", "day 3", Now.AddDays(-1));
         _env.WriteSave("gbc/common/Tetris DX.sav", "lines", Now.AddDays(-40));
+
+        _env.WriteSaveState("20261207_115242_GBC_E14E0520_Pokemon; Kristall-Edition.sta", SaveStateFiles.Cartridge("Pokemon: Kristall-Edition"), Now.AddDays(-8));
+        _env.WriteSaveState("20261214_121846_GB_67AD6FEF_Wario Land II.sta", SaveStateFiles.Cartridge("Wario Land II"), Now.AddDays(-1));
+        _env.WriteSaveState("BitBird.GBA/20261215_161550_USR_00000000_Donkey Kong Country (Europe) (En,Fr,De,.sta",
+            SaveStateFiles.Core("BitBird", "GBA", "1.4.0", "Donkey Kong Country (Europe) (En,Fr,De,Es,It).gba", "gba", "Game Boy Advance"), Now.AddHours(-2));
     }
 
     public void Dispose() => _env.Dispose();
@@ -59,10 +66,25 @@ public sealed class SavesViewTests : IDisposable
     private static Button? VisibleButton(Visual root, string text) => root.GetVisualDescendants().OfType<Button>()
         .FirstOrDefault(b => b.IsEffectivelyVisible && (b.Content as string == text || b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == text)));
 
+    private static List<Button> Cards(Visual root) =>
+        root.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible && b.Classes.Contains("memory")).ToList();
+
     private async Task<GameSavesViewModel> LoadSavesAsync()
     {
         var vm = new GameSavesViewModel(_env.Paths, _env.SaveServices, _env.Settings);
         await vm.LoadAsync();
+        return vm;
+    }
+
+    private async Task<MemoriesViewModel> LoadMemoriesAsync()
+    {
+        var vm = new MemoriesViewModel(_env.Paths, _env.SaveServices);
+        await vm.LoadAsync();
+        foreach (var item in vm.All)
+        {
+            await item.LoadPictureAsync();
+        }
+
         return vm;
     }
 
@@ -135,5 +157,88 @@ public sealed class SavesViewTests : IDisposable
         Assert.NotNull(VisibleButton(window, "Restore"));
         Assert.NotNull(VisibleButton(window, "Replace from file"));
         Assert.NotNull(VisibleButton(window, "Export"));
+    }
+
+    [AvaloniaFact]
+    public async Task Memories_ShowTheGroupsWithTheirSlots()
+    {
+        var window = Show(new MemoriesView { DataContext = await LoadMemoriesAsync() });
+        await SettleAsync();
+        Screenshot(window, "saves-memories");
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("Cartridge", texts);
+        Assert.Contains(MemoriesViewModel.CartridgeSubtitle, texts);
+        Assert.Contains("2 of 128 slots", texts);
+        Assert.Contains("BitBird.GBA", texts);
+        Assert.Contains("Wario Land II", texts);
+        Assert.DoesNotContain("Details", texts);
+        Assert.DoesNotContain("No memories on this card yet", texts);
+
+        var cards = Cards(window);
+        Assert.Equal(3, cards.Count);
+        var shapes = cards.Select(c => c.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("screen")).Bounds)
+            .Select(b => Math.Round(b.Width / b.Height, 2)).ToList();
+        Assert.Equal([1.11, 1.11, 1.5], shapes);
+    }
+
+    [AvaloniaFact]
+    public async Task Memories_ShowTheDetailsOfOne()
+    {
+        var vm = await LoadMemoriesAsync();
+        var window = Show(new MemoriesView { DataContext = vm }, 1300);
+        await SettleAsync();
+
+        vm.OpenCommand.Execute(vm.All.Single(i => i.Core == "BitBird.GBA"));
+        await SettleAsync();
+        Screenshot(window, "saves-memory-details");
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("Details", texts);
+        Assert.Contains("BitBird.GBA 1.4.0", texts);
+        Assert.Contains("20261215_161550_USR_00000000_Donkey Kong Country (Europe) (En,Fr,De,.sta", texts);
+        var showInFolder = VisibleButton(window, "Show in folder")!;
+        Assert.True(showInFolder.Bounds.Width > 250);
+
+        Cards(window)[0].Focus();
+        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        await SettleAsync();
+
+        Assert.Null(vm.Details);
+        Assert.DoesNotContain("Details", VisibleTexts(window));
+    }
+
+    [AvaloniaFact]
+    public async Task Memories_SelectingShowsTheSelectionBar()
+    {
+        var vm = await LoadMemoriesAsync();
+        var window = Show(new MemoriesView { DataContext = vm });
+        await SettleAsync();
+
+        vm.All[0].IsSelected = true;
+        vm.All[1].IsSelected = true;
+        await SettleAsync();
+        Screenshot(window, "saves-memories-selecting");
+
+        Assert.Contains("2 selected", VisibleTexts(window));
+        Assert.NotNull(VisibleButton(window, "Select all"));
+        Assert.NotNull(VisibleButton(window, "Delete"));
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<TextBox>(), t => t.IsEffectivelyVisible);
+
+        Cards(window)[0].Focus();
+        window.KeyPress(Key.A, RawInputModifiers.Control, PhysicalKey.A, "a");
+        Assert.Equal(3, vm.SelectedCount);
+        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        Assert.False(vm.IsSelecting);
+    }
+
+    [AvaloniaFact]
+    public async Task Memories_ShowWhereMemoriesComeFromWithoutAny()
+    {
+        Directory.Delete(_env.Paths.SaveStates, recursive: true);
+        var window = Show(new MemoriesView { DataContext = await LoadMemoriesAsync() });
+        await SettleAsync();
+
+        Assert.Contains("No memories on this card yet", VisibleTexts(window));
     }
 }
