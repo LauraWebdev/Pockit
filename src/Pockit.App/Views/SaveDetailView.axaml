@@ -1,0 +1,194 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:c="using:Pockit.App.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="800"
+             x:Class="Pockit.App.Views.SaveDetailView"
+             x:DataType="vm:SaveDetailViewModel">
+
+    <Design.DataContext>
+        <vm:SaveDetailViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.group">
+            <Setter Property="Margin" Value="1,30,0,6" />
+        </Style>
+        <Style Selector="Border.card">
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Border.divider">
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
+        </Style>
+        <Style Selector="StackPanel.bars > ui|FAInfoBar">
+            <Setter Property="Margin" Value="0,12,0,0" />
+        </Style>
+        <Style Selector="StackPanel.detail > TextBlock:nth-child(1)">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="LineHeight" Value="16" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="StackPanel.detail > TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="36,0,36,36">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="1000" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Spacing="4">
+
+                <!-- Header -->
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20" Margin="0,4,0,0">
+                    <StackPanel VerticalAlignment="Center" Spacing="4">
+                        <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="{Binding Title}" TextWrapping="Wrap" />
+                        <TextBlock Classes="secondary" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{Binding Row.Tags}" Margin="0,4,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemSpacing="6" LineSpacing="4" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Command="{Binding ExportCommand}" ToolTip.Tip="Copy this save to a folder on this computer">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ic:SymbolIcon Symbol="Share" FontSize="16" />
+                                <TextBlock Text="Export" />
+                            </StackPanel>
+                        </Button>
+                        <Button Command="{Binding ReplaceCommand}" IsEnabled="{Binding !Owner.IsBusy}"
+                                ToolTip.Tip="Put a save from this computer on the card. The current save is kept as a version.">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ic:SymbolIcon Symbol="ArrowSwap" FontSize="16" />
+                                <TextBlock Text="Replace from file" />
+                            </StackPanel>
+                        </Button>
+                        <DropDownButton Content="More" AutomationProperties.Name="More actions">
+                            <DropDownButton.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem Header="Show in folder" Command="{Binding ShowInFolderCommand}">
+                                        <MenuItem.Icon>
+                                            <ic:SymbolIcon Symbol="FolderOpen" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem Header="Delete" Command="{Binding DeleteCommand}">
+                                        <MenuItem.Icon>
+                                            <ic:SymbolIcon Symbol="Delete" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                </MenuFlyout>
+                            </DropDownButton.Flyout>
+                        </DropDownButton>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Message bars -->
+                <StackPanel Classes="bars">
+                    <c:StackedInfoBar Severity="Error" Heading="{Binding Owner.ErrorTitle}" Text="{Binding Owner.ErrorMessage}"
+                                      IsOpen="{Binding Owner.IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                                      AutomationProperties.LiveSetting="Assertive" />
+                    <c:StackedInfoBar Severity="Success" Heading="{Binding Owner.NoticeTitle}" Text="{Binding Owner.NoticeMessage}"
+                                      IsOpen="{Binding Owner.IsNoticeOpen, Mode=TwoWay}" IsClosable="True"
+                                      AutomationProperties.LiveSetting="Polite">
+                        <c:StackedInfoBar.Actions>
+                            <Button Content="Open folder" Command="{Binding Owner.OpenNoticeFolderCommand}" IsVisible="{Binding Owner.HasNoticeFolder}" />
+                        </c:StackedInfoBar.Actions>
+                    </c:StackedInfoBar>
+                </StackPanel>
+
+                <!-- Versions -->
+                <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Versions" />
+                <TextBlock Classes="secondary" TextWrapping="Wrap" Margin="1,0,0,8"
+                           Text="A backup keeps this save as a version each time it finds it changed. Restore puts a version back on the card." />
+                <Border Classes="card" Padding="0">
+                    <StackPanel>
+                        <Grid ColumnDefinitions="*,220,200" ColumnSpacing="16" Margin="16,10">
+                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Saved in the game" />
+                            <TextBlock Grid.Column="1" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Backed up" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Versions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SaveVersionRowViewModel">
+                                    <Border Classes="divider" Padding="16,8" MinHeight="52">
+                                        <Grid ColumnDefinitions="*,220,200" ColumnSpacing="16">
+                                            <WrapPanel ItemSpacing="8" LineSpacing="4" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                                                <ItemsControl ItemsSource="{Binding Tags}" VerticalAlignment="Center">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Orientation="Horizontal" Spacing="6" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                </ItemsControl>
+                                            </WrapPanel>
+                                            <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding BackedUpText}" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <Button Content="Back up" IsVisible="{Binding CanBackUp}"
+                                                        Command="{Binding $parent[UserControl].((vm:SaveDetailViewModel)DataContext).BackUpCommand}"
+                                                        ToolTip.Tip="Keep the save on the card as a version" />
+                                                <Button Content="Restore" Command="{Binding RestoreCommand}" IsVisible="{Binding CanRestore}"
+                                                        AutomationProperties.Name="{Binding Title, StringFormat='Restore the version from {0}'}" />
+                                                <Button Classes="subtle" Width="32" Height="32" Padding="0" IsVisible="{Binding IsStored}"
+                                                        ToolTip.Tip="More options"
+                                                        AutomationProperties.Name="{Binding Title, StringFormat='More options for the version from {0}'}">
+                                                    <ic:SymbolIcon Symbol="MoreHorizontal" FontSize="16" />
+                                                    <Button.Flyout>
+                                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                            <MenuItem Header="Export this version" Command="{Binding ExportCommand}">
+                                                                <MenuItem.Icon>
+                                                                    <ic:SymbolIcon Symbol="Share" />
+                                                                </MenuItem.Icon>
+                                                            </MenuItem>
+                                                        </MenuFlyout>
+                                                    </Button.Flyout>
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- File -->
+                <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="File" />
+                <Border Classes="card">
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="24" RowSpacing="16">
+                        <StackPanel Classes="detail">
+                            <TextBlock Text="Name" />
+                            <TextBlock Text="{Binding FileName}" />
+                        </StackPanel>
+                        <StackPanel Classes="detail" Grid.Column="1">
+                            <TextBlock Text="Folder" />
+                            <TextBlock Text="{Binding Folder}" />
+                        </StackPanel>
+                        <StackPanel Classes="detail" Grid.Row="1">
+                            <TextBlock Text="Size" />
+                            <TextBlock Text="{Binding SizeText}" />
+                        </StackPanel>
+                        <StackPanel Classes="detail" Grid.Row="1" Grid.Column="1">
+                            <TextBlock Text="Changed" />
+                            <TextBlock Text="{Binding ChangedText}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

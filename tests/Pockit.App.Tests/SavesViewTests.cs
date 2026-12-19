@@ -111,4 +111,29 @@ public sealed class SavesViewTests : IDisposable
         Assert.Contains("No saves on this card yet", VisibleTexts(window));
         Assert.Null(VisibleButton(window, "Back up now"));
     }
+
+    [AvaloniaFact]
+    public async Task SaveDetail_ShowsTheVersionsAndTheFile()
+    {
+        var vm = await LoadSavesAsync();
+        await vm.BackUpNowCommand.ExecuteAsync(null);
+        _env.WriteSave("gba/common/Metroid Fusion.sav", "sector 22", Now.AddMinutes(-10));
+        await vm.LoadAsync();
+        var detail = new SaveDetailViewModel(vm, vm.All.Single(r => r.Game == "Metroid Fusion"));
+
+        var window = Show(new SaveDetailView { DataContext = detail });
+        await SettleAsync();
+        Screenshot(window, "saves-detail");
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("Metroid Fusion", texts);
+        Assert.Contains("Versions", texts);
+        Assert.Contains("Not backed up", texts);
+        Assert.Contains("Saves/gba/common", texts);
+        Assert.Contains("Metroid Fusion.sav", texts);
+        Assert.NotNull(VisibleButton(window, "Back up"));
+        Assert.NotNull(VisibleButton(window, "Restore"));
+        Assert.NotNull(VisibleButton(window, "Replace from file"));
+        Assert.NotNull(VisibleButton(window, "Export"));
+    }
 }
