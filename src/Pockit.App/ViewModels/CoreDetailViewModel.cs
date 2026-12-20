@@ -252,6 +252,11 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(IsInstalled))]
     private async Task UninstallAsync()
     {
+        if (!await _owner.Services.Dialogs.ConfirmAsync($"Uninstall {Title}?", $"{UninstallMessage} Your games, saves and BIOS files stay on the card.", "Uninstall"))
+        {
+            return;
+        }
+
         IsErrorOpen = false;
         if (await _owner.UninstallAsync(CoreId, ShowError))
         {
@@ -261,15 +266,6 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
             {
                 _owner.Host?.CloseSubPage(this);
             }
-        }
-    }
-
-    [RelayCommand(CanExecute = nameof(IsInstalled))]
-    private async Task ConfirmUninstallAsync()
-    {
-        if (await _owner.Services.Dialogs.ConfirmAsync($"Uninstall {Title}?", $"{UninstallMessage} Your games, saves and BIOS files stay on the card.", "Uninstall"))
-        {
-            await UninstallAsync();
         }
     }
 
@@ -535,7 +531,7 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
 
     private async Task LoadOnThePocketAsync()
     {
-        CoreSettings = new CoreSettingsSectionViewModel(_owner.Paths, CoreId, ShowError);
+        CoreSettings = new CoreSettingsSectionViewModel(_owner.Paths, CoreId, _owner.Services.Dialogs.ConfirmAsync, ShowError);
         Inputs = new CoreInputsSectionViewModel(_owner.Paths, CoreId);
         DisplayModes = new DisplayModesSectionViewModel(_owner.Paths, CoreId, _owner.Services.Dialogs.ConfirmAsync, ShowError);
         await CoreSettings.LoadAsync();

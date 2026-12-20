@@ -64,6 +64,24 @@ public sealed class CoreDetailViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Settings_ResetAll_AsksFirst()
+    {
+        var (_, detail) = await OpenAsync("agg23.SNES");
+        var section = detail.CoreSettings!;
+        section.Settings.Single(s => s.Name == "CPU Turbo").IsOn = true;
+        await WaitForFileAsync("Settings/agg23.SNES/Interact/_core/interact_persist.json");
+
+        _env.Dialogs.Answer = false;
+        await section.ResetAllCommand.ExecuteAsync(null);
+        Assert.True(section.Settings.Single(s => s.Name == "CPU Turbo").IsOn);
+
+        _env.Dialogs.Answer = true;
+        await section.ResetAllCommand.ExecuteAsync(null);
+        Assert.False(section.Settings.Single(s => s.Name == "CPU Turbo").IsOn);
+        Assert.Equal(2, _env.Dialogs.Asked.Count(a => a == "Reset all core settings?"));
+    }
+
+    [Fact]
     public async Task DisplayModes_AreSavedWhenChanged()
     {
         var (_, detail) = await OpenAsync("agg23.SNES");
@@ -210,6 +228,19 @@ public sealed class CoreDetailViewModelTests : IDisposable
         Assert.True(detail.IsErrorOpen);
         Assert.Equal("Can't write to the card", detail.ErrorTitle);
         Assert.False(cores.IsErrorOpen);
+    }
+
+    [Fact]
+    public async Task Uninstall_AsksFirst()
+    {
+        var (_, detail) = await OpenAsync("agg23.SNES");
+        _env.Dialogs.Answer = false;
+
+        await detail.UninstallCommand.ExecuteAsync(null);
+
+        Assert.Contains("Uninstall Super Nintendo?", _env.Dialogs.Asked);
+        Assert.True(Directory.Exists(_env.Paths.Core("agg23.SNES")));
+        Assert.True(detail.IsInstalled);
     }
 
     [Fact]

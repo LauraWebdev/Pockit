@@ -99,9 +99,9 @@ public partial class App : Application
 
     private MainWindow CreateMainWindow(PocketFolderCheck folder)
     {
-        var firmware = new FirmwareViewModel(folder.Path, folder.Device!, _firmwareClient!, _firmwareDownloader!, OpenUriAsync);
         var mainWindow = new MainWindow();
         var dialogs = new ContentDialogs(mainWindow);
+        var firmware = new FirmwareViewModel(folder.Path, folder.Device!, _firmwareClient!, _firmwareDownloader!, OpenUriAsync, dialogs.ConfirmAsync);
         var paths = new PocketPaths(folder.Path);
         var services = new CoreServices(_catalog!, _aiCheck!, _gitHub!, _releaseInstaller!, _coreImages!, dialogs, OpenUriAsync, OpenFolderAsync);
         var cores = new CoresViewModel(paths, folder.Device!, services, _settings!);

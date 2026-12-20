@@ -43,10 +43,10 @@ public sealed partial class ContentDialogs
         await ShowWideAsync(crop.Title, new ImageCropView { DataContext = crop }, "Save", null) == FAContentDialogResult.Primary;
 
     public async Task<bool> ChooseImageAsync(PackImagePickerViewModel picker) =>
-        await ShowWideAsync(picker.Title, new PackImagePickerView { DataContext = picker }, "Apply", picker) == FAContentDialogResult.Primary;
+        await ShowWideAsync(picker.Title, new PackImagePickerView { DataContext = picker }, picker.ApplyText, picker) == FAContentDialogResult.Primary;
 
     public async Task<bool> ChooseDataAsync(PackDataPickerViewModel picker) =>
-        await ShowWideAsync(picker.Title, new PackDataPickerView { DataContext = picker }, "Apply", picker) == FAContentDialogResult.Primary;
+        await ShowWideAsync(picker.Title, new PackDataPickerView { DataContext = picker }, picker.ApplyText, picker) == FAContentDialogResult.Primary;
 
     /// <param name="choice">Turns the primary button on and off</param>
     private async Task<FAContentDialogResult> ShowWideAsync(string title, Control content, string primary, IPackChoice? choice)

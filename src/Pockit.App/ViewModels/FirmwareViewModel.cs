@@ -23,6 +23,7 @@ public sealed partial class FirmwareViewModel : ViewModelBase
     private readonly AnalogueFirmwareClient _client;
     private readonly FirmwareDownloader _downloader;
     private readonly Func<Uri, Task> _openUri;
+    private readonly Func<string, string, string, Task<bool>> _confirm;
     private readonly Dictionary<string, FirmwareDetails> _details = new(StringComparer.Ordinal);
     private CancellationTokenSource? _downloadCancel;
     private string? _downloadingName;
@@ -33,7 +34,7 @@ public sealed partial class FirmwareViewModel : ViewModelBase
 
     public FirmwareViewModel() : this(@"E:\", new DeviceInfo("Analogue Pocket", "2.5", new FirmwareVersion(2, 5), new DateOnly(2025, 3, 18)),
         new AnalogueFirmwareClient(new CachedApiClient(new HttpClient(), new ApiCache(Path.GetTempPath()), TimeProvider.System)),
-        new FirmwareDownloader(new FileDownloader(new HttpClient())), _ => Task.CompletedTask)
+        new FirmwareDownloader(new FileDownloader(new HttpClient())), _ => Task.CompletedTask, (_, _, _) => Task.FromResult(false))
     {
         _firstLoad = Task.CompletedTask;
 
@@ -51,11 +52,14 @@ public sealed partial class FirmwareViewModel : ViewModelBase
     /// <param name="client">Reads Analogue's releases</param>
     /// <param name="downloader">Downloads and checks a firmware file</param>
     /// <param name="openUri">Opens a web page in the browser</param>
-    public FirmwareViewModel(string rootPath, DeviceInfo device, AnalogueFirmwareClient client, FirmwareDownloader downloader, Func<Uri, Task> openUri)
+    /// <param name="confirm">Asks with a title, a message and the action, <see langword="true"/> when the user agrees</param>
+    public FirmwareViewModel(string rootPath, DeviceInfo device, AnalogueFirmwareClient client, FirmwareDownloader downloader, Func<Uri, Task> openUri,
+        Func<string, string, string, Task<bool>> confirm)
     {
         _client = client;
         _downloader = downloader;
         _openUri = openUri;
+        _confirm = confirm;
         RootPath = rootPath;
         Installed = device.FirmwareVersion;
 
@@ -328,9 +332,9 @@ public sealed partial class FirmwareViewModel : ViewModelBase
     private Task RetryAsync() => _retry?.Invoke() ?? Task.CompletedTask;
 
     [RelayCommand(CanExecute = nameof(CanDeleteFile))]
-    private void DeleteFile(FirmwareFileViewModel? file)
+    private async Task DeleteFileAsync(FirmwareFileViewModel? file)
     {
-        if (file is null)
+        if (file is null || !await _confirm($"Delete {file.FileName}?", $"Pockit deletes {file.FileName} from the card. You can download it again later.", "Delete"))
         {
             return;
         }

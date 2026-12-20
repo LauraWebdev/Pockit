@@ -15,7 +15,7 @@ using Pockit.Core.Platforms;
 
 namespace Pockit.App.ViewModels;
 
-/// <summary>A dialog whose Apply button depends on the choice</summary>
+/// <summary>A dialog whose primary button depends on the choice</summary>
 public interface IPackChoice : INotifyPropertyChanged
 {
     bool CanApply { get; }
@@ -56,7 +56,7 @@ public sealed partial class PackImagePickerViewModel : ViewModelBase, IPackChoic
 
     public bool CanApply => Selected is { IsCurrent: false, Pocket: not null };
 
-    public string ApplyText => "Apply";
+    public string ApplyText => "Save image";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasStatus))]
@@ -157,9 +157,9 @@ public sealed partial class PackDataPickerViewModel : ViewModelBase, IPackChoice
 
     public string ApplyText => Selected?.ChangeCount switch
     {
-        1 => "Apply 1 change",
-        > 1 and var count => $"Apply {count} changes",
-        _ => "Apply",
+        1 => "Fill in 1 field",
+        > 1 and var count => $"Fill in {count} fields",
+        _ => "Fill in",
     };
 
     /// <summary>The current platform with the details of the chosen pack</summary>

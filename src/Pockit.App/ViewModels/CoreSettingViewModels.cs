@@ -106,14 +106,16 @@ public sealed partial class CoreSettingsSectionViewModel : ViewModelBase
 
     private readonly PocketPaths _paths;
     private readonly string _coreId;
+    private readonly Func<string, string, string, Task<bool>> _confirm;
     private readonly Action<string> _error;
     private CoreSettings? _settings;
     private int _loads;
 
-    public CoreSettingsSectionViewModel(PocketPaths paths, string coreId, Action<string> error)
+    public CoreSettingsSectionViewModel(PocketPaths paths, string coreId, Func<string, string, string, Task<bool>> confirm, Action<string> error)
     {
         _paths = paths;
         _coreId = coreId;
+        _confirm = confirm;
         _error = error;
         Presets.Add(CoreMenu);
         foreach (var preset in CoreSettings.ListPresets(paths, coreId))
@@ -190,7 +192,8 @@ public sealed partial class CoreSettingsSectionViewModel : ViewModelBase
     [RelayCommand(CanExecute = nameof(HasSettings))]
     private async Task ResetAllAsync()
     {
-        if (_settings is null)
+        var preset = SelectedPreset == CoreMenu ? string.Empty : $" of {SelectedPreset}";
+        if (_settings is null || !await _confirm("Reset all core settings?", $"Pockit removes the saved values{preset}, so the core starts with its defaults. You can't undo this.", "Reset all"))
         {
             return;
         }

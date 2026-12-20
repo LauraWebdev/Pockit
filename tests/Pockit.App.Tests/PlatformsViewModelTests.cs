@@ -343,7 +343,7 @@ public sealed class PlatformDetailViewModelTests : IDisposable
         await detail.FromDataPackCommand.ExecuteAsync(null);
 
         Assert.Equal(["1 change", "Same as yours"], shown!.Options.Select(o => o.Summary));
-        Assert.Equal("Apply 1 change", shown.ApplyText);
+        Assert.Equal("Fill in 1 field", shown.ApplyText);
         Assert.Equal(["Name"], shown.Fields.Where(f => f.IsChanged).Select(f => f.Label));
         Assert.Equal("Super Famicom", detail.Name);
         Assert.True(detail.SaveCommand.CanExecute(null));
@@ -361,6 +361,7 @@ public sealed class PlatformDetailViewModelTests : IDisposable
         _env.Dialogs.OnImagePicker = async picker =>
         {
             Assert.False(picker.CanApply);
+            Assert.Equal("Save image", picker.ApplyText);
             while (picker.IsLoading || picker.Options.Count < 2)
             {
                 await Task.Delay(10);

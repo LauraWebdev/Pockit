@@ -24,6 +24,8 @@ public sealed class FirmwareViewModelTests : IDisposable
 
     private readonly TempDirectory _temp = new();
     private readonly List<Uri> _opened = [];
+    private readonly List<string> _asked = [];
+    private bool _agree = true;
     private bool _offline;
     private string? _md5;
 
@@ -81,6 +83,10 @@ public sealed class FirmwareViewModelTests : IDisposable
         {
             _opened.Add(uri);
             return Task.CompletedTask;
+        }, (title, _, _) =>
+        {
+            _asked.Add(title);
+            return Task.FromResult(_agree);
         });
     }
 
@@ -224,11 +230,26 @@ public sealed class FirmwareViewModelTests : IDisposable
         Assert.Equal("Firmware 2.7 is ready to install", vm.Headline);
         Assert.True(vm.IsReadyOpen);
 
-        vm.DeleteFileCommand.Execute(vm.Files.Single());
+        await vm.DeleteFileCommand.ExecuteAsync(vm.Files.Single());
 
+        Assert.Equal(["Delete pocket_firmware_2_7.bin?"], _asked);
         Assert.False(File.Exists(path));
         Assert.Empty(vm.Files);
         Assert.False(vm.IsReadyOpen);
+    }
+
+    [Fact]
+    public async Task DeleteFile_KeepsTheFile_WhenCancelled()
+    {
+        var path = Path.Combine(Root, "pocket_firmware_2_7.bin");
+        await File.WriteAllTextAsync(path, "x", TestContext.Current.CancellationToken);
+        var vm = Create();
+        _agree = false;
+
+        await vm.DeleteFileCommand.ExecuteAsync(vm.Files.Single());
+
+        Assert.True(File.Exists(path));
+        Assert.Single(vm.Files);
     }
 
     [Fact]

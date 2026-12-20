@@ -121,7 +121,7 @@
                                     <MenuItem Header="Open core folder" Command="{Binding OpenFolderCommand}" IsVisible="{Binding IsInstalled}" />
                                     <MenuItem Header="Hide core" Command="{Binding HideCommand}" IsVisible="{Binding CanHide}" />
                                     <Separator IsVisible="{Binding IsInstalled}" />
-                                    <MenuItem Header="Uninstall" Command="{Binding ConfirmUninstallCommand}" IsVisible="{Binding IsInstalled}" />
+                                    <MenuItem Header="Uninstall" Command="{Binding UninstallCommand}" IsVisible="{Binding IsInstalled}" />
                                 </MenuFlyout>
                             </DropDownButton.Flyout>
                         </DropDownButton>
@@ -455,16 +455,7 @@
                                            Description="Your games, saves and BIOS files stay on the card."
                                            IconSource="{icf:SymbolIconSource Symbol=Delete}">
                         <ui:FASettingsExpander.Footer>
-                            <Button x:Name="UninstallButton" Content="Uninstall" IsEnabled="{Binding !Operation.IsActive}">
-                                <Button.Flyout>
-                                    <Flyout Placement="BottomEdgeAlignedRight">
-                                        <StackPanel Spacing="12" MaxWidth="280">
-                                            <TextBlock Text="{Binding UninstallMessage}" TextWrapping="Wrap" />
-                                            <Button Content="Uninstall" Command="{Binding UninstallCommand}" Click="OnConfirmUninstallClick" />
-                                        </StackPanel>
-                                    </Flyout>
-                                </Button.Flyout>
-                            </Button>
+                            <Button Content="Uninstall" Command="{Binding UninstallCommand}" IsEnabled="{Binding !Operation.IsActive}" />
                         </ui:FASettingsExpander.Footer>
                     </ui:FASettingsExpander>
                 </StackPanel>
