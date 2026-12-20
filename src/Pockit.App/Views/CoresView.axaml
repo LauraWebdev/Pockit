@@ -184,6 +184,9 @@
                         <c:StackedInfoBar Severity="Error" Heading="{Binding ErrorTitle}" Text="{Binding ErrorMessage}"
                                           IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
                                           AutomationProperties.LiveSetting="Assertive" />
+                        <c:StackedInfoBar Severity="Success" Heading="{Binding Notice.Title}" Text="{Binding Notice.Message}"
+                                          IsOpen="{Binding Notice.IsOpen, Mode=TwoWay}" IsClosable="True"
+                                          AutomationProperties.LiveSetting="Polite" />
                         <c:StackedInfoBar Severity="Informational" Heading="{Binding InfoTitle}" Text="{Binding InfoMessage}"
                                           IsOpen="{Binding IsInfoOpen, Mode=TwoWay}" IsClosable="True"
                                           AutomationProperties.LiveSetting="Polite" />

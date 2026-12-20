@@ -356,6 +356,11 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
 
         Viewer?.Remove(deleted);
         Rebuild();
+        if (deleted.Count > 0)
+        {
+            Notice.Show(deleted.Count == 1 ? "Deleted 1 screenshot" : $"Deleted {deleted.Count} screenshots", deleted.Count == 1 ? "It's no longer on the card." : "They're no longer on the card.");
+        }
+
         return deleted.Count == items.Count;
     }
 

@@ -366,6 +366,7 @@ public sealed class ScreenshotsViewModelTests : IDisposable
         Assert.Equal(["Pokémon Gold", ScreenshotItemViewModel.UnknownGame], Games(vm));
         Assert.False(File.Exists(_env.Paths.Resolve("Memories/Screenshots/20261103_120000.png")));
         Assert.False(vm.IsSelecting);
+        Assert.Equal("Deleted 2 screenshots", vm.Notice.Title);
     }
 
     [AvaloniaFact]

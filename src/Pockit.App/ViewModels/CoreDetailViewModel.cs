@@ -194,6 +194,8 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
 
     public bool HasLinks => Links.Count > 0;
 
+    public NoticeViewModel Notice => _owner.Notice;
+
     public string UninstallMessage => $"{Title} and its presets and settings will be uninstalled.";
 
     public async Task LoadAsync()

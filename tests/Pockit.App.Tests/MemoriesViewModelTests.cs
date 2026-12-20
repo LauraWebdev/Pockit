@@ -255,6 +255,7 @@ public sealed class MemoriesViewModelTests : IDisposable
         await vm.DeleteDetailsCommand.ExecuteAsync(null);
 
         Assert.Null(vm.Details);
+        Assert.Equal("Deleted 1 memory", vm.Notice.Title);
         Assert.False(File.Exists(_env.Paths.Resolve($"Memories/Save States/{Kristall}.sta")));
         Assert.False(File.Exists(_env.Paths.Resolve($"Memories/Save States/{Kristall}.sav")));
         Assert.Equal("1 of 128 slots", vm.Groups[0].SlotText);

@@ -159,6 +159,8 @@ public sealed class CoresViewModelTests : IDisposable
         Assert.Contains("\"0.5.0\"", _env.Read("Cores/agg23.SNES/core.json"));
         Assert.Equal(0, vm.UpdateCount);
         Assert.False(vm.Operation.IsActive);
+        Assert.True(vm.Notice.IsOpen);
+        Assert.Equal("Updated 1 core", vm.Notice.Title);
     }
 
     [Fact]
@@ -188,6 +190,7 @@ public sealed class CoresViewModelTests : IDisposable
         Assert.Equal("1 of 1 files selected", shown!.Summary);
         Assert.True(File.Exists(_env.Paths.Resolve("Cores/spiritualized.GG/core.json")));
         Assert.False(vm.IsBusy);
+        Assert.Equal("Installed spiritualized.GG v1.2.0", vm.Notice.Title);
     }
 
     [Fact]
@@ -203,6 +206,7 @@ public sealed class CoresViewModelTests : IDisposable
         Assert.False(Directory.Exists(_env.Paths.Resolve("Cores/spiritualized.GG")));
         Assert.False(vm.IsErrorOpen);
         Assert.False(vm.IsBusy);
+        Assert.False(vm.Notice.IsOpen);
     }
 
     [Fact]
@@ -266,7 +270,8 @@ public sealed class CoresViewModelTests : IDisposable
         Assert.False(File.Exists(_env.Paths.Resolve("Cores/me.New/extra.bin")));
         Assert.DoesNotContain("replaced", _env.Read("Platforms/snes.json")); // Existing platforms are kept by default
         Assert.Contains(Rows(vm), r => r.Id == "me.New");
-        Assert.Equal("Installed", vm.InfoTitle);
+        Assert.Equal("Installed", vm.Notice.Title);
+        Assert.False(vm.IsInfoOpen);
     }
 
     [Fact]

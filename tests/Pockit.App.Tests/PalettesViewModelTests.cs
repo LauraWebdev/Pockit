@@ -197,6 +197,7 @@ public sealed class PalettesViewModelTests : IDisposable
 
         await vm.DeleteCommand.ExecuteAsync(Card(vm, "Grays"));
         Assert.True(_env.HasPalette("Classic/Grays.pal"));
+        Assert.False(vm.Notice.IsOpen);
 
         _env.Dialogs.Answer = true;
         await vm.DeleteCommand.ExecuteAsync(Card(vm, "Grays"));
@@ -204,6 +205,7 @@ public sealed class PalettesViewModelTests : IDisposable
         Assert.False(_env.HasPalette("Classic/Grays.pal"));
         Assert.Equal(["Delete Grays?", "Delete Grays?"], _env.Dialogs.Asked);
         Assert.DoesNotContain("Grays", Cards(vm).Select(c => c.Name));
+        Assert.Equal("Deleted Grays", vm.Notice.Title);
     }
 
     [AvaloniaFact]

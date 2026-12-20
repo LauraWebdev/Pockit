@@ -141,6 +141,8 @@ public sealed partial class FirmwareViewModel : ViewModelBase
 
     public bool CanRetry => RetryText is not null;
 
+    public NoticeViewModel Notice { get; } = new();
+
     [ObservableProperty]
     public partial bool IsReadyOpen { get; set; }
 
@@ -342,6 +344,7 @@ public sealed partial class FirmwareViewModel : ViewModelBase
         try
         {
             File.Delete(file.File.FilePath);
+            Notice.Show($"Deleted {file.FileName}", "It's no longer on the card.");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

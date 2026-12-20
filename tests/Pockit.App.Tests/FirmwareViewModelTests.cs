@@ -233,6 +233,7 @@ public sealed class FirmwareViewModelTests : IDisposable
         await vm.DeleteFileCommand.ExecuteAsync(vm.Files.Single());
 
         Assert.Equal(["Delete pocket_firmware_2_7.bin?"], _asked);
+        Assert.Equal("Deleted pocket_firmware_2_7.bin", vm.Notice.Title);
         Assert.False(File.Exists(path));
         Assert.Empty(vm.Files);
         Assert.False(vm.IsReadyOpen);

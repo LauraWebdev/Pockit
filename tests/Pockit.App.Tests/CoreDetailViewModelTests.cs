@@ -252,6 +252,7 @@ public sealed class CoreDetailViewModelTests : IDisposable
 
         Assert.False(Directory.Exists(_env.Paths.Core("agg23.SNES")));
         Assert.True(File.Exists(_env.Paths.Resolve("Assets/snes/common/game.sfc")));
+        Assert.Equal("Uninstalled agg23.SNES", detail.Notice.Title);
         Assert.False(detail.IsInstalled); // The library still knows it, so the page offers to install it again
         Assert.Equal("Install v0.5.0", detail.PrimaryActionText);
         Assert.DoesNotContain(cores.Installed, c => c.Id == "agg23.SNES");

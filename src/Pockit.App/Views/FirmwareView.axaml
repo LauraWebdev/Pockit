@@ -73,6 +73,9 @@
                         <Button Content="{Binding RetryText}" Command="{Binding RetryCommand}" IsVisible="{Binding CanRetry}" />
                     </ui:FAInfoBar.ActionButton>
                 </ui:FAInfoBar>
+                <ui:FAInfoBar Severity="Success" Title="{Binding Notice.Title}" Message="{Binding Notice.Message}"
+                              IsOpen="{Binding Notice.IsOpen, Mode=TwoWay}" IsClosable="True"
+                              AutomationProperties.LiveSetting="Polite" />
                 <ui:FAInfoBar Severity="Success" Title="Ready to install" Message="{Binding ReadyMessage}"
                               IsOpen="{Binding IsReadyOpen, Mode=TwoWay}" IsClosable="True"
                               AutomationProperties.LiveSetting="Polite" />

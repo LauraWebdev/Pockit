@@ -56,6 +56,8 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase
     [ObservableProperty]
     public partial Bitmap? Banner { get; private set; }
 
+    public NoticeViewModel Notice => _owner.Notice;
+
     [ObservableProperty]
     public partial bool IsErrorOpen { get; set; }
 
@@ -177,6 +179,7 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase
             Platform.Delete(_owner.Paths);
             _owner.Remove(Id);
             _owner.Host?.CloseSubPage(this);
+            Notice.Show($"Removed {Title}", "Its games, saves and image stay on the card.");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -273,6 +276,7 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase
             _owner.Update(changed);
             _owner.Host?.RenameSubPage(this, Title);
             IsErrorOpen = false;
+            Notice.Show("Saved", $"The details of {Title} are on the card.");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
         {
@@ -306,6 +310,7 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase
             Banner = await _owner.Services.Images.GetPlatformAsync(_owner.Paths, Id);
             _owner.Update(Platform);
             IsErrorOpen = false;
+            Notice.Show("Saved the image", $"Your Pocket shows it for {Title}.");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

@@ -293,6 +293,7 @@ public sealed partial class PalettesViewModel : ViewModelBase
             _emptyFolders = Library.LoadFolders();
             IsErrorOpen = false;
             Rebuild();
+            Notice.Show($"Deleted {file.Name}", "It's no longer on the card.");
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)

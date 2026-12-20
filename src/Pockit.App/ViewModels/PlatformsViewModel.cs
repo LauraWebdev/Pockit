@@ -70,6 +70,7 @@ public sealed partial class PlatformsViewModel : ViewModelBase
     {
         Paths = paths;
         Services = services;
+        Notice = new NoticeViewModel(services.OpenFolder);
         _settings = settings;
         _cores = cores;
         _settings.PackSourcesChanged += (_, _) => _packs = null;
@@ -160,6 +161,8 @@ public sealed partial class PlatformsViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
+
+    public NoticeViewModel Notice { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CorelessTitle))]
@@ -322,6 +325,8 @@ public sealed partial class PlatformsViewModel : ViewModelBase
             {
                 platform.Delete(Paths);
             }
+
+            Notice.Show(coreless.Length == 1 ? "Removed 1 platform" : $"Removed {coreless.Length} platforms", "Their games, saves and images stay on the card.");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

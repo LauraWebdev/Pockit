@@ -135,6 +135,7 @@ public sealed class PlatformsViewModelTests : IDisposable
         await vm.RemoveCorelessCommand.ExecuteAsync(null);
 
         Assert.Equal(["Remove 2 platforms?"], _env.Dialogs.Asked);
+        Assert.Equal("Removed 2 platforms", vm.Notice.Title);
         Assert.False(File.Exists(_env.Paths.Platform("ws")));
         Assert.False(File.Exists(_env.Paths.ArchivedPlatform("lynx")));
         Assert.True(File.Exists(_env.Paths.Platform("snes")));
@@ -250,6 +251,8 @@ public sealed class PlatformDetailViewModelTests : IDisposable
         Assert.False(detail.IsDirty);
         Assert.Equal(new PlatformInfo("snes", "Super Famicom", "Console", "Nintendo", 1991), await PlatformInfo.LoadAsync(_env.Paths, "snes"));
         Assert.Contains(list.Items.OfType<PlatformRowViewModel>(), r => r.Title == "Super Famicom");
+        Assert.True(list.Notice.IsOpen);
+        Assert.Equal("Saved", detail.Notice.Title);
     }
 
     [AvaloniaFact]
@@ -375,6 +378,7 @@ public sealed class PlatformDetailViewModelTests : IDisposable
 
         Assert.Equal(CoresTestEnvironment.PlatformBanner(), File.ReadAllBytes(_env.Paths.PlatformImage("snes")));
         Assert.NotNull(detail.Banner);
+        Assert.Equal("Saved the image", detail.Notice.Title);
     }
 
     [AvaloniaFact]
@@ -388,6 +392,7 @@ public sealed class PlatformDetailViewModelTests : IDisposable
 
         Assert.False(File.Exists(_env.Paths.Platform("ws")));
         Assert.DoesNotContain(list.Platforms, p => p.Id == "ws");
+        Assert.Equal("Removed WonderSwan", list.Notice.Title);
     }
 
     private sealed class RecordingHost : IPageHost

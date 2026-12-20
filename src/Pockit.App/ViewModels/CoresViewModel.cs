@@ -79,6 +79,7 @@ public sealed partial class CoresViewModel : ViewModelBase
         Paths = paths;
         Device = device;
         Services = services;
+        Notice = new NoticeViewModel(services.OpenFolder);
         _settings = settings;
         _settings.HiddenCoresChanged += (_, _) => Rebuild();
 
@@ -236,6 +237,8 @@ public sealed partial class CoresViewModel : ViewModelBase
     [ObservableProperty]
     public partial string? InfoMessage { get; private set; }
 
+    public NoticeViewModel Notice { get; }
+
     public bool IsBusy => Operation.IsActive;
 
     public Task EnsureLoadedAsync() => _firstLoad ??= LoadAsync(refresh: false);
@@ -331,6 +334,7 @@ public sealed partial class CoresViewModel : ViewModelBase
             var result = await CoreInstaller.InstallAsync(Paths, package, dialog.SelectedPaths, new InstallOptions(dialog.RemoveMovedFiles), progress);
             Services.Images.Forget(Paths, core.Id);
             await OfferReplacementsAsync(result.Replacements, showError);
+            Notice.Show(installed is null ? $"Installed {core.Id} {version}" : $"Updated {core.Id} to {version}", "Your games, saves and settings stay as they are.");
             return true;
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException)
@@ -368,6 +372,7 @@ public sealed partial class CoresViewModel : ViewModelBase
         {
             await CoreUninstaller.UninstallAsync(Paths, coreId);
             Services.Images.Forget(Paths, coreId);
+            Notice.Show($"Uninstalled {coreId}", "Its games, saves and BIOS files stay on the card.");
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -436,6 +441,7 @@ public sealed partial class CoresViewModel : ViewModelBase
         }
 
         var failed = new List<string>();
+        var updated = new List<string>();
         for (var i = 0; i < updates.Length; i++)
         {
             var update = updates[i];
@@ -445,6 +451,7 @@ public sealed partial class CoresViewModel : ViewModelBase
                 var result = await Services.Releases.InstallAsync(Paths, update.Catalog!.Latest, new Progress<ReleaseInstallProgress>(Operation.Report));
                 Services.Images.Forget(Paths, update.Core.Id);
                 await OfferReplacementsAsync(result.Replacements);
+                updated.Add(update.Core.Id);
             }
             catch (Exception e) when (e is HttpRequestException or OperationCanceledException or InvalidDataException)
             {
@@ -459,6 +466,11 @@ public sealed partial class CoresViewModel : ViewModelBase
             {
                 FinishOperation();
             }
+        }
+
+        if (updated.Count > 0)
+        {
+            Notice.Show(updated.Count == 1 ? "Updated 1 core" : $"Updated {updated.Count} cores", $"{string.Join(", ", updated)} {(updated.Count == 1 ? "has" : "have")} the latest release. Your games, saves and settings stay as they are.");
         }
 
         if (failed.Count > 0)
@@ -515,7 +527,7 @@ public sealed partial class CoresViewModel : ViewModelBase
                 }
 
                 await OfferReplacementsAsync(result.Replacements);
-                ShowInfo("Installed", result.InstalledCores.Count switch
+                Notice.Show("Installed", result.InstalledCores.Count switch
                 {
                     0 => "The files are on the card.",
                     1 => $"{result.InstalledCores[0]} is on the card.",

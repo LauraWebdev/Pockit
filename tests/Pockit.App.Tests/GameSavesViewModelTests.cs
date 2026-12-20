@@ -267,6 +267,7 @@ public sealed class GameSavesViewModelTests : IDisposable
         Assert.Equal(["Metroid Fusion", "Advance Wars"], Games(vm));
         Assert.Equal("2 saves aren't backed up yet", vm.BackupTitle);
         Assert.Equal([detail], _host.Closed);
+        Assert.Equal("Deleted the save of Tetris DX", vm.Notice.Title);
     }
 
     [AvaloniaFact]

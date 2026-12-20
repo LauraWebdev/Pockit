@@ -290,6 +290,11 @@ public sealed partial class MemoriesViewModel : ViewModelBase
         }
 
         Rebuild();
+        if (deleted.Count > 0)
+        {
+            Notice.Show("Deleted " + CountText(deleted.Count), deleted.Count == 1 ? "It's no longer on the card." : "They're no longer on the card.");
+        }
+
         return deleted.Count == items.Count;
     }
 

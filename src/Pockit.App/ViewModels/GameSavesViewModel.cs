@@ -361,6 +361,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
 
         _rows.Remove(row);
         Rebuild();
+        Notice.Show($"Deleted the save of {row.Game}", row.Status.IsBackedUp ? "The backup stays on this computer." : "It's no longer on the card.");
         return true;
     }
 
