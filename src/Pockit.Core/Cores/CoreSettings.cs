@@ -86,8 +86,8 @@ public sealed class CoreSettings
         else
         {
             var presets = Path.Combine(paths.CorePresets(coreId), "Interact");
-            menuPath = Resolve(presets, preset);
-            valuesPath = Resolve(Path.Combine(paths.CoreSettings(coreId), "Interact"), preset);
+            menuPath = SafePath.Combine(presets, preset);
+            valuesPath = SafePath.Combine(Path.Combine(paths.CoreSettings(coreId), "Interact"), preset);
         }
 
         var menu = await PocketJson.ReadNodeAsync(menuPath, cancellationToken).ConfigureAwait(false);
@@ -264,15 +264,4 @@ public sealed class CoreSettings
         InteractType.Number => "number_u32",
         _ => "action",
     };
-
-    private static string Resolve(string folder, string relativePath)
-    {
-        var full = Path.GetFullPath(Path.Combine(folder, relativePath.Replace('/', Path.DirectorySeparatorChar)));
-        if (!full.StartsWith(Path.GetFullPath(folder) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-        {
-            throw new ArgumentException($"'{relativePath}' is outside of {folder}.", nameof(relativePath));
-        }
-
-        return full;
-    }
 }

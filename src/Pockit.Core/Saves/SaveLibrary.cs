@@ -83,13 +83,11 @@ public sealed class SaveLibrary(PocketPaths paths)
 
     private string Check(SaveFile save)
     {
-        var path = Path.GetFullPath(save.Path);
-        var folder = Path.GetFullPath(FolderPath);
-        if (!path.StartsWith(Path.EndsInDirectorySeparator(folder) ? folder : folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+        if (!SafePath.IsInside(FolderPath, save.Path))
         {
             throw new ArgumentException($"{save.FileName} isn't in the saves folder.", nameof(save));
         }
 
-        return path;
+        return Path.GetFullPath(save.Path);
     }
 }

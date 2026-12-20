@@ -60,18 +60,7 @@ public sealed record PocketPaths(string Root)
 
     /// <summary>Joins a path relative to the root</summary>
     /// <exception cref="ArgumentException">The path leaves the root</exception>
-    public string Resolve(string relativePath)
-    {
-        var root = Path.GetFullPath(Root);
-        var full = Path.GetFullPath(Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar)));
-        var rootWithSeparator = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;
-        if (!full.StartsWith(rootWithSeparator, StringComparison.OrdinalIgnoreCase))
-        {
-            throw new ArgumentException($"'{relativePath}' is outside of {Root}.", nameof(relativePath));
-        }
-
-        return full;
-    }
+    public string Resolve(string relativePath) => SafePath.Combine(Root, relativePath);
 
     /// <summary>Ids from files and the web become folder names, so they must not contain separators or ".."</summary>
     private static string CheckName(string name)

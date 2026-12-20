@@ -23,17 +23,8 @@ public sealed class SaveBackupStore(string folder)
 
     public string Folder { get; } = folder;
 
-    public string FolderOf(SaveFile save)
-    {
-        var root = Path.GetFullPath(Folder);
-        var full = Path.GetFullPath(Path.Combine(root, save.RelativePath.Replace('/', Path.DirectorySeparatorChar)));
-        if (!full.StartsWith(Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-        {
-            throw new ArgumentException($"'{save.RelativePath}' is outside of {Folder}.", nameof(save));
-        }
-
-        return full;
-    }
+    /// <exception cref="ArgumentException">The save's path leaves the backup folder</exception>
+    public string FolderOf(SaveFile save) => SafePath.Combine(Folder, save.RelativePath);
 
     /// <summary>The versions of <paramref name="save"/></summary>
     /// <exception cref="IOException">The backup folder can't be read</exception>

@@ -102,17 +102,7 @@ public sealed class PaletteLibrary(PocketPaths paths)
 
     /// <summary>The full path of a palette</summary>
     /// <exception cref="ArgumentException">The path leaves the palettes folder</exception>
-    public string FullPath(string relativePath)
-    {
-        var folder = Path.GetFullPath(FolderPath);
-        var full = Path.GetFullPath(Path.Combine(folder, relativePath.Replace('/', Path.DirectorySeparatorChar)));
-        if (!full.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-        {
-            throw new ArgumentException($"'{relativePath}' is outside of the palettes folder.", nameof(relativePath));
-        }
-
-        return full;
-    }
+    public string FullPath(string relativePath) => SafePath.Combine(FolderPath, relativePath);
 
     public bool Exists(string relativePath) => File.Exists(FullPath(relativePath));
 
@@ -250,12 +240,11 @@ public sealed class PaletteLibrary(PocketPaths paths)
 
     private void DeleteEmptyFolders(string folder)
     {
-        var root = Path.GetFullPath(FolderPath).TrimEnd(Path.DirectorySeparatorChar);
-        var current = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar);
+        var root = FolderPath;
+        var current = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
         try
         {
-            while (current.Length > root.Length && current.StartsWith(root, StringComparison.OrdinalIgnoreCase)
-                   && Directory.Exists(current) && !Directory.EnumerateFileSystemEntries(current).Any())
+            while (SafePath.IsInside(root, current) && Directory.Exists(current) && !Directory.EnumerateFileSystemEntries(current).Any())
             {
                 Directory.Delete(current);
                 current = Path.GetDirectoryName(current)!;
