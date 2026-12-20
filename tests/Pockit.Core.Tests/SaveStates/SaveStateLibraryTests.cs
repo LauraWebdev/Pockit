@@ -208,6 +208,6 @@ public sealed class SaveStateLibraryTests : IDisposable
         }
 
         Assert.Equal(SaveStateImport.NoSlotLeft, await _library.ImportAsync(Write($"pc/{CoreName}.sta", Gba())));
-        Assert.False(Directory.Exists(Path.Combine(_temp.Path, "card", "Memories", "Save States", "agg23.SNES")));
+        Assert.Equal(SaveState.SlotLimit, Directory.GetFiles(Path.Combine(Folder, "BitBird.GBA")).Length);
     }
 }
