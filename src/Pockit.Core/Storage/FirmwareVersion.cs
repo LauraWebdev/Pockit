@@ -12,8 +12,6 @@ public readonly partial record struct FirmwareVersion(int Major, int Minor, int?
     /// <summary>High nibble of the runtime byte that marks a 1.1 beta build.</summary>
     private const int BetaMarker = 0xB;
 
-    public bool IsBeta => Beta is not null;
-
     /// <summary>
     /// Decodes <c>firmware.runtime.byte</c>: Examples: 0x25 -> 2.5, 0x13 -> 1.3;
     /// Beta versions have a leading 0xB: Example: 0xB7 -> Beta 7
@@ -65,12 +63,6 @@ public readonly partial record struct FirmwareVersion(int Major, int Minor, int?
         version = new FirmwareVersion(major, minor, beta);
         return true;
     }
-
-    /// <exception cref="FormatException">The text is not a firmware version</exception>
-    public static FirmwareVersion Parse(string text) =>
-        TryParse(text, out var version)
-            ? version
-            : throw new FormatException($"'{text}' is not a firmware version (expected e.g. '2.5' or '1.1-beta-7')");
 
     /// <summary>
     /// True if this (device) firmware is new enough for a core that requires <paramref name="required"/>

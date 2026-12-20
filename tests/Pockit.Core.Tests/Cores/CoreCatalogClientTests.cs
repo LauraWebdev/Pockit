@@ -64,7 +64,6 @@ public sealed class CoreCatalogClientTests : IDisposable
         Assert.Equal(new Pockit.Core.Storage.FirmwareVersion(2, 2), core.Latest.Framework.RequiredFirmware);
         Assert.Equal(["jotego.jtcps1_old"], core.Replaces);
         Assert.Equal(["Claude Code"], core.DeclaredAi);
-        Assert.Equal(1, core.Latest.RequiredFileCount);
         Assert.Equal(new SlotParameters(true, true, 0), core.Latest.DataSlots[0].Parameters);
         Assert.Equal(1, core.Latest.DataSlots[1].Parameters.PlatformIndex);
     }

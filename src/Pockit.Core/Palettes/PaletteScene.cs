@@ -9,14 +9,9 @@ public static class PaletteScene
     public const int Width = 160;
     public const int Height = 144;
 
-    /// <summary>Where the window layer starts</summary>
-    public const int WindowLeft = 144;
-
     private static readonly Lazy<ScenePixel[]> Scene = new(Load);
 
     public static ReadOnlySpan<ScenePixel> Pixels => Scene.Value;
-
-    public static ScenePixel At(int x, int y) => Scene.Value[y * Width + x];
 
     private static ScenePixel[] Load()
     {

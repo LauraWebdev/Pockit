@@ -61,12 +61,10 @@ public class CardWriterTests
         speed.Add(Megabyte, TimeSpan.FromMilliseconds(400));
 
         Assert.Null(speed.BytesPerSecond);
-        Assert.False(speed.IsSlow);
 
         speed.Add(Megabyte, TimeSpan.FromMilliseconds(600));
 
         Assert.Equal(2.0 * Megabyte, speed.BytesPerSecond);
-        Assert.False(speed.IsSlow);
     }
 
     [Fact]
@@ -77,7 +75,7 @@ public class CardWriterTests
         speed.Add(256 * 1024, TimeSpan.FromSeconds(2));
 
         Assert.Equal(128 * 1024, speed.BytesPerSecond);
-        Assert.True(speed.IsSlow);
+        Assert.True(speed.BytesPerSecond < WriteSpeed.SlowBytesPerSecond);
     }
 
     [Fact]
@@ -95,7 +93,6 @@ public class CardWriterTests
         }
 
         Assert.Equal(4_000_000, speed.BytesPerSecond);
-        Assert.False(speed.IsSlow);
     }
 
     [Fact]

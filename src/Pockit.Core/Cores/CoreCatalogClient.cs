@@ -32,8 +32,6 @@ public sealed record CoreFundingLinks(IReadOnlyList<string> Urls);
 public sealed record CoreRelease(Uri DownloadUrl, bool RequiresLicense, CoreMetadata Metadata, CoreFramework Framework, IReadOnlyList<DataSlot> DataSlots, CoreUpdaters? Updaters)
 {
     public string Version => Metadata.Version ?? "?";
-
-    public int RequiredFileCount => DataSlots.Count(slot => !string.IsNullOrWhiteSpace(slot.Filename));
 }
 
 /// <summary>A core in the openFPGA library</summary>

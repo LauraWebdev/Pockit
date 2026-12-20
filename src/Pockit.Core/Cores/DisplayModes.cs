@@ -61,8 +61,6 @@ public sealed class CoreDisplayModes
 
     public IReadOnlySet<int> Enabled { get; private set; }
 
-    public bool IsOverLimit => Enabled.Count > MaxModes;
-
     /// <exception cref="InvalidDataException">The file isn't valid</exception>
     /// <exception cref="IOException">The card can't be read</exception>
     /// <exception cref="UnauthorizedAccessException">The card can't be read</exception>

@@ -50,8 +50,6 @@ public sealed record CoreDock(bool Supported, bool AnalogOutput);
 
 public sealed record CoreHardware
 {
-    public bool LinkPort { get; init; }
-
     [JsonConverter(typeof(NullablePocketNumberConverter))]
     public long? CartridgeAdapter { get; init; }
 }
@@ -96,7 +94,6 @@ public static class CoreFiles
     public const string CoreJson = "core.json";
     public const string DataJson = "data.json";
     public const string UpdatersJson = "updaters.json";
-    public const string InfoText = "info.txt";
     public const string IconBin = "icon.bin";
 
     /// <exception cref="InvalidDataException">The file isn't valid or has no <c>core</c> object</exception>

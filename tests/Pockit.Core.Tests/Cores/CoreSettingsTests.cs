@@ -105,7 +105,6 @@ public sealed class CoreSettingsTests : IDisposable
 
         var saved = JsonNode.Parse(await File.ReadAllTextAsync(settings.ValuesPath))!;
         Assert.Empty(saved["interact_persist"]!["variables"]!.AsArray());
-        Assert.False(settings.HasSavedValue(Variable(settings, 15)));
     }
 
     [Fact]

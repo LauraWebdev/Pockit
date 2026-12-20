@@ -68,8 +68,7 @@ public sealed class PaletteCatalogClientTests : IDisposable
             ["Analogue Palettes/Analogue Blue.pal", "Loose.pal", "TheWolfBunny64/Legacy Palette Pack/DMG Ver..pal", "TheWolfBunny64/Pastels/Mint.pal"],
             catalog.Palettes.Select(p => p.RelativePath).Order(StringComparer.Ordinal)
         );
-        var mint = catalog.Palettes.Single(p => p.Name == "Mint");
-        Assert.Equal("TheWolfBunny64/Pastels", mint.Folder);
+        var mint = catalog.Palettes.Single(p => p.RelativePath == "TheWolfBunny64/Pastels/Mint.pal");
         Assert.Equal(GbPalette.Classic, mint.Palette);
     }
 

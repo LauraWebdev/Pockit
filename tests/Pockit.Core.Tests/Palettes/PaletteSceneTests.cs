@@ -4,6 +4,9 @@ namespace Pockit.Core.Tests.Palettes;
 
 public sealed class PaletteSceneTests
 {
+    /// <summary>Where the window layer starts</summary>
+    private const int WindowLeft = 144;
+
     [Fact]
     public void Scene_HasAPixelForTheWholeScreen()
     {
@@ -32,12 +35,13 @@ public sealed class PaletteSceneTests
     [Fact]
     public void OnlyTheHeightMeterIsTheWindowLayer()
     {
+        var pixels = PaletteScene.Pixels;
         for (var y = 0; y < PaletteScene.Height; y++)
         {
             for (var x = 0; x < PaletteScene.Width; x++)
             {
-                var layer = PaletteScene.At(x, y).Layer;
-                if (x < PaletteScene.WindowLeft)
+                var layer = pixels[y * PaletteScene.Width + x].Layer;
+                if (x < WindowLeft)
                 {
                     Assert.NotEqual(PaletteLayer.Window, layer);
                 }

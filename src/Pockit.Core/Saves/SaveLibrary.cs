@@ -42,15 +42,6 @@ public sealed class SaveLibrary(PocketPaths paths)
             .ToList();
     }
 
-    /// <returns>The save or <see langword="null"/> when the file is gone</returns>
-    /// <exception cref="IOException">The card can't be read</exception>
-    /// <exception cref="UnauthorizedAccessException">The card can't be read</exception>
-    public SaveFile? Find(SaveFile save)
-    {
-        var file = new FileInfo(save.Path);
-        return file.Exists ? Read(file) : null;
-    }
-
     /// <exception cref="ArgumentException">The file isn't in the saves folder</exception>
     /// <exception cref="IOException">The card can't be written</exception>
     /// <exception cref="UnauthorizedAccessException">The card can't be written</exception>

@@ -18,8 +18,6 @@ public sealed class WriteSpeed
 
     public double? BytesPerSecond => _time >= Shortest ? _bytes / _time.TotalSeconds : null;
 
-    public bool IsSlow => BytesPerSecond < SlowBytesPerSecond;
-
     /// <param name="bytes">Bytes that reached the card</param>
     /// <param name="time">How long writing them took</param>
     public void Add(long bytes, TimeSpan time)

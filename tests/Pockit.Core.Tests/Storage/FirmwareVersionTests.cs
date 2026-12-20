@@ -4,6 +4,12 @@ namespace Pockit.Core.Tests.Storage;
 
 public class FirmwareVersionTests
 {
+    internal static FirmwareVersion Version(string text)
+    {
+        Assert.True(FirmwareVersion.TryParse(text, out var version), $"'{text}' is not a firmware version");
+        return version;
+    }
+
     [Theory]
     [InlineData(0x25, "2.5")]
     [InlineData(0x05, "0.5")]  // single hex digit: major is 0
@@ -13,7 +19,7 @@ public class FirmwareVersionTests
         var version = FirmwareVersion.FromRuntimeByte(runtimeByte);
 
         Assert.Equal(expected, version.ToString());
-        Assert.False(version.IsBeta);
+        Assert.Null(version.Beta);
     }
 
     [Theory]
@@ -24,7 +30,6 @@ public class FirmwareVersionTests
         var version = FirmwareVersion.FromRuntimeByte(runtimeByte);
 
         Assert.Equal(new FirmwareVersion(1, 1, expectedBeta), version);
-        Assert.True(version.IsBeta);
         Assert.Equal($"1.1-beta-{expectedBeta}", version.ToString());
     }
 
@@ -66,7 +71,7 @@ public class FirmwareVersionTests
     {
         var version = FirmwareVersion.FromRuntimeByte(runtimeByte);
 
-        Assert.Equal(version, FirmwareVersion.Parse(version.ToString()));
+        Assert.Equal(version, Version(version.ToString()));
     }
 
     [Fact]
@@ -74,9 +79,9 @@ public class FirmwareVersionTests
     {
         var onDevice = FirmwareVersion.FromRuntimeByte(0x25);
 
-        Assert.Equal(FirmwareVersion.Parse("2.5"), onDevice);
-        Assert.NotEqual(FirmwareVersion.Parse("2.6"), onDevice);
-        Assert.NotEqual(FirmwareVersion.Parse("1.1"), FirmwareVersion.FromRuntimeByte(0xB7));
+        Assert.Equal(Version("2.5"), onDevice);
+        Assert.NotEqual(Version("2.6"), onDevice);
+        Assert.NotEqual(Version("1.1"), FirmwareVersion.FromRuntimeByte(0xB7));
     }
 
     [Theory]
@@ -87,7 +92,7 @@ public class FirmwareVersionTests
     [InlineData("1.1-beta-7", "1.1", true)] // beta is newer than stable
     public void MeetsRequirement_ComparesMajorAndMinor(string device, string required, bool expected)
     {
-        Assert.Equal(expected, FirmwareVersion.Parse(device).MeetsRequirement(FirmwareVersion.Parse(required)));
+        Assert.Equal(expected, Version(device).MeetsRequirement(Version(required)));
     }
 
     [Theory]
@@ -97,7 +102,7 @@ public class FirmwareVersionTests
     [InlineData("1.1-beta-6", "1.1-beta-7", -1)]
     public void CompareTo_OrdersVersions(string left, string right, int expected)
     {
-        Assert.Equal(expected, Math.Sign(FirmwareVersion.Parse(left).CompareTo(FirmwareVersion.Parse(right))));
-        Assert.Equal(-expected, Math.Sign(FirmwareVersion.Parse(right).CompareTo(FirmwareVersion.Parse(left))));
+        Assert.Equal(expected, Math.Sign(Version(left).CompareTo(Version(right))));
+        Assert.Equal(-expected, Math.Sign(Version(right).CompareTo(Version(left))));
     }
 }

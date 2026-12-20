@@ -164,7 +164,7 @@ public sealed class CoreFilesTests : IDisposable
 
         await modes.SaveAsync(Enumerable.Range(0x10, 16));
 
-        Assert.False(modes.IsOverLimit);
+        Assert.Equal(16, modes.Enabled.Count);
         var file = JsonNode.Parse(File.ReadAllText(modes.Path))!["video"]!;
         Assert.Equal("APF_VER_1", (string?)file["magic"]);
         Assert.Equal(16, file["display_modes"]!.AsArray().Count);
@@ -187,7 +187,7 @@ public sealed class CoreFilesTests : IDisposable
         var ids = string.Join(',', Enumerable.Range(0x10, 18).Select(id => $"{{\"id\":\"0x{id:X2}\"}}"));
         _card.Write("Cores/jotego.CPS1/video.json", $$$"""{"video":{"magic":"APF_VER_1","scaler_modes":[],"display_modes":[{{{ids}}}]}}""");
         var modes = await CoreDisplayModes.LoadAsync(_paths, "jotego.CPS1");
-        Assert.True(modes.IsOverLimit);
+        Assert.Equal(18, modes.Enabled.Count);
 
         await Assert.ThrowsAsync<ArgumentException>(() => modes.SaveAsync(Enumerable.Range(0x10, 19)));
         await modes.SaveAsync(Enumerable.Range(0x10, 17));

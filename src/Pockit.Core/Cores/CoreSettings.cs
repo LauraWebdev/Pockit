@@ -116,8 +116,6 @@ public sealed class CoreSettings
         return _saved.TryGetValue(variable.Id, out var item) && TryGetNumber(item["val"], out var value, variable.WritesHex && variable.Type == InteractType.Slider) ? value : variable.DefaultValue;
     }
 
-    public bool HasSavedValue(InteractVariable variable) => _saved.ContainsKey(variable.Id);
-
     /// <summary>Changes a value</summary>
     /// <param name="value">0 or 1 for check and radio buttons or index for lists</param>
     /// <exception cref="InvalidOperationException">The variable can't be changed</exception>

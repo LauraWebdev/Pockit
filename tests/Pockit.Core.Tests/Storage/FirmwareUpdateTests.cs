@@ -96,8 +96,8 @@ public class FirmwareUpdateTests
     [InlineData("2.5", "2.5", false)]
     public void IsNewerThan_ComparesNumericAndBetaVersions(string candidateVersion, string installedVersion, bool expected)
     {
-        var update = new FirmwareUpdate("candidate.bin", FirmwareVersion.Parse(candidateVersion));
-        var installed = FirmwareVersion.Parse(installedVersion);
+        var update = new FirmwareUpdate("candidate.bin", FirmwareVersionTests.Version(candidateVersion));
+        var installed = FirmwareVersionTests.Version(installedVersion);
 
         Assert.Equal(expected, update.IsNewerThan(installed));
     }
@@ -107,6 +107,6 @@ public class FirmwareUpdateTests
     {
         var update = new FirmwareUpdate("candidate.bin", null);
 
-        Assert.Null(update.IsNewerThan(FirmwareVersion.Parse("2.5")));
+        Assert.Null(update.IsNewerThan(FirmwareVersionTests.Version("2.5")));
     }
 }

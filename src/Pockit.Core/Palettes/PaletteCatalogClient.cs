@@ -9,12 +9,7 @@ namespace Pockit.Core.Palettes;
 
 /// <summary>A palette from the community collection</summary>
 /// <param name="RelativePath">The path below the palettes folder</param>
-public sealed record CommunityPalette(string RelativePath, GbPalette Palette)
-{
-    public string Name => PaletteLibrary.NameOf(RelativePath);
-
-    public string Folder => PaletteLibrary.FolderOf(RelativePath);
-}
+public sealed record CommunityPalette(string RelativePath, GbPalette Palette);
 
 /// <summary>The palettes of a release</summary>
 /// <param name="IsStale">GitHub couldn't be reached, the release is from the cache</param>
