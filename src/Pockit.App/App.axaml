@@ -3,6 +3,7 @@
              xmlns:sty="using:FluentAvalonia.Styling"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:uip="using:FluentAvalonia.UI.Controls.Primitives"
+             xmlns:c="using:Pockit.App.Controls"
              x:Class="Pockit.App.App"
              xmlns:local="using:Pockit.App"
              xmlns:vm="using:Pockit.App.ViewModels"
@@ -128,6 +129,11 @@
         <Style Selector="Button.subtle">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+
+        <!-- Escape clears the search -->
+        <Style Selector="TextBox.search">
+            <Setter Property="c:SearchBox.ClearOnEscape" Value="True" />
         </Style>
 
         <!-- Tabs at the top of a page -->

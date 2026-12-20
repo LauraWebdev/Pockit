@@ -64,17 +64,14 @@
 
                 <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
                     <TextBox x:Name="SearchBox" Grid.Column="0"
-                             Classes="clearButton"
+                             Classes="clearButton search"
                              Text="{Binding Query}"
                              PlaceholderText="Search recent folders"
                              AutomationProperties.Name="Search recent folders">
-                        <TextBox.InnerLeftContent>
-                            <ic:SymbolIcon Symbol="Search" FontSize="16" Margin="10,0,0,0"
-                                             Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        </TextBox.InnerLeftContent>
-                        <TextBox.KeyBindings>
-                            <KeyBinding Gesture="Escape" Command="{Binding ClearQueryCommand}" />
-                        </TextBox.KeyBindings>
+                        <TextBox.InnerRightContent>
+                            <ic:SymbolIcon Symbol="Search" FontSize="16" Margin="0,0,10,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                           IsVisible="{Binding Query, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                        </TextBox.InnerRightContent>
                     </TextBox>
                     <Button Grid.Column="1" Margin="8,0,0,0"
                             Classes="accent"

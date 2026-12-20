@@ -189,6 +189,21 @@ public sealed class SavesViewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Saves_EscapeInTheSearchClearsIt()
+    {
+        var vm = await LoadSavesAsync();
+        var window = Show(new GameSavesView { DataContext = vm });
+        await SettleAsync();
+        vm.SearchText = "metroid";
+
+        window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Classes.Contains("search")).Focus();
+        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        await SettleAsync();
+
+        Assert.True(string.IsNullOrEmpty(vm.SearchText));
+    }
+
+    [AvaloniaFact]
     public async Task Memories_SelectingShowsTheSelectionBar()
     {
         var vm = await LoadMemoriesAsync();

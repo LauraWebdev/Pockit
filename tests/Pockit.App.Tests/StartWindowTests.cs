@@ -58,6 +58,20 @@ public sealed class StartWindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Escape_ClearsTheSearch()
+    {
+        var (window, vm) = await ShowWithRecentsAsync("First");
+        var search = window.FindControl<TextBox>("SearchBox")!;
+        vm.Query = "fir";
+        search.Focus();
+
+        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(string.Empty, vm.Query);
+    }
+
+    [AvaloniaFact]
     public async Task RightClickingARecentFolder_OpensAVisibleContextMenu()
     {
         var (window, vm) = await ShowWithRecentsAsync("First", "Second");

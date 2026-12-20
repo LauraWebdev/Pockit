@@ -107,9 +107,6 @@ public sealed partial class StartViewModel : ViewModelBase
 
     partial void OnQueryChanged(string value) => ApplyFilter();
 
-    [RelayCommand]
-    private void ClearQuery() => Query = string.Empty;
-
     [RelayCommand(CanExecute = nameof(CanOpen))]
     private async Task BrowseAsync()
     {

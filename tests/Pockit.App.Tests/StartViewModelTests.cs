@@ -155,7 +155,7 @@ public sealed class StartViewModelTests : IDisposable
         Assert.True(vm.ShowNoResults);
         Assert.False(vm.ShowEmpty);
 
-        vm.ClearQueryCommand.Execute(null);
+        vm.Query = string.Empty;
         Assert.Equal(2, vm.Items.Count);
     }
 
