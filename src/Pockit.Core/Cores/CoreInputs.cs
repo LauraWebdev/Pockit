@@ -22,16 +22,7 @@ public sealed record InputMapping(PocketButton Button, string Name);
 /// <summary>The button labels of a core from <c>Cores/{id}/input.json</c> or a preset in <c>Presets/{id}/Input</c></summary>
 public static class CoreInputs
 {
-    public static IReadOnlyList<string> ListPresets(PocketPaths paths, string coreId)
-    {
-        var folder = Path.Combine(paths.CorePresets(coreId), "Input");
-        return Directory.Exists(folder)
-            ? Directory.EnumerateFiles(folder, "*.json", SearchOption.AllDirectories)
-                .Select(file => Path.GetRelativePath(folder, file).Replace('\\', '/'))
-                .Order(StringComparer.OrdinalIgnoreCase)
-                .ToArray()
-            : [];
-    }
+    public static IReadOnlyList<string> ListPresets(PocketPaths paths, string coreId) => CorePresets.List(paths, coreId, "Input");
 
     /// <summary>Loading the mappings/summary>
     /// <param name="preset">A path from <see cref="ListPresets"/>, or <see langword="null"/></param>

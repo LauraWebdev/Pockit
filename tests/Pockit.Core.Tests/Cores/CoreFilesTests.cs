@@ -142,6 +142,16 @@ public sealed class CoreFilesTests : IDisposable
     }
 
     [Fact]
+    public void InputPresets_SkipDotFilesAndFolders()
+    {
+        _card.Write("Presets/jotego.CPS1/Input/Street Fighter.json", "{}");
+        _card.Write("Presets/jotego.CPS1/Input/._Street Fighter.json", "x");
+        _card.Write("Presets/jotego.CPS1/Input/.hidden/x.json", "{}");
+
+        Assert.Equal(["Street Fighter.json"], CoreInputs.ListPresets(_paths, "jotego.CPS1"));
+    }
+
+    [Fact]
     public async Task DisplayModes_SaveKeepsTheRestOfTheFile()
     {
         _card.Write("Cores/jotego.CPS1/video.json", """

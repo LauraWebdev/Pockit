@@ -56,20 +56,7 @@ public sealed class CoreSettings
     public IReadOnlyList<InteractVariable> Variables { get; }
 
     /// <summary>The presets of a core relative to <c>Presets/{id}/Interact</c></summary>
-    public static IReadOnlyList<string> ListPresets(PocketPaths paths, string coreId)
-    {
-        var folder = Path.Combine(paths.CorePresets(coreId), "Interact");
-        if (!Directory.Exists(folder))
-        {
-            return [];
-        }
-
-        return Directory.EnumerateFiles(folder, "*.json", SearchOption.AllDirectories)
-            .Select(file => Path.GetRelativePath(folder, file).Replace('\\', '/'))
-            .Where(file => !file.Split('/').Any(part => part.StartsWith('.')))
-            .Order(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-    }
+    public static IReadOnlyList<string> ListPresets(PocketPaths paths, string coreId) => CorePresets.List(paths, coreId, "Interact");
 
     /// <param name="preset">A path from <see cref="ListPresets"/>, or <see langword="null"/></param>
     /// <exception cref="InvalidDataException">The menu or the saved values aren't valid</exception>
