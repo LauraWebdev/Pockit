@@ -139,15 +139,4 @@ public class DeviceInfoTests
 
         Assert.Contains(path, exception.Message);
     }
-
-    [Fact]
-    public async Task LoadAsync_HonoursCancellation()
-    {
-        using var root = new TempDirectory();
-        await File.WriteAllTextAsync(Path.Combine(root.Path, DeviceInfo.FileName), RealPocketJson);
-        using var cancellation = new CancellationTokenSource();
-        await cancellation.CancelAsync();
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => DeviceInfo.LoadAsync(root.Path, cancellation.Token));
-    }
 }

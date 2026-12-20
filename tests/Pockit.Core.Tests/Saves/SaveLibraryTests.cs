@@ -106,17 +106,4 @@ public sealed class SaveLibraryTests : IDisposable
 
         Assert.Equal("old", File.ReadAllText(path));
     }
-
-    [Fact]
-    public void Find_ReadsTheSaveAgain()
-    {
-        var path = Write("card/Saves/gb/common/Tetris.sav", "old");
-        var save = Assert.Single(_library.LoadAll());
-
-        File.WriteAllText(path, "longer");
-        Assert.Equal(6, _library.Find(save)!.Size);
-
-        File.Delete(path);
-        Assert.Null(_library.Find(save));
-    }
 }

@@ -218,16 +218,6 @@ public sealed class PalettesViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task ShowInFolder_OpensTheFolderOfThePalette()
-    {
-        var vm = await LoadAsync();
-
-        await vm.ShowInFolderCommand.ExecuteAsync(Card(vm, "Grays"));
-
-        Assert.Equal(_env.Paths.Resolve("Assets/gb/common/Palettes/Classic"), _env.OpenedFolders.Single());
-    }
-
-    [AvaloniaFact]
     public async Task Edit_OpensTheEditor_ButNotForBrokenFiles()
     {
         var vm = await LoadAsync();

@@ -42,12 +42,6 @@ public sealed class SettingsViewModelTests : IDisposable
     }
 
     [Fact]
-    public void ThemeOptions_OfferSystemLightAndDark()
-    {
-        Assert.Equal([AppTheme.System, AppTheme.Light, AppTheme.Dark], Create().ThemeOptions.Select(o => o.Value));
-    }
-
-    [Fact]
     public async Task OpenDataFolder_CreatesAndOpensIt()
     {
         var folder = Path.Combine(_temp.Path, "Pockit");

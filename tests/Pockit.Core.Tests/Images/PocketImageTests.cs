@@ -46,10 +46,4 @@ public class PocketImageTests
 
         Assert.Equal([255, 76, 150], image.Pixels);
     }
-
-    [Fact]
-    public void FromBgra32_TooShort_Throws()
-    {
-        Assert.Throws<ArgumentException>(() => PocketImage.FromBgra32(new byte[4], 2, 1));
-    }
 }

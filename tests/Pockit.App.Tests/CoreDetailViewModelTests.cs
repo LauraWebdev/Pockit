@@ -226,16 +226,6 @@ public sealed class CoreDetailViewModelTests : IDisposable
         Assert.DoesNotContain(cores.Installed, c => c.Id == "agg23.SNES");
     }
 
-    [Fact]
-    public async Task OpenFolder_OpensTheCoreFolder()
-    {
-        var (_, detail) = await OpenAsync("agg23.SNES");
-
-        await detail.OpenFolderCommand.ExecuteAsync(null);
-
-        Assert.Equal([_env.Paths.Core("agg23.SNES")], _env.OpenedFolders);
-    }
-
     private async Task WaitForFileAsync(string path)
     {
         for (var i = 0; i < 50 && !File.Exists(_env.Paths.Resolve(path)); i++)

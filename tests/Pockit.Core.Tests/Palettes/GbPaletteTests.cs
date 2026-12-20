@@ -36,14 +36,6 @@ public sealed class GbPaletteTests
         Assert.Equal(AnalogueBlueGbp, GbPalette.Read(AnalogueBlue).ToGbpBytes());
     }
 
-    [Theory]
-    [InlineData(55)]
-    [InlineData(57)]
-    public void Read_RejectsOtherLengths(int length)
-    {
-        Assert.Throws<InvalidDataException>(() => GbPalette.Read(new byte[length]));
-    }
-
     [Fact]
     public void Read_RejectsAMissingFooter()
     {

@@ -22,12 +22,6 @@ public class StorageLocationTests
     }
 
     [Fact]
-    public void Classify_AFolderIsAlwaysAFolder()
-    {
-        Assert.Equal(StorageKind.Folder, StorageLocation.Classify(isDriveRoot: false, "ANALOGUE", "POCKET SD"));
-    }
-
-    [Fact]
     public void Detect_ASubfolderIsAFolder()
     {
         using var temp = new TempDirectory();

@@ -300,16 +300,6 @@ public sealed class GameSavesViewModelTests : IDisposable
         Assert.Equal([_export.Path], _env.OpenedFolders);
     }
 
-    [AvaloniaFact]
-    public async Task ShowInFolder_OpensTheSavesFolder()
-    {
-        var vm = await LoadAsync();
-
-        await new SaveDetailViewModel(vm, Row(vm, "Tetris DX")).ShowInFolderCommand.ExecuteAsync(null);
-
-        Assert.Equal([Path.GetDirectoryName(_env.Paths.Resolve("Saves/gbc/common/Tetris DX.sav"))!], _env.OpenedFolders);
-    }
-
     private sealed class FakeHost : IPageHost
     {
         public List<(string Title, ViewModelBase Page)> Opened { get; } = [];

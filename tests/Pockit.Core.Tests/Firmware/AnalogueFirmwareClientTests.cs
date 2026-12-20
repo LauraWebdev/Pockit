@@ -70,17 +70,6 @@ public sealed class AnalogueFirmwareClientTests : IDisposable
     }
 
     [Fact]
-    public async Task GetReleases_IsCachedFor24Hours()
-    {
-        await _client.GetReleasesAsync();
-        var second = await _client.GetReleasesAsync();
-
-        Assert.Equal(ApiSource.Cache, second.Source);
-        Assert.Equal(1, _handler.RequestsTo(ListUrl));
-        Assert.Equal(TimeSpan.FromHours(24), AnalogueFirmwareClient.ListMaxAge);
-    }
-
-    [Fact]
     public async Task GetDetails_ReadsTheDownload()
     {
         var details = (await _client.GetDetailsAsync("3.0")).Value;

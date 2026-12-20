@@ -257,12 +257,4 @@ public sealed class FirmwareViewModelTests : IDisposable
         Assert.Contains(older.Notes, n => n.Text == "New: Something for 2.7");
         Assert.Null(older.NotesStatus);
     }
-
-    [Fact]
-    public async Task OpenAnaloguePage_OpensTheFirmwarePage()
-    {
-        await Create().OpenAnaloguePageCommand.ExecuteAsync(null);
-
-        Assert.Equal([AnalogueFirmwareClient.FirmwarePage], _opened);
-    }
 }

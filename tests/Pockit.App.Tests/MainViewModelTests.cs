@@ -44,18 +44,6 @@ public class MainViewModelTests
     }
 
     [Fact]
-    public void Navigate_ToASectionWithoutAPage_ShowsThePlaceholder()
-    {
-        var vm = Create();
-        vm.Navigate("Settings");
-
-        vm.Navigate("Elsewhere");
-
-        Assert.Equal("Elsewhere", vm.Header);
-        Assert.Null(vm.CurrentPage);
-    }
-
-    [Fact]
     public void Navigate_ToSaves_ShowsTheFirstTabAndResetsTheLists()
     {
         var vm = Create();

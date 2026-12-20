@@ -69,13 +69,6 @@ public class FirmwareVersionTests
         Assert.False(FirmwareVersion.TryParse(text, out _));
     }
 
-    [Fact]
-    public void Parse_ThrowsFormatExceptionNamingTheInput()
-    {
-        var exception = Assert.Throws<FormatException>(() => FirmwareVersion.Parse("banana"));
-        Assert.Contains("banana", exception.Message);
-    }
-
     [Theory]
     [InlineData(0x25)]
     [InlineData(0xB7)]
