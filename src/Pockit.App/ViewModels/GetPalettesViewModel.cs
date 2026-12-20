@@ -31,6 +31,7 @@ public sealed partial class GetPalettesViewModel : ViewModelBase
     public GetPalettesViewModel(PalettesViewModel owner)
     {
         Owner = owner;
+        Stale = new StaleListViewModel("GitHub", LoadAsync);
     }
 
     public PalettesViewModel Owner { get; }
@@ -48,8 +49,7 @@ public sealed partial class GetPalettesViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(IsReady))]
     public partial bool IsOffline { get; private set; }
 
-    [ObservableProperty]
-    public partial bool IsStale { get; private set; }
+    public StaleListViewModel Stale { get; }
 
     public bool IsReady => !IsLoading && !IsOffline;
 
@@ -87,7 +87,7 @@ public sealed partial class GetPalettesViewModel : ViewModelBase
         {
             var catalog = await Owner.Services.Catalog.GetAsync();
             _cards = catalog.Palettes.Select(p => new CommunityPaletteViewModel(p, Owner.IsOnCard(p.RelativePath)) { Owner = this }).ToList();
-            IsStale = catalog.IsStale;
+            Stale.Update(catalog.IsStale, catalog.FetchedAt);
 
             var date = catalog.Release.PublishedAt is { } published ? $" · release of {published.ToLocalTime():d}" : string.Empty;
             SourceText = string.Create(CultureInfo.CurrentCulture, $"Community palettes from GitHub{date} · {_cards.Count} palettes");
@@ -105,6 +105,7 @@ public sealed partial class GetPalettesViewModel : ViewModelBase
         {
             System.Diagnostics.Trace.TraceWarning($"Couldn't get the palettes: {e.Message}");
             _cards = [];
+            Stale.Close();
             IsOffline = true;
         }
         finally

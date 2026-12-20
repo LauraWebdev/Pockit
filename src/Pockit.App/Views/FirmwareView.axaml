@@ -79,10 +79,10 @@
                 <ui:FAInfoBar Severity="Success" Title="Ready to install" Message="{Binding ReadyMessage}"
                               IsOpen="{Binding IsReadyOpen, Mode=TwoWay}" IsClosable="True"
                               AutomationProperties.LiveSetting="Polite" />
-                <ui:FAInfoBar Severity="Informational" Title="Showing an older list" Message="{Binding StaleMessage}"
-                              IsOpen="{Binding IsStaleOpen, Mode=TwoWay}" IsClosable="True">
+                <ui:FAInfoBar Severity="Warning" Title="{Binding Stale.Title}" Message="{Binding Stale.Message}"
+                              IsOpen="{Binding Stale.IsOpen, Mode=TwoWay}" IsClosable="True">
                     <ui:FAInfoBar.ActionButton>
-                        <Button Content="Try again" Command="{Binding CheckAgainCommand}" />
+                        <Button Content="Check again" Command="{Binding Stale.CheckAgainCommand}" />
                     </ui:FAInfoBar.ActionButton>
                 </ui:FAInfoBar>
 

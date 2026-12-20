@@ -187,9 +187,12 @@
                         <c:StackedInfoBar Severity="Success" Heading="{Binding Notice.Title}" Text="{Binding Notice.Message}"
                                           IsOpen="{Binding Notice.IsOpen, Mode=TwoWay}" IsClosable="True"
                                           AutomationProperties.LiveSetting="Polite" />
-                        <c:StackedInfoBar Severity="Informational" Heading="{Binding InfoTitle}" Text="{Binding InfoMessage}"
-                                          IsOpen="{Binding IsInfoOpen, Mode=TwoWay}" IsClosable="True"
-                                          AutomationProperties.LiveSetting="Polite" />
+                        <c:StackedInfoBar Severity="Warning" Heading="{Binding Stale.Title}" Text="{Binding Stale.Message}"
+                                          IsOpen="{Binding Stale.IsOpen, Mode=TwoWay}" IsClosable="True">
+                            <c:StackedInfoBar.Actions>
+                                <Button Content="Check again" Command="{Binding Stale.CheckAgainCommand}" />
+                            </c:StackedInfoBar.Actions>
+                        </c:StackedInfoBar>
                         <Panel IsVisible="{Binding IsUpdateBarVisible}">
                             <c:StackedInfoBar Severity="Informational" Heading="{Binding UpdateTitle}" Text="Updating keeps your games, saves and settings."
                                               IsOpen="{Binding IsUpdateBarOpen, Mode=TwoWay}" IsClosable="True">

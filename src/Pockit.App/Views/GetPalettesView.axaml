@@ -137,11 +137,12 @@
                             </c:StackedInfoBar.Actions>
                         </c:StackedInfoBar>
                     </Panel>
-                    <Panel IsVisible="{Binding IsStale}">
-                        <c:StackedInfoBar Severity="Warning" Heading="GitHub can't be reached right now."
-                                          Text="These are the palettes Pockit got last time. Newer ones may be missing."
-                                          IsOpen="True" IsClosable="True" />
-                    </Panel>
+                    <c:StackedInfoBar Severity="Warning" Heading="{Binding Stale.Title}" Text="{Binding Stale.Message}"
+                                      IsOpen="{Binding Stale.IsOpen, Mode=TwoWay}" IsClosable="True">
+                        <c:StackedInfoBar.Actions>
+                            <Button Content="Check again" Command="{Binding Stale.CheckAgainCommand}" />
+                        </c:StackedInfoBar.Actions>
+                    </c:StackedInfoBar>
                 </StackPanel>
 
                 <!-- Loading -->

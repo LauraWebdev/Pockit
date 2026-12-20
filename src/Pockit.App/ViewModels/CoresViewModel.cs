@@ -80,6 +80,7 @@ public sealed partial class CoresViewModel : ViewModelBase
         Device = device;
         Services = services;
         Notice = new NoticeViewModel(services.OpenFolder);
+        Stale = new StaleListViewModel("the openFPGA core library", () => LoadAsync(refresh: true));
         _settings = settings;
         _settings.HiddenCoresChanged += (_, _) => Rebuild();
 
@@ -228,16 +229,9 @@ public sealed partial class CoresViewModel : ViewModelBase
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
 
-    [ObservableProperty]
-    public partial bool IsInfoOpen { get; set; }
-
-    [ObservableProperty]
-    public partial string? InfoTitle { get; private set; }
-
-    [ObservableProperty]
-    public partial string? InfoMessage { get; private set; }
-
     public NoticeViewModel Notice { get; }
+
+    public StaleListViewModel Stale { get; }
 
     public bool IsBusy => Operation.IsActive;
 
@@ -261,16 +255,14 @@ public sealed partial class CoresViewModel : ViewModelBase
             {
                 var cores = await Task.Run(() => Services.Catalog.GetCoresAsync(refresh));
                 Catalog = cores.Value;
-                if (cores.IsStale)
-                {
-                    ShowInfo("Showing an older core list", $"Pockit couldn't reach the openFPGA core library, so this list is from {cores.FetchedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)}.");
-                }
+                Stale.Update(cores.IsStale, cores.FetchedAt);
 
                 Platforms = MergePlatforms((await Task.Run(() => Services.Catalog.GetPlatformsAsync(refresh))).Value);
                 IsErrorOpen = false;
             }
             catch (ApiException)
             {
+                Stale.Close();
                 ShowError("Can't reach the core library", "Pockit couldn't load the openFPGA core library, so updates and available cores aren't shown. Check your internet connection and choose \"Check again\".");
             }
 
@@ -784,13 +776,6 @@ public sealed partial class CoresViewModel : ViewModelBase
     private string CardErrorMessage => $"Pockit couldn't change files on {Paths.Root}. Check that the card is inserted, isn't write-protected and has enough free space.";
 
     internal void ShowCardError() => ShowError(CardErrorTitle, CardErrorMessage);
-
-    private void ShowInfo(string title, string message)
-    {
-        InfoTitle = title;
-        InfoMessage = message;
-        IsInfoOpen = true;
-    }
 
     private static CoreServices DesignServices()
     {

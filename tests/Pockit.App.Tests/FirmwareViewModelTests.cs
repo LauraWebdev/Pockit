@@ -170,7 +170,7 @@ public sealed class FirmwareViewModelTests : IDisposable
 
         await vm.CheckAgainCommand.ExecuteAsync(null);
 
-        Assert.True(vm.IsStaleOpen);
+        Assert.True(vm.Stale.IsOpen);
         Assert.False(vm.IsErrorOpen);
         Assert.Equal("3.0", vm.Latest?.Name);
     }

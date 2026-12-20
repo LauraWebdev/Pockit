@@ -11,7 +11,8 @@ public sealed record CommunityPalette(string RelativePath, GbPalette Palette);
 
 /// <summary>The palettes of a release</summary>
 /// <param name="IsStale">GitHub couldn't be reached, the release is from the cache</param>
-public sealed record PaletteCatalog(GitHubRelease Release, IReadOnlyList<CommunityPalette> Palettes, bool IsStale);
+/// <param name="FetchedAt">When GitHub sent the release</param>
+public sealed record PaletteCatalog(GitHubRelease Release, IReadOnlyList<CommunityPalette> Palettes, bool IsStale, DateTimeOffset FetchedAt);
 
 /// <summary>Reads the palettes of the newest openfpga-palettes release on GitHub</summary>
 public sealed class PaletteCatalogClient(GitHubClient gitHub, FileDownloader downloader, string cacheFolder)
@@ -42,7 +43,7 @@ public sealed class PaletteCatalogClient(GitHubClient gitHub, FileDownloader dow
             throw new ApiException($"{zipUrl} has no palettes.");
         }
 
-        return new PaletteCatalog(release.Value, palettes, release.IsStale);
+        return new PaletteCatalog(release.Value, palettes, release.IsStale, release.FetchedAt);
     }
 
     /// <summary>The <c>.pal</c> files in the ZIP</summary>

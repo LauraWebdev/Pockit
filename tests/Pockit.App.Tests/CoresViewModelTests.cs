@@ -148,6 +148,23 @@ public sealed class CoresViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task CheckAgain_ShowsAnOlderListUntilTheLibraryAnswersAgain()
+    {
+        var vm = _env.CreateCores();
+        await vm.LoadAsync(refresh: false);
+        Assert.False(vm.Stale.IsOpen);
+
+        _env.Offline = true;
+        await vm.CheckAgainCommand.ExecuteAsync(null);
+        Assert.True(vm.Stale.IsOpen);
+        Assert.False(vm.IsErrorOpen);
+
+        _env.Offline = false;
+        await vm.Stale.CheckAgainCommand.ExecuteAsync(null);
+        Assert.False(vm.Stale.IsOpen);
+    }
+
+    [Fact]
     public async Task UpdateAll_InstallsTheLatestReleases()
     {
         var vm = _env.CreateCores();
@@ -271,7 +288,6 @@ public sealed class CoresViewModelTests : IDisposable
         Assert.DoesNotContain("replaced", _env.Read("Platforms/snes.json")); // Existing platforms are kept by default
         Assert.Contains(Rows(vm), r => r.Id == "me.New");
         Assert.Equal("Installed", vm.Notice.Title);
-        Assert.False(vm.IsInfoOpen);
     }
 
     [Fact]

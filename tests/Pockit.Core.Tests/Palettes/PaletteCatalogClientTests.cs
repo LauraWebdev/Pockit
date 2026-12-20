@@ -91,6 +91,7 @@ public sealed class PaletteCatalogClientTests : IDisposable
         var catalog = await _client.GetAsync();
 
         Assert.True(catalog.IsStale);
+        Assert.Equal(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero), catalog.FetchedAt);
         Assert.Equal(4, catalog.Palettes.Count);
     }
 

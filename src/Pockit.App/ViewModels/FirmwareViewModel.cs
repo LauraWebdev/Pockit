@@ -60,6 +60,7 @@ public sealed partial class FirmwareViewModel : ViewModelBase
         _downloader = downloader;
         _openUri = openUri;
         _confirm = confirm;
+        Stale = new StaleListViewModel("Analogue", () => LoadAsync(refresh: true));
         RootPath = rootPath;
         Installed = device.FirmwareVersion;
 
@@ -149,11 +150,7 @@ public sealed partial class FirmwareViewModel : ViewModelBase
     [ObservableProperty]
     public partial string? ReadyMessage { get; private set; }
 
-    [ObservableProperty]
-    public partial bool IsStaleOpen { get; set; }
-
-    [ObservableProperty]
-    public partial string? StaleMessage { get; private set; }
+    public StaleListViewModel Stale { get; }
 
     // Status
     
@@ -213,8 +210,7 @@ public sealed partial class FirmwareViewModel : ViewModelBase
             var result = await _client.GetReleasesAsync(refresh);
             ShowReleases(result.Value);
 
-            IsStaleOpen = result.IsStale;
-            StaleMessage = result.IsStale ? $"Pockit couldn't reach Analogue, so this list is from {result.FetchedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)}." : null;
+            Stale.Update(result.IsStale, result.FetchedAt);
             if (_retry == RetryLoad)
             {
                 CloseError();
