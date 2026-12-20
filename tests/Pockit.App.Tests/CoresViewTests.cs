@@ -52,14 +52,26 @@ public sealed class CoresViewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Tabs_StayAboveTheScrollingList()
+    {
+        var vm = await LoadCoresAsync();
+
+        var window = Show(new CoresView { DataContext = vm });
+
+        var tabs = window.GetVisualDescendants().OfType<TabStrip>().Single();
+        Assert.Null(tabs.FindAncestorOfType<ScrollViewer>());
+    }
+
+    [AvaloniaFact]
     public async Task Tabs_AreNamedWithTheirCounts()
     {
         var vm = await LoadCoresAsync();
 
         var window = Show(new CoresView { DataContext = vm });
 
-        var tabs = window.GetVisualDescendants().OfType<TabStripItem>().Select(AutomationProperties.GetName).ToList();
-        Assert.Equal(["Installed (2)", "Available (2)"], tabs);
+        var tabs = window.GetVisualDescendants().OfType<TabStripItem>().ToList();
+        Assert.Equal(["Installed (2)", "Available (2)"], tabs.Select(AutomationProperties.GetName));
+        Assert.All(tabs, t => Assert.Equal(40, t.MinHeight));
     }
 
     [AvaloniaFact]

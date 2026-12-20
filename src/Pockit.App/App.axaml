@@ -130,6 +130,28 @@
             <Setter Property="BorderBrush" Value="Transparent" />
         </Style>
 
+        <!-- Tabs at the top of a page -->
+        <Style Selector="TabStrip.pages TabStripItem">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="Padding" Value="12,0" />
+        </Style>
+        <Style Selector="TabStrip.pages TabStripItem /template/ Border#PART_LayoutRoot">
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        </Style>
+        <Style Selector="TabStrip.pages TabStripItem:pointerover /template/ Border#PART_LayoutRoot">
+            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+        </Style>
+        <Style Selector="TabStrip.pages TabStripItem /template/ Rectangle#PART_SelectedPipe">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="3" />
+            <Setter Property="RadiusX" Value="1.5" />
+            <Setter Property="RadiusY" Value="1.5" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Margin" Value="0,0,0,2" />
+        </Style>
+
         <Style Selector="ListBox.packs">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />

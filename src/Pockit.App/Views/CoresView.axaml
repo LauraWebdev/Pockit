@@ -15,27 +15,6 @@
     </Design.DataContext>
 
     <UserControl.Styles>
-        <Style Selector="TabStripItem">
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="MinHeight" Value="40" />
-            <Setter Property="Padding" Value="12,0" />
-        </Style>
-        <Style Selector="TabStripItem /template/ Border#PART_LayoutRoot">
-            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-        </Style>
-        <Style Selector="TabStripItem:pointerover /template/ Border#PART_LayoutRoot">
-            <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
-        </Style>
-        <Style Selector="TabStripItem /template/ Rectangle#PART_SelectedPipe">
-            <Setter Property="Width" Value="16" />
-            <Setter Property="Height" Value="3" />
-            <Setter Property="RadiusX" Value="1.5" />
-            <Setter Property="RadiusY" Value="1.5" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="VerticalAlignment" Value="Bottom" />
-            <Setter Property="Margin" Value="0,0,0,2" />
-        </Style>
-
         <Style Selector="Grid.filters > TextBox.search">
             <Setter Property="Width" Value="280" />
             <Setter Property="HorizontalAlignment" Value="Left" />
@@ -134,119 +113,122 @@
         </DataTemplate>
     </UserControl.DataTemplates>
 
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <Grid Margin="36,0,36,36">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MaxWidth="1000" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
+    <Grid RowDefinitions="Auto,*">
 
-                <!-- Tabs -->
-                <TabStrip SelectedIndex="{Binding SelectedTab}" Margin="-12,0,0,12" AutomationProperties.Name="Core lists">
-                    <TabStripItem AutomationProperties.Name="{Binding InstalledTabText}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Text="Installed" VerticalAlignment="Center" />
-                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding InstalledCount}"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                    </TabStripItem>
-                    <TabStripItem AutomationProperties.Name="{Binding AvailableTabText}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Text="Available" VerticalAlignment="Center" />
-                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding AvailableCount}"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                    </TabStripItem>
-                </TabStrip>
-
-                <!-- Search and filters -->
-                <Grid Classes="filters" c:Adaptive.NarrowBelow="900" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
-                      ColumnSpacing="12" Margin="0,0,0,16">
-                    <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search cores"
-                             AutomationProperties.Name="Search cores">
-                        <TextBox.InnerRightContent>
-                            <ic:SymbolIcon Symbol="Search" FontSize="16" Margin="0,0,10,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                           IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
-                        </TextBox.InnerRightContent>
-                    </TextBox>
-                    <WrapPanel Classes="filterBar" ItemSpacing="8" LineSpacing="8">
-                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,8,0">
-                            <TextBlock Text="Category" VerticalAlignment="Center" />
-                            <ComboBox MinWidth="120" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
-                                      AutomationProperties.Name="Category" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,8,0">
-                            <TextBlock Text="AI use" VerticalAlignment="Center" />
-                            <ComboBox MinWidth="120" ItemsSource="{Binding AiFilterOptions}" SelectedItem="{Binding SelectedAiFilter}"
-                                      AutomationProperties.Name="AI use"
-                                      ToolTip.Tip="Filter by the openFPGA AI check. Cores it hasn't checked show only with Any">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:AiFilterOption">
-                                        <TextBlock Text="{Binding Name}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                        </StackPanel>
-                        <Button ToolTip.Tip="{Binding GroupingTooltip}" AutomationProperties.Name="{Binding GroupingTooltip}"
-                                c:ChoiceMenu.Choices="{Binding GroupOptions}" c:ChoiceMenu.Selected="{Binding SelectedGroup}">
-                            <ic:SymbolIcon Symbol="GroupList" FontSize="16" />
-                        </Button>
-                        <Button ToolTip.Tip="{Binding SortTooltip}" AutomationProperties.Name="{Binding SortTooltip}"
-                                c:ChoiceMenu.Choices="{Binding SortOptions}" c:ChoiceMenu.Selected="{Binding SelectedSort}">
-                            <ic:SymbolIcon Symbol="ArrowSort" FontSize="16" />
-                        </Button>
-                    </WrapPanel>
-                </Grid>
-
-                <!-- Message bars -->
-                <StackPanel Spacing="8">
-                    <c:StackedInfoBar Severity="Error" Heading="{Binding ErrorTitle}" Text="{Binding ErrorMessage}"
-                                      IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
-                                      AutomationProperties.LiveSetting="Assertive" />
-                    <c:StackedInfoBar Severity="Informational" Heading="{Binding InfoTitle}" Text="{Binding InfoMessage}"
-                                      IsOpen="{Binding IsInfoOpen, Mode=TwoWay}" IsClosable="True"
-                                      AutomationProperties.LiveSetting="Polite" />
-                    <Panel IsVisible="{Binding IsUpdateBarVisible}">
-                        <c:StackedInfoBar Severity="Informational" Heading="{Binding UpdateTitle}" Text="Updating keeps your games, saves and settings."
-                                          IsOpen="{Binding IsUpdateBarOpen, Mode=TwoWay}" IsClosable="True">
-                            <c:StackedInfoBar.Actions>
-                                <Button Content="Update all" Command="{Binding UpdateAllCommand}" />
-                            </c:StackedInfoBar.Actions>
-                        </c:StackedInfoBar>
-                    </Panel>
-
-                    <!-- Install or update in progress -->
-                    <Border Padding="16,12" CornerRadius="{DynamicResource ControlCornerRadius}" IsVisible="{Binding Operation.IsActive}"
-                            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                        <StackPanel Spacing="6">
-                            <TextBlock Text="{Binding Operation.Title}" AutomationProperties.LiveSetting="Polite" />
-                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Operation.Status}" />
-                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Text="{Binding Operation.SlowMessage}" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource SystemFillColorCautionBrush}" IsVisible="{Binding Operation.IsSlow}"
-                                       AutomationProperties.LiveSetting="Polite" />
-                            <ProgressBar Minimum="0" Maximum="100" Value="{Binding Operation.Progress}" IsIndeterminate="{Binding Operation.IsIndeterminate}"
-                                         AutomationProperties.Name="Progress" />
-                        </StackPanel>
-                    </Border>
+        <!-- Tabs -->
+        <TabStrip Classes="pages" SelectedIndex="{Binding SelectedTab}" Margin="24,0,36,12" AutomationProperties.Name="Core lists">
+            <TabStripItem AutomationProperties.Name="{Binding InstalledTabText}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Installed" VerticalAlignment="Center" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding InstalledCount}"
+                               VerticalAlignment="Center" />
                 </StackPanel>
-
-                <ItemsControl x:Name="Rows" ItemsSource="{Binding Items}" Margin="0,4,0,0">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <VirtualizingStackPanel />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
-
-                <!-- Empty state -->
-                <StackPanel Spacing="12" Margin="0,48" HorizontalAlignment="Center" IsVisible="{Binding IsSearchEmpty}">
-                    <TextBlock Classes="secondary" Text="No cores match the search and filters." HorizontalAlignment="Center" />
-                    <Button Content="Clear search and filters" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
+            </TabStripItem>
+            <TabStripItem AutomationProperties.Name="{Binding AvailableTabText}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Available" VerticalAlignment="Center" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding AvailableCount}"
+                               VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Classes="secondary" Text="{Binding EmptyText}" Margin="0,48" HorizontalAlignment="Center"
-                           IsVisible="{Binding IsEmpty}" />
-            </StackPanel>
-        </Grid>
-    </ScrollViewer>
+            </TabStripItem>
+        </TabStrip>
+
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="36,0,36,36">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="1000" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+
+                    <!-- Search and filters -->
+                    <Grid Classes="filters" c:Adaptive.NarrowBelow="900" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                          ColumnSpacing="12" Margin="0,0,0,16">
+                        <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search cores"
+                                 AutomationProperties.Name="Search cores">
+                            <TextBox.InnerRightContent>
+                                <ic:SymbolIcon Symbol="Search" FontSize="16" Margin="0,0,10,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                        <WrapPanel Classes="filterBar" ItemSpacing="8" LineSpacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,8,0">
+                                <TextBlock Text="Category" VerticalAlignment="Center" />
+                                <ComboBox MinWidth="120" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
+                                          AutomationProperties.Name="Category" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,8,0">
+                                <TextBlock Text="AI use" VerticalAlignment="Center" />
+                                <ComboBox MinWidth="120" ItemsSource="{Binding AiFilterOptions}" SelectedItem="{Binding SelectedAiFilter}"
+                                          AutomationProperties.Name="AI use"
+                                          ToolTip.Tip="Filter by the openFPGA AI check. Cores it hasn't checked show only with Any">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:AiFilterOption">
+                                            <TextBlock Text="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                            <Button ToolTip.Tip="{Binding GroupingTooltip}" AutomationProperties.Name="{Binding GroupingTooltip}"
+                                    c:ChoiceMenu.Choices="{Binding GroupOptions}" c:ChoiceMenu.Selected="{Binding SelectedGroup}">
+                                <ic:SymbolIcon Symbol="GroupList" FontSize="16" />
+                            </Button>
+                            <Button ToolTip.Tip="{Binding SortTooltip}" AutomationProperties.Name="{Binding SortTooltip}"
+                                    c:ChoiceMenu.Choices="{Binding SortOptions}" c:ChoiceMenu.Selected="{Binding SelectedSort}">
+                                <ic:SymbolIcon Symbol="ArrowSort" FontSize="16" />
+                            </Button>
+                        </WrapPanel>
+                    </Grid>
+
+                    <!-- Message bars -->
+                    <StackPanel Spacing="8">
+                        <c:StackedInfoBar Severity="Error" Heading="{Binding ErrorTitle}" Text="{Binding ErrorMessage}"
+                                          IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                                          AutomationProperties.LiveSetting="Assertive" />
+                        <c:StackedInfoBar Severity="Informational" Heading="{Binding InfoTitle}" Text="{Binding InfoMessage}"
+                                          IsOpen="{Binding IsInfoOpen, Mode=TwoWay}" IsClosable="True"
+                                          AutomationProperties.LiveSetting="Polite" />
+                        <Panel IsVisible="{Binding IsUpdateBarVisible}">
+                            <c:StackedInfoBar Severity="Informational" Heading="{Binding UpdateTitle}" Text="Updating keeps your games, saves and settings."
+                                              IsOpen="{Binding IsUpdateBarOpen, Mode=TwoWay}" IsClosable="True">
+                                <c:StackedInfoBar.Actions>
+                                    <Button Content="Update all" Command="{Binding UpdateAllCommand}" />
+                                </c:StackedInfoBar.Actions>
+                            </c:StackedInfoBar>
+                        </Panel>
+
+                        <!-- Install or update in progress -->
+                        <Border Padding="16,12" CornerRadius="{DynamicResource ControlCornerRadius}" IsVisible="{Binding Operation.IsActive}"
+                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="{Binding Operation.Title}" AutomationProperties.LiveSetting="Polite" />
+                                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Operation.Status}" />
+                                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Text="{Binding Operation.SlowMessage}" TextWrapping="Wrap"
+                                           Foreground="{DynamicResource SystemFillColorCautionBrush}" IsVisible="{Binding Operation.IsSlow}"
+                                           AutomationProperties.LiveSetting="Polite" />
+                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding Operation.Progress}" IsIndeterminate="{Binding Operation.IsIndeterminate}"
+                                             AutomationProperties.Name="Progress" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <ItemsControl x:Name="Rows" ItemsSource="{Binding Items}" Margin="0,4,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+
+                    <!-- Empty state -->
+                    <StackPanel Spacing="12" Margin="0,48" HorizontalAlignment="Center" IsVisible="{Binding IsSearchEmpty}">
+                        <TextBlock Classes="secondary" Text="No cores match the search and filters." HorizontalAlignment="Center" />
+                        <Button Content="Clear search and filters" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Classes="secondary" Text="{Binding EmptyText}" Margin="0,48" HorizontalAlignment="Center"
+                               IsVisible="{Binding IsEmpty}" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
 </UserControl>
