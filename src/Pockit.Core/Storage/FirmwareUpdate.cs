@@ -1,12 +1,9 @@
-using System.Globalization;
-using System.Text.RegularExpressions;
-
 namespace Pockit.Core.Storage;
 
 /// <summary>A firmware update file found in a storage root</summary>
 /// <param name="FilePath">The full path to the firmware file</param>
 /// <param name="Version">The version or <see langword="null"/> when unknown</param>
-public sealed partial record FirmwareUpdate(string FilePath, FirmwareVersion? Version)
+public sealed record FirmwareUpdate(string FilePath, FirmwareVersion? Version)
 {
     private const string FileNamePrefix = "pocket_firmware_";
 
@@ -49,43 +46,10 @@ public sealed partial record FirmwareUpdate(string FilePath, FirmwareVersion? Ve
         var fullPath = Path.GetFullPath(path);
         var fileName = Path.GetFileNameWithoutExtension(fullPath);
         var versionText = fileName[FileNamePrefix.Length..];
-        return new FirmwareUpdate(fullPath, TryParseVersion(versionText, out var version) ? version : null);
+        return new FirmwareUpdate(fullPath, FirmwareVersion.TryParseFileVersion(versionText, out var version) && IsReleased(version) ? version : null);
     }
 
-    private static bool TryParseVersion(string versionText, out FirmwareVersion version)
-    {
-        version = default;
-
-        var match = VersionPattern().Match(versionText);
-        if (!match.Success
-            || !TryParseNumber(match.Groups["major"].Value, out var major)
-            || !TryParseNumber(match.Groups["minor"].Value, out var minor))
-        {
-            return false;
-        }
-
-        int? beta = null;
-        if (match.Groups["beta"].Success)
-        {
-            if (major != 1 || minor != 1
-                || !TryParseNumber(match.Groups["beta"].Value, out var betaNumber)
-                || betaNumber is < 2 or > 6)
-            {
-                return false;
-            }
-
-            beta = betaNumber;
-        }
-
-        version = new FirmwareVersion(major, minor, beta);
-        return true;
-    }
-
-    private static bool TryParseNumber(string digits, out int value)
-    {
-        return int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out value);
-    }
-
-    [GeneratedRegex(@"^(?<major>\d+)_(?<minor>\d+)(?:_beta_(?<beta>\d+))?$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
-    private static partial Regex VersionPattern();
+    /// <summary>Betas were only released for 1.1, numbered 2 to 6</summary>
+    private static bool IsReleased(FirmwareVersion version) =>
+        version.Beta is not { } beta || (version is { Major: 1, Minor: 1 } && beta is >= 2 and <= 6);
 }

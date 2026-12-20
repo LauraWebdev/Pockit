@@ -33,7 +33,14 @@ public readonly partial record struct FirmwareVersion(int Major, int Minor, int?
     /// <summary>
     /// Parses a version string as used by <c>core.json</c> and <c>Analogue_Pocket.json</c>
     /// </summary>
-    public static bool TryParse([NotNullWhen(true)] string? text, out FirmwareVersion version)
+    public static bool TryParse([NotNullWhen(true)] string? text, out FirmwareVersion version) => TryParse(text?.Trim(), VersionPattern(), out version);
+
+    /// <summary>
+    /// Parses the version in a firmware file name
+    /// </summary>
+    public static bool TryParseFileVersion([NotNullWhen(true)] string? text, out FirmwareVersion version) => TryParse(text, FileVersionPattern(), out version);
+
+    private static bool TryParse(string? text, Regex pattern, out FirmwareVersion version)
     {
         version = default;
         if (text is null)
@@ -41,7 +48,7 @@ public readonly partial record struct FirmwareVersion(int Major, int Minor, int?
             return false;
         }
 
-        var match = VersionPattern().Match(text.Trim());
+        var match = pattern.Match(text);
         if (!match.Success
             || !TryParseNumber(match.Groups["major"].Value, out var major)
             || !TryParseNumber(match.Groups["minor"].Value, out var minor))
@@ -109,4 +116,7 @@ public readonly partial record struct FirmwareVersion(int Major, int Minor, int?
 
     [GeneratedRegex(@"^(?<major>\d+)\.(?<minor>\d+)(?:-beta-(?<beta>\d+))?$", RegexOptions.CultureInvariant)]
     private static partial Regex VersionPattern();
+
+    [GeneratedRegex(@"^(?<major>\d+)_(?<minor>\d+)(?:_beta_(?<beta>\d+))?$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    private static partial Regex FileVersionPattern();
 }

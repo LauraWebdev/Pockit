@@ -65,6 +65,27 @@ public class FirmwareVersionTests
     }
 
     [Theory]
+    [InlineData("2_5", 2, 5, null)]
+    [InlineData("1_1_beta_6", 1, 1, 6)]
+    [InlineData("1_1_BETA_6", 1, 1, 6)]
+    public void TryParseFileVersion_AcceptsFileNameVersions(string text, int major, int minor, int? beta)
+    {
+        Assert.True(FirmwareVersion.TryParseFileVersion(text, out var version));
+        Assert.Equal(new FirmwareVersion(major, minor, beta), version);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("2.5")]
+    [InlineData(" 2_5")]
+    [InlineData("2_5_1")]
+    [InlineData("1_1-beta-6")]
+    public void TryParseFileVersion_RejectsOtherText(string? text)
+    {
+        Assert.False(FirmwareVersion.TryParseFileVersion(text, out _));
+    }
+
+    [Theory]
     [InlineData(0x25)]
     [InlineData(0xB7)]
     public void ToString_RoundTripsThroughParse(int runtimeByte)
