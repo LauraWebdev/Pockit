@@ -205,12 +205,12 @@ public sealed class MemoriesViewModelTests : IDisposable
         await vm.ExportSelectedCommand.ExecuteAsync(null);
 
         Assert.Equal([Kristall + ".sav", Kristall + ".sta"], Directory.GetFiles(_export.Path).Select(Path.GetFileName).Order(StringComparer.Ordinal));
-        Assert.Equal("Exported 1 memory", vm.NoticeTitle);
+        Assert.Equal("Exported 1 memory", vm.Notice.Title);
 
         await vm.ExportAllCommand.ExecuteAsync(null);
         Assert.Equal(5, Directory.GetFiles(_export.Path).Length);
-        Assert.Equal("Exported 4 memories", vm.NoticeTitle);
-        await vm.OpenNoticeFolderCommand.ExecuteAsync(null);
+        Assert.Equal("Exported 4 memories", vm.Notice.Title);
+        await vm.Notice.OpenFolderCommand.ExecuteAsync(null);
         Assert.Equal([_export.Path], _env.OpenedFolders);
     }
 
@@ -231,8 +231,8 @@ public sealed class MemoriesViewModelTests : IDisposable
 
         Assert.Equal(5, vm.Count);
         Assert.True(File.Exists(_env.Paths.Resolve("Memories/Save States/agg23.SNES/20261201_100000_USR_00000000_Super Metroid.sta")));
-        Assert.Equal("Imported 1 memory", vm.NoticeTitle);
-        Assert.Equal("Skipped: 1 is already on the card, 1 isn't a Pocket memory.", vm.NoticeMessage);
+        Assert.Equal("Imported 1 memory", vm.Notice.Title);
+        Assert.Equal("Skipped: 1 is already on the card, 1 isn't a Pocket memory.", vm.Notice.Message);
         Assert.Equal("2 of 128 slots", vm.Groups.Single(g => g.Title == "agg23.SNES").SlotText);
 
         _env.Dialogs.SaveStates = [other];

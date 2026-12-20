@@ -261,9 +261,9 @@ public sealed class ScreenshotsViewModelTests : IDisposable
             Assert.Equal(new Avalonia.PixelSize(2560, 2240), metroid.PixelSize);
         }
 
-        Assert.True(vm.IsNoticeOpen);
-        Assert.Equal("Exported 3 screenshots", vm.NoticeTitle);
-        await vm.OpenNoticeFolderCommand.ExecuteAsync(null);
+        Assert.True(vm.Notice.IsOpen);
+        Assert.Equal("Exported 3 screenshots", vm.Notice.Title);
+        await vm.Notice.OpenFolderCommand.ExecuteAsync(null);
         Assert.Equal([_export.Path], _env.OpenedFolders);
     }
 
@@ -300,7 +300,7 @@ public sealed class ScreenshotsViewModelTests : IDisposable
         await vm.ExportAll.ExportCommand.ExecuteAsync(ScreenshotExportSize.Original);
 
         Assert.Empty(Directory.GetFiles(_export.Path));
-        Assert.False(vm.IsNoticeOpen);
+        Assert.False(vm.Notice.IsOpen);
     }
 
     [AvaloniaFact]
@@ -336,12 +336,12 @@ public sealed class ScreenshotsViewModelTests : IDisposable
         Shot(vm, "Super Metroid").IsSelected = true;
         await vm.CopySelectedCommand.ExecuteAsync(null);
         Assert.Equal(new Avalonia.PixelSize(2560, 2240), _env.CopiedPicture!.PixelSize);
-        Assert.Equal("Copied", vm.NoticeTitle);
+        Assert.Equal("Copied", vm.Notice.Title);
 
         Shot(vm, "Tetris").IsSelected = true;
         await vm.CopySelectedCommand.ExecuteAsync(null);
         Assert.Equal(["20261214_201000.png", "20261103_120000.png"], _env.CopiedFiles!.Select(Path.GetFileName));
-        Assert.Equal("Copied 2 screenshots", vm.NoticeTitle);
+        Assert.Equal("Copied 2 screenshots", vm.Notice.Title);
     }
 
     [AvaloniaFact]

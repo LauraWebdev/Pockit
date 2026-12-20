@@ -128,7 +128,7 @@ public sealed partial class GetPalettesViewModel : ViewModelBase
 
         if (await AddOneAsync(card))
         {
-            Owner.ShowNotice($"Added {card.Name}", "Choose it on your Pocket under Load Custom.");
+            Owner.Notice.Show($"Added {card.Name}", "Choose it on your Pocket under Load Custom.");
         }
     }
 
@@ -149,7 +149,7 @@ public sealed partial class GetPalettesViewModel : ViewModelBase
 
         if (added > 0)
         {
-            Owner.ShowNotice(added == 1 ? "Added 1 palette" : string.Create(CultureInfo.CurrentCulture, $"Added {added} palettes"), $"They're in {folder} on the card.");
+            Owner.Notice.Show(added == 1 ? "Added 1 palette" : string.Create(CultureInfo.CurrentCulture, $"Added {added} palettes"), $"They're in {folder} on the card.");
         }
     }
 

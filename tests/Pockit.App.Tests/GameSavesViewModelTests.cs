@@ -118,8 +118,8 @@ public sealed class GameSavesViewModelTests : IDisposable
         Assert.Equal("sector 1", File.ReadAllText(Path.Combine(_env.BackupFolder, "gba", "common", "Metroid Fusion.sav", "20261215T183000Z.sav")));
         Assert.Empty(Row(vm, "Metroid Fusion").Tags);
         Assert.Equal("1 version", Row(vm, "Metroid Fusion").VersionsText);
-        Assert.Equal("Backed up 3 saves", vm.NoticeTitle);
-        await vm.OpenNoticeFolderCommand.ExecuteAsync(null);
+        Assert.Equal("Backed up 3 saves", vm.Notice.Title);
+        await vm.Notice.OpenFolderCommand.ExecuteAsync(null);
         Assert.Equal([_env.BackupFolder], _env.OpenedFolders);
 
         Play("gba/common/Metroid Fusion.sav", "sector 2", Now.AddHours(1));
@@ -129,7 +129,7 @@ public sealed class GameSavesViewModelTests : IDisposable
         Assert.Equal("1 save isn't backed up yet", vm.BackupTitle);
         Assert.True(vm.BackUpNowCommand.CanExecute(null));
         await vm.BackUpNowCommand.ExecuteAsync(null);
-        Assert.Equal("Backed up 1 save", vm.NoticeTitle);
+        Assert.Equal("Backed up 1 save", vm.Notice.Title);
         Assert.Equal("2 versions", Row(vm, "Metroid Fusion").VersionsText);
         Assert.Equal("1 version", Row(vm, "Tetris DX").VersionsText);
     }
@@ -151,7 +151,7 @@ public sealed class GameSavesViewModelTests : IDisposable
         Assert.Equal("Metroid Fusion.sav", detail.FileName);
         Assert.Equal("Saves/gba/common", detail.Folder);
         Assert.Equal("9 bytes", detail.SizeText);
-        Assert.False(vm.IsNoticeOpen);
+        Assert.False(vm.Notice.IsOpen);
 
         Assert.Equal(2, detail.Versions.Count);
         var onCard = detail.Versions[0];
@@ -197,7 +197,7 @@ public sealed class GameSavesViewModelTests : IDisposable
         Assert.Contains("Pockit keeps it as a version first", _env.Dialogs.Messages[^1]);
         Assert.True(row.IsBackedUp);
         Assert.Equal("2 versions", row.VersionsText);
-        Assert.Equal("Restored the save", vm.NoticeTitle);
+        Assert.Equal("Restored the save", vm.Notice.Title);
 
         Assert.Equal(2, detail.Versions.Count);
         Assert.True(detail.Versions[0].CanRestore);
@@ -221,7 +221,7 @@ public sealed class GameSavesViewModelTests : IDisposable
         await detail.ReplaceCommand.ExecuteAsync(null);
 
         Assert.Equal("40 lines", _env.Read("Saves/gbc/common/Tetris DX.sav"));
-        Assert.Equal("Replaced the save", vm.NoticeTitle);
+        Assert.Equal("Replaced the save", vm.Notice.Title);
         Assert.Equal("8 bytes", detail.SizeText);
         Assert.False(row.IsBackedUp);
         Assert.Equal("lines", File.ReadAllText(Assert.Single(row.Status.Versions).Path));
@@ -243,8 +243,8 @@ public sealed class GameSavesViewModelTests : IDisposable
         await detail.Versions[0].ExportCommand.ExecuteAsync(null);
 
         Assert.Equal(["Tetris DX (20261105_183000).sav", "Tetris DX.sav"], Directory.GetFiles(_export.Path).Select(Path.GetFileName).Order(StringComparer.Ordinal));
-        Assert.Equal("Exported the save", vm.NoticeTitle);
-        Assert.Equal(_export.Path, vm.NoticeFolder);
+        Assert.Equal("Exported the save", vm.Notice.Title);
+        Assert.Equal(_export.Path, vm.Notice.Folder);
     }
 
     [AvaloniaFact]
@@ -294,7 +294,7 @@ public sealed class GameSavesViewModelTests : IDisposable
         Assert.Equal(_export.Path, vm.BackupFolder);
         Assert.Equal(_export.Path, _env.Settings.Settings.SaveBackupFolder);
         Assert.Equal("3 saves aren't backed up yet", vm.BackupTitle);
-        Assert.Equal("Changed the backup folder", vm.NoticeTitle);
+        Assert.Equal("Changed the backup folder", vm.Notice.Title);
 
         await vm.OpenBackupFolderCommand.ExecuteAsync(null);
         Assert.Equal([_export.Path], _env.OpenedFolders);

@@ -45,12 +45,9 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
 {
     public const string AllPlatforms = "All platforms";
 
-    public static TimeSpan NoticeDuration { get; } = TimeSpan.FromSeconds(7);
-
     private List<ScreenshotItemViewModel> _items = [];
     private List<ScreenshotGroupViewModel> _groups = [];
     private Task? _firstLoad;
-    private int _notice;
     private bool _isSelecting;
 
     public ScreenshotsViewModel() : this(new PocketPaths(@"E:\"), DesignServices())
@@ -75,6 +72,7 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
     {
         Library = new ScreenshotLibrary(paths);
         Services = services;
+        Notice = new NoticeViewModel(services.OpenFolder);
         ExportAll = Choices(ExportAllHeading, []);
         ExportSelection = Choices(ExportSelectionHeading, []);
     }
@@ -195,20 +193,7 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
 
-    [ObservableProperty]
-    public partial bool IsNoticeOpen { get; set; }
-
-    [ObservableProperty]
-    public partial string? NoticeTitle { get; private set; }
-
-    [ObservableProperty]
-    public partial string? NoticeMessage { get; private set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasNoticeFolder))]
-    public partial string? NoticeFolder { get; private set; }
-
-    public bool HasNoticeFolder => NoticeFolder is not null;
+    public NoticeViewModel Notice { get; }
 
     public static string CountText(int count) => count == 1 ? "1 screenshot" : string.Create(CultureInfo.CurrentCulture, $"{count} screenshots");
 
@@ -287,7 +272,7 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
                 }
             });
 
-            ShowNotice(pictures.Count == 1 ? "Exported 1 screenshot" : $"Exported {pictures.Count} screenshots", $"They're in {folder}.", folder);
+            Notice.Show(pictures.Count == 1 ? "Exported 1 screenshot" : $"Exported {pictures.Count} screenshots", $"They're in {folder}.", folder);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
         {
@@ -309,12 +294,12 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
                 var screenshot = pictures[0].Screenshot;
                 var picture = await Task.Run(() => ScreenshotPictures.Render(screenshot, ScreenshotExportSize.PocketDisplay));
                 await Services.CopyPicture(picture);
-                ShowNotice("Copied", "Paste the screenshot into any app.");
+                Notice.Show("Copied", "Paste the screenshot into any app.");
             }
             else if (pictures.Count > 1)
             {
                 await Services.CopyFiles(pictures.Select(i => i.Screenshot.Path).ToList());
-                ShowNotice($"Copied {pictures.Count} screenshots", "Paste them into a folder.");
+                Notice.Show($"Copied {pictures.Count} screenshots", "Paste them into a folder.");
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -383,16 +368,6 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
         ExportSelection = Choices(ExportSelectionHeading, selected);
     }
 
-    internal void ShowNotice(string title, string message, string? folder = null)
-    {
-        NoticeTitle = title;
-        NoticeMessage = message;
-        NoticeFolder = folder;
-        IsNoticeOpen = true;
-        var notice = ++_notice;
-        _ = CloseNoticeLaterAsync(notice);
-    }
-
     internal void ShowError(string title, string message)
     {
         ErrorTitle = title;
@@ -442,15 +417,6 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
 
     [RelayCommand(CanExecute = nameof(IsSelecting))]
     private Task DeleteSelectedAsync() => DeleteAsync(Selected);
-
-    [RelayCommand]
-    private async Task OpenNoticeFolderAsync()
-    {
-        if (NoticeFolder is { } folder)
-        {
-            await Services.OpenFolder(folder);
-        }
-    }
 
     partial void OnIsLoadingChanged(bool value) => IsEmpty = _items.Count == 0 && !value;
 
@@ -580,15 +546,6 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
     private static string ExportAllHeading(int count) => count == 1 ? "Export 1 screenshot at" : string.Create(CultureInfo.CurrentCulture, $"Export all {count} screenshots at");
 
     private static string ExportSelectionHeading(int count) => $"Export {CountText(count)} at";
-
-    private async Task CloseNoticeLaterAsync(int notice)
-    {
-        await Task.Delay(NoticeDuration);
-        if (notice == _notice)
-        {
-            IsNoticeOpen = false;
-        }
-    }
 
     private static ScreenshotServices DesignServices() => new(new NoDialogs(), _ => Task.CompletedTask, _ => Task.CompletedTask, _ => Task.CompletedTask, TimeProvider.System);
 

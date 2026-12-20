@@ -351,7 +351,7 @@ public sealed partial class PaletteEditorViewModel : ViewModelBase
             Saved = palette;
             _beforeLink = null;
             RefreshRows();
-            _owner.ShowNotice("Saved", $"{file.Name} is on the card. Choose it on your Pocket under Load Custom.");
+            _owner.Notice.Show("Saved", $"{file.Name} is on the card. Choose it on your Pocket under Load Custom.");
         }
     }
 

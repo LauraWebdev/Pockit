@@ -153,8 +153,8 @@ public sealed class PalettesViewModelTests : IDisposable
         var form = _env.Dialogs.Forms.Single();
         Assert.Equal("Night", form.Name);
         Assert.Equal(palette.ToBytes(), _env.ReadPalette("Night.pal"));
-        Assert.True(vm.IsNoticeOpen);
-        Assert.Equal("Added Night", vm.NoticeTitle);
+        Assert.True(vm.Notice.IsOpen);
+        Assert.Equal("Added Night", vm.Notice.Title);
     }
 
     [AvaloniaFact]
@@ -186,7 +186,7 @@ public sealed class PalettesViewModelTests : IDisposable
 
         Assert.True(_env.HasPalette("Classic/Grays copy.pal"));
         Assert.True(_env.HasPalette("Classic/Grays copy 2.pal"));
-        Assert.Equal("Duplicated", vm.NoticeTitle);
+        Assert.Equal("Duplicated", vm.Notice.Title);
     }
 
     [AvaloniaFact]
@@ -214,7 +214,7 @@ public sealed class PalettesViewModelTests : IDisposable
         await vm.CopyShareCodeCommand.ExecuteAsync(Card(vm, "Grays"));
 
         Assert.Equal(PaletteShareCode.Create(GbPalette.Grays, "Classic/Grays.pal"), _env.Clipboard);
-        Assert.Equal("Share code copied", vm.NoticeTitle);
+        Assert.Equal("Share code copied", vm.Notice.Title);
     }
 
     [AvaloniaFact]
@@ -415,7 +415,7 @@ public sealed class PalettesViewModelTests : IDisposable
 
         Assert.False(editor.IsDirty);
         Assert.Equal(RgbColor.Black, GbPalette.Read(_env.ReadPalette("Campfire.pal")).ScreenOff);
-        Assert.Equal("Saved", editor.Owner.NoticeTitle);
+        Assert.Equal("Saved", editor.Owner.Notice.Title);
     }
 
     [AvaloniaFact]
@@ -483,7 +483,7 @@ public sealed class PalettesViewModelTests : IDisposable
         Assert.True(mint.IsOnCard);
         Assert.True(_env.HasPalette("Pastel/Mint.pal"));
         Assert.True(page.Owner.IsOnCard("Pastel/Mint.pal"));
-        Assert.Equal("Added Mint", page.Owner.NoticeTitle);
+        Assert.Equal("Added Mint", page.Owner.Notice.Title);
     }
 
     [AvaloniaFact]
@@ -498,7 +498,7 @@ public sealed class PalettesViewModelTests : IDisposable
         Assert.True(_env.HasPalette("Classic/Mixed.pal"));
         Assert.Equal(0, classic.MissingCount);
         Assert.False(classic.CanAddAll);
-        Assert.Equal("Added 1 palette", page.Owner.NoticeTitle);
+        Assert.Equal("Added 1 palette", page.Owner.Notice.Title);
     }
 
     [AvaloniaFact]

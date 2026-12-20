@@ -32,13 +32,10 @@ public sealed partial class PalettesViewModel : ViewModelBase
 {
     public const string AllFolders = "All folders";
 
-    public static TimeSpan NoticeDuration { get; } = TimeSpan.FromSeconds(7);
-
     private readonly SettingsViewModel _settings;
     private List<PaletteItemViewModel> _items = [];
     private IReadOnlyList<string> _emptyFolders = [];
     private Task? _firstLoad;
-    private int _notice;
 
     public PalettesViewModel() : this(new PocketPaths(@"E:\"), DesignServices(), new SettingsViewModel())
     {
@@ -59,6 +56,7 @@ public sealed partial class PalettesViewModel : ViewModelBase
     {
         Library = new PaletteLibrary(paths);
         Services = services;
+        Notice = new NoticeViewModel(services.OpenFolder);
         _settings = settings;
         SortOptions =
         [
@@ -143,14 +141,7 @@ public sealed partial class PalettesViewModel : ViewModelBase
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
 
-    [ObservableProperty]
-    public partial bool IsNoticeOpen { get; set; }
-
-    [ObservableProperty]
-    public partial string? NoticeTitle { get; private set; }
-
-    [ObservableProperty]
-    public partial string? NoticeMessage { get; private set; }
+    public NoticeViewModel Notice { get; }
 
     public Task EnsureLoadedAsync() => _firstLoad ??= LoadAsync();
 
@@ -280,7 +271,7 @@ public sealed partial class PalettesViewModel : ViewModelBase
         var copy = await SaveAsync(path, palette);
         if (copy is not null)
         {
-            ShowNotice("Duplicated", $"{copy.Name} is ready to edit.");
+            Notice.Show("Duplicated", $"{copy.Name} is ready to edit.");
         }
 
         return copy;
@@ -319,7 +310,7 @@ public sealed partial class PalettesViewModel : ViewModelBase
         }
 
         await Services.CopyText(PaletteShareCode.Create(palette, file.RelativePath));
-        ShowNotice("Share code copied", "Share it with your friends, it also works with Pocket Sync.");
+        Notice.Show("Share code copied", "Share it with your friends, it also works with Pocket Sync.");
     }
 
     public async Task ShowInFolderAsync(PaletteFile file)
@@ -332,15 +323,6 @@ public sealed partial class PalettesViewModel : ViewModelBase
         {
             ShowCardError();
         }
-    }
-
-    internal void ShowNotice(string title, string message)
-    {
-        NoticeTitle = title;
-        NoticeMessage = message;
-        IsNoticeOpen = true;
-        var notice = ++_notice;
-        _ = CloseNoticeLaterAsync(notice);
     }
 
     internal void ShowError(string title, string message)
@@ -392,7 +374,7 @@ public sealed partial class PalettesViewModel : ViewModelBase
         if (await Services.Dialogs.ShowFormAsync(form) && form.RelativePath is { } path && form.Palette is { } palette
             && await SaveAsync(path, palette) is { } file)
         {
-            ShowNotice($"Added {file.Name}", $"It's in {(file.Folder.Length == 0 ? "the palettes folder" : file.Folder)} on the card.");
+            Notice.Show($"Added {file.Name}", $"It's in {(file.Folder.Length == 0 ? "the palettes folder" : file.Folder)} on the card.");
         }
     }
 
@@ -496,15 +478,6 @@ public sealed partial class PalettesViewModel : ViewModelBase
         Items = PaletteRows.Build(sorted, Columns, SelectedGroup.IsNone ? null : (folder, cards) => new PaletteGroupViewModel(folder.Length == 0 ? PaletteFolderOption.NoFolderTitle : folder, cards.Count));
         IsSearchEmpty = sorted.Count == 0 && _items.Count > 0;
         IsEmpty = _items.Count == 0 && !IsLoading;
-    }
-
-    private async Task CloseNoticeLaterAsync(int notice)
-    {
-        await Task.Delay(NoticeDuration);
-        if (notice == _notice)
-        {
-            IsNoticeOpen = false;
-        }
     }
 
     private static PaletteServices DesignServices()

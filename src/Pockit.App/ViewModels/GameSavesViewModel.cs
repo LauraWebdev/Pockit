@@ -29,14 +29,11 @@ public sealed partial class GameSavesViewModel : ViewModelBase
 {
     public const string AllPlatforms = "All platforms";
 
-    public static TimeSpan NoticeDuration { get; } = TimeSpan.FromSeconds(7);
-
     private readonly SettingsViewModel _settings;
     private List<SaveRowViewModel> _rows = [];
     private DateTimeOffset? _lastBackup;
     private Task? _firstLoad;
     private bool _reloadPending;
-    private int _notice;
 
     public GameSavesViewModel() : this(new PocketPaths(@"E:\"), DesignServices(), new SettingsViewModel())
     {
@@ -58,6 +55,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
         Paths = paths;
         Library = new SaveLibrary(paths);
         Services = services;
+        Notice = new NoticeViewModel(services.OpenFolder);
         _settings = settings;
 
         var byName = StringComparer.CurrentCultureIgnoreCase;
@@ -167,20 +165,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
 
-    [ObservableProperty]
-    public partial bool IsNoticeOpen { get; set; }
-
-    [ObservableProperty]
-    public partial string? NoticeTitle { get; private set; }
-
-    [ObservableProperty]
-    public partial string? NoticeMessage { get; private set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasNoticeFolder))]
-    public partial string? NoticeFolder { get; private set; }
-
-    public bool HasNoticeFolder => NoticeFolder is not null;
+    public NoticeViewModel Notice { get; }
 
     public Task EnsureLoadedAsync() => _firstLoad ??= LoadAsync();
 
@@ -269,7 +254,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
 
             if (done > 0)
             {
-                ShowNotice(done == 1 ? "Backed up 1 save" : $"Backed up {done} saves", $"The versions are in {store.Folder}.", store.Folder);
+                Notice.Show(done == 1 ? "Backed up 1 save" : $"Backed up {done} saves", $"The versions are in {store.Folder}.", store.Folder);
             }
 
             return true;
@@ -303,7 +288,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
         var done = await ChangeAsync(row, (store, now) => store.RestoreAsync(Library, row.Save, version, now));
         if (done)
         {
-            ShowNotice("Restored the save", $"{row.Game} is back to the version from {time}.");
+            Notice.Show("Restored the save", $"{row.Game} is back to the version from {time}.");
         }
 
         return done;
@@ -323,7 +308,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
         });
         if (done)
         {
-            ShowNotice("Replaced the save", $"{row.Game} now has the save from {Path.GetFileName(file)}. The save before is kept as a version.");
+            Notice.Show("Replaced the save", $"{row.Game} now has the save from {Path.GetFileName(file)}. The save before is kept as a version.");
         }
 
         return done;
@@ -341,7 +326,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
             var save = row.Save;
             var zone = Services.Time.LocalTimeZone;
             await Task.Run(() => version is null ? Library.Export(save, folder) : SaveBackupStore.Export(save, version, folder, zone));
-            ShowNotice("Exported the save", $"It's in {folder}.", folder);
+            Notice.Show("Exported the save", $"It's in {folder}.", folder);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -385,16 +370,6 @@ public sealed partial class GameSavesViewModel : ViewModelBase
 
     internal DateTime Today => Services.Time.GetLocalNow().Date;
 
-    internal void ShowNotice(string title, string message, string? folder = null)
-    {
-        NoticeTitle = title;
-        NoticeMessage = message;
-        NoticeFolder = folder;
-        IsNoticeOpen = true;
-        var notice = ++_notice;
-        _ = CloseNoticeLaterAsync(notice);
-    }
-
     internal void ShowError(string title, string message)
     {
         ErrorTitle = title;
@@ -411,7 +386,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
     {
         if (row is not null && Host is not null)
         {
-            IsNoticeOpen = false;
+            Notice.Close();
             IsErrorOpen = false;
             Host.OpenSubPage(row.Game, new SaveDetailViewModel(this, row));
         }
@@ -448,7 +423,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
 
         _settings.SetSaveBackupFolder(folder);
         await LoadAsync();
-        ShowNotice("Changed the backup folder", $"New versions go to {folder}. The versions in {old} are not moved.", folder);
+        Notice.Show("Changed the backup folder", $"New versions go to {folder}. The versions in {old} are not moved.", folder);
     }
 
     [RelayCommand]
@@ -462,15 +437,6 @@ public sealed partial class GameSavesViewModel : ViewModelBase
     {
         ClearSearch();
         SelectedGroup = GroupOptions[0];
-    }
-
-    [RelayCommand]
-    private async Task OpenNoticeFolderAsync()
-    {
-        if (NoticeFolder is { } folder)
-        {
-            await Services.OpenFolder(folder);
-        }
     }
 
     partial void OnIsLoadingChanged(bool value) => IsEmpty = _rows.Count == 0 && !value;
@@ -556,15 +522,6 @@ public sealed partial class GameSavesViewModel : ViewModelBase
         Items = items;
         IsSearchEmpty = sorted.Count == 0 && _rows.Count > 0;
         IsEmpty = _rows.Count == 0 && !IsLoading;
-    }
-
-    private async Task CloseNoticeLaterAsync(int notice)
-    {
-        await Task.Delay(NoticeDuration);
-        if (notice == _notice)
-        {
-            IsNoticeOpen = false;
-        }
     }
 
     internal static SaveServices DesignServices() => new(new NoDialogs(), _ => Task.CompletedTask, TimeProvider.System, @"C:\Users\You\Documents\Pockit\Save backups");

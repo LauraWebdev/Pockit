@@ -22,12 +22,9 @@ public sealed partial class MemoriesViewModel : ViewModelBase
     public const string AllPlatforms = "All platforms";
     public const string CartridgeSubtitle = "Games played from a cartridge";
 
-    public static TimeSpan NoticeDuration { get; } = TimeSpan.FromSeconds(7);
-
     private List<MemoryItemViewModel> _items = [];
     private Task? _firstLoad;
     private bool _reloadPending;
-    private int _notice;
     private bool _isSelecting;
 
     public MemoriesViewModel() : this(new PocketPaths(@"E:\"), GameSavesViewModel.DesignServices())
@@ -49,6 +46,7 @@ public sealed partial class MemoriesViewModel : ViewModelBase
     {
         Library = new SaveStateLibrary(paths);
         Services = services;
+        Notice = new NoticeViewModel(services.OpenFolder);
 
         var byName = StringComparer.CurrentCultureIgnoreCase;
         GroupOptions =
@@ -156,20 +154,7 @@ public sealed partial class MemoriesViewModel : ViewModelBase
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
 
-    [ObservableProperty]
-    public partial bool IsNoticeOpen { get; set; }
-
-    [ObservableProperty]
-    public partial string? NoticeTitle { get; private set; }
-
-    [ObservableProperty]
-    public partial string? NoticeMessage { get; private set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasNoticeFolder))]
-    public partial string? NoticeFolder { get; private set; }
-
-    public bool HasNoticeFolder => NoticeFolder is not null;
+    public NoticeViewModel Notice { get; }
 
     public static string CountText(int count) => count == 1 ? "1 memory" : string.Create(CultureInfo.CurrentCulture, $"{count} memories");
 
@@ -252,7 +237,7 @@ public sealed partial class MemoriesViewModel : ViewModelBase
                 }
             });
 
-            ShowNotice("Exported " + CountText(items.Count), $"Exported to {folder}.", folder);
+            Notice.Show("Exported " + CountText(items.Count), $"Exported to {folder}.", folder);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -330,16 +315,6 @@ public sealed partial class MemoriesViewModel : ViewModelBase
 
     internal DateTimeOffset Local(DateTimeOffset time) => TimeZoneInfo.ConvertTime(time, Services.Time.LocalTimeZone);
 
-    internal void ShowNotice(string title, string message, string? folder = null)
-    {
-        NoticeTitle = title;
-        NoticeMessage = message;
-        NoticeFolder = folder;
-        IsNoticeOpen = true;
-        var notice = ++_notice;
-        _ = CloseNoticeLaterAsync(notice);
-    }
-
     internal void ShowError(string title, string message)
     {
         ErrorTitle = title;
@@ -393,7 +368,7 @@ public sealed partial class MemoriesViewModel : ViewModelBase
         }
         else
         {
-            ShowNotice("Imported " + CountText(imported), skipped.Length > 0 ? skipped : "You find them in the Memories menu of your Analogue Pocket.");
+            Notice.Show("Imported " + CountText(imported), skipped.Length > 0 ? skipped : "You find them in the Memories menu of your Analogue Pocket.");
         }
     }
 
@@ -457,15 +432,6 @@ public sealed partial class MemoriesViewModel : ViewModelBase
         ClearSelection();
         Details = null;
         SelectedGroup = GroupOptions[0];
-    }
-
-    [RelayCommand]
-    private async Task OpenNoticeFolderAsync()
-    {
-        if (NoticeFolder is { } folder)
-        {
-            await Services.OpenFolder(folder);
-        }
     }
 
     partial void OnDetailsChanged(MemoryItemViewModel? oldValue, MemoryItemViewModel? newValue)
@@ -590,14 +556,5 @@ public sealed partial class MemoriesViewModel : ViewModelBase
         IsSearchEmpty = Shown.Count == 0 && _items.Count > 0;
         IsEmpty = _items.Count == 0 && !IsLoading;
         OnSelectionChanged();
-    }
-
-    private async Task CloseNoticeLaterAsync(int notice)
-    {
-        await Task.Delay(NoticeDuration);
-        if (notice == _notice)
-        {
-            IsNoticeOpen = false;
-        }
     }
 }
