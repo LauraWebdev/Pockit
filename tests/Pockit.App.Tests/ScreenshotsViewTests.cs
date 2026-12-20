@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Pockit.App.ViewModels;
 using Pockit.App.Views;
+using static Pockit.App.Tests.Headless;
 
 namespace Pockit.App.Tests;
 
@@ -30,35 +31,7 @@ public sealed class ScreenshotsViewTests : IDisposable
 
     public void Dispose() => _env.Dispose();
 
-    private static Window Show(Control view, int width = 1000, int height = 800)
-    {
-        var window = new Window { Width = width, Height = height, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
-        return window;
-    }
-
-    private static async Task SettleAsync()
-    {
-        for (var i = 0; i < 20; i++)
-        {
-            await Task.Delay(10);
-            Dispatcher.UIThread.RunJobs();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        }
-    }
-
-    private static void Screenshot(Window window, string name)
-    {
-        if (Environment.GetEnvironmentVariable("POCKIT_SCREENSHOTS") is { Length: > 0 } folder)
-        {
-            Directory.CreateDirectory(folder);
-            window.CaptureRenderedFrame()?.Save(Path.Combine(folder, name + ".png"), new PngBitmapEncoderOptions());
-        }
-    }
-
-    private static List<string?> VisibleTexts(Visual root) =>
-        root.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+    private static Window Show(Control view, int width = 1000, int height = 800) => Headless.Show(view, width, height);
 
     private static Button? VisibleButton(Visual root, string text) => root.GetVisualDescendants().OfType<Button>()
         .FirstOrDefault(b => b.IsEffectivelyVisible && b.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == text));

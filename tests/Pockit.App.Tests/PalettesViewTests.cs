@@ -11,6 +11,7 @@ using Avalonia.VisualTree;
 using Pockit.App.ViewModels;
 using Pockit.App.Views;
 using Pockit.Core.Palettes;
+using static Pockit.App.Tests.Headless;
 
 namespace Pockit.App.Tests;
 
@@ -31,36 +32,6 @@ public sealed class PalettesViewTests : IDisposable
     }
 
     public void Dispose() => _env.Dispose();
-
-    private static Window Show(Control view, int width = 1000, int height = 1000)
-    {
-        var window = new Window { Width = width, Height = height, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
-        return window;
-    }
-
-    private static async Task SettleAsync()
-    {
-        for (var i = 0; i < 20; i++)
-        {
-            await Task.Delay(10);
-            Dispatcher.UIThread.RunJobs();
-            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
-        }
-    }
-
-    private static void Screenshot(Window window, string name)
-    {
-        if (Environment.GetEnvironmentVariable("POCKIT_SCREENSHOTS") is { Length: > 0 } folder)
-        {
-            Directory.CreateDirectory(folder);
-            window.CaptureRenderedFrame()?.Save(Path.Combine(folder, name + ".png"), new PngBitmapEncoderOptions());
-        }
-    }
-
-    private static List<string?> VisibleTexts(Visual root) =>
-        root.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
 
     private static Point CenterOf(Visual target, Visual root) =>
         target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), root)!.Value;

@@ -12,13 +12,7 @@ namespace Pockit.App.Tests;
 
 public class FirmwareViewTests
 {
-    private static Window Show(FirmwareViewModel vm)
-    {
-        var window = new Window { Width = 1000, Height = 900, Content = new FirmwareView { DataContext = vm } };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
-        return window;
-    }
+    private static Window Show(FirmwareViewModel vm) => Headless.Show(new FirmwareView { DataContext = vm }, height: 900);
 
     private static void ExpandHistory(Window window)
     {

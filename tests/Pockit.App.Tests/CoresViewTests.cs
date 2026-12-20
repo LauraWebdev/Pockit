@@ -14,6 +14,7 @@ using Pockit.App.Controls;
 using Pockit.App.ViewModels;
 using Pockit.Core.Cores;
 using Pockit.App.Views;
+using static Pockit.App.Tests.Headless;
 
 namespace Pockit.App.Tests;
 
@@ -22,26 +23,6 @@ public sealed class CoresViewTests : IDisposable
     private readonly CoresTestEnvironment _env = new();
 
     public void Dispose() => _env.Dispose();
-
-    private static Window Show(Control view, int height = 1000)
-    {
-        var window = new Window { Width = 1000, Height = height, Content = view };
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
-        return window;
-    }
-    
-    private static void Screenshot(Window window, string name)
-    {
-        if (Environment.GetEnvironmentVariable("POCKIT_SCREENSHOTS") is { Length: > 0 } folder)
-        {
-            Directory.CreateDirectory(folder);
-            window.CaptureRenderedFrame()?.Save(Path.Combine(folder, name + ".png"), new PngBitmapEncoderOptions());
-        }
-    }
-
-    private static List<string?> VisibleTexts(Window window) =>
-        window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
 
     private static List<Button> Rows(Window window) =>
         window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("row")).ToList();
