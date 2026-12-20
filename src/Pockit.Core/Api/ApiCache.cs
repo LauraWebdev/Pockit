@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Pockit.Core.Storage;
 
 namespace Pockit.Core.Api;
 
@@ -52,25 +53,8 @@ public sealed class ApiCache(string folderPath)
     /// <exception cref="UnauthorizedAccessException">The folder can't be written</exception>
     public async Task WriteAsync(ApiCacheEntry entry, CancellationToken cancellationToken = default)
     {
-        Directory.CreateDirectory(FolderPath);
-
-        // Write into a temp file first so a failed write keeps the old entry
-        var path = PathFor(entry.Url);
-        var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            await using (var stream = File.Create(tempPath))
-            {
-                var file = new CacheFile(FileVersion, entry.Url, entry.FetchedAt, entry.Body);
-                await JsonSerializer.SerializeAsync(stream, file, JsonOptions, cancellationToken).ConfigureAwait(false);
-            }
-
-            File.Move(tempPath, path, overwrite: true);
-        }
-        finally
-        {
-            File.Delete(tempPath);
-        }
+        var file = new CacheFile(FileVersion, entry.Url, entry.FetchedAt, entry.Body);
+        await SafeFile.WriteAsync(PathFor(entry.Url), stream => JsonSerializer.SerializeAsync(stream, file, JsonOptions, cancellationToken)).ConfigureAwait(false);
     }
 
     /// <summary>The cache file path for <paramref name="url"/></summary>

@@ -66,20 +66,11 @@ public sealed class SaveLibrary(PocketPaths paths)
         var path = Check(save);
 
         // The save stays as it is until the new one is fully on the card
-        var temp = path + ".pockit-tmp";
-        try
+        await SafeFile.WriteThroughTempAsync(path, async temp =>
         {
-            await using (var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true))
-            {
-                await new CardWriter().WriteAsync(source, temp, cancellationToken: cancellationToken).ConfigureAwait(false);
-            }
-
-            File.Move(temp, path, overwrite: true);
-        }
-        finally
-        {
-            File.Delete(temp);
-        }
+            await using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
+            await new CardWriter().WriteAsync(source, temp, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }).ConfigureAwait(false);
 
         return Read(new FileInfo(path));
     }

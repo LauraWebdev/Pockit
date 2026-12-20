@@ -183,6 +183,6 @@ public sealed class CachedApiClientTests : IDisposable
 
         Assert.Equal(ApiSource.Network, other.Source);
         Assert.Equal(2, Directory.GetFiles(Cache.FolderPath, "*.json").Length);
-        Assert.Empty(Directory.GetFiles(Cache.FolderPath, "*.tmp"));
+        Assert.Equal(2, Directory.GetFiles(Cache.FolderPath).Length);
     }
 }

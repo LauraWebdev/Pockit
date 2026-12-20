@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Pockit.Core.Storage;
 
 namespace Pockit.Core.Recents;
 
@@ -132,22 +133,10 @@ public sealed class RecentFolderStore(string filePath)
         }
     }
 
-    public async Task SaveAsync(RecentFolderList list, CancellationToken cancellationToken = default)
+    public Task SaveAsync(RecentFolderList list, CancellationToken cancellationToken = default)
     {
-        var directory = Path.GetDirectoryName(FilePath);
-        if (!string.IsNullOrEmpty(directory))
-        {
-            Directory.CreateDirectory(directory);
-        }
-
-        // First write as temp file so a failed save doesn't overwrite
-        var tempPath = FilePath + ".tmp";
-        await using (var stream = File.Create(tempPath))
-        {
-            await JsonSerializer.SerializeAsync(stream, new StoreFile(1, [.. list.Items]), JsonOptions, cancellationToken).ConfigureAwait(false);
-        }
-
-        File.Move(tempPath, FilePath, overwrite: true);
+        var file = new StoreFile(1, [.. list.Items]);
+        return SafeFile.WriteAsync(FilePath, stream => JsonSerializer.SerializeAsync(stream, file, JsonOptions, cancellationToken));
     }
 
     private sealed record StoreFile(

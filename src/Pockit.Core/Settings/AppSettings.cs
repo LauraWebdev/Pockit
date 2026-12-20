@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Pockit.Core.Storage;
 
 namespace Pockit.Core.Settings;
 
@@ -102,21 +103,8 @@ public sealed class AppSettingsStore(string filePath)
         }
     }
 
-    public async Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default)
+    public Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default)
     {
-        var directory = Path.GetDirectoryName(FilePath);
-        if (!string.IsNullOrEmpty(directory))
-        {
-            Directory.CreateDirectory(directory);
-        }
-
-        // Write into a temp file so a broken write doesn't get written
-        var tempPath = FilePath + ".tmp";
-        await using (var stream = File.Create(tempPath))
-        {
-            await JsonSerializer.SerializeAsync(stream, settings, JsonOptions, cancellationToken).ConfigureAwait(false);
-        }
-
-        File.Move(tempPath, FilePath, overwrite: true);
+        return SafeFile.WriteAsync(FilePath, stream => JsonSerializer.SerializeAsync(stream, settings, JsonOptions, cancellationToken));
     }
 }

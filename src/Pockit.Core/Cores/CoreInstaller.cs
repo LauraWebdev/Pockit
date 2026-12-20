@@ -50,22 +50,12 @@ public static class CoreInstaller
                 RemoveMovedCopies(paths, target);
             }
 
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            var temp = target + ".pockit-tmp";
-            try
+            var filesDone = i;
+            await SafeFile.WriteThroughTempAsync(target, async temp =>
             {
-                var filesDone = i;
-                await using (var source = package.OpenFile(file.Path))
-                {
-                    await writer.WriteAsync(source, temp, progress is null ? null : () => progress.Report(Progress(filesDone)), cancellationToken).ConfigureAwait(false);
-                }
-
-                File.Move(temp, target, overwrite: true);
-            }
-            finally
-            {
-                File.Delete(temp);
-            }
+                await using var source = package.OpenFile(file.Path);
+                await writer.WriteAsync(source, temp, progress is null ? null : () => progress.Report(Progress(filesDone)), cancellationToken).ConfigureAwait(false);
+            }).ConfigureAwait(false);
 
             progress?.Report(Progress(i + 1));
         }

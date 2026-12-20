@@ -27,22 +27,17 @@ public sealed class FileDownloader(HttpClient http)
     /// <exception cref="OperationCanceledException">Canceled or timed out</exception>
     public async Task DownloadAsync(Uri url, string targetPath, string? expectedMd5 = null, IProgress<DownloadProgress>? progress = null, CancellationToken cancellationToken = default)
     {
-        var folder = Path.GetDirectoryName(targetPath)!;
-        Directory.CreateDirectory(folder);
-
         // Download as temp first
-        var tempPath = Path.Combine(folder, $".{Path.GetFileName(targetPath)}.download");
-        try
+        await SafeFile.WriteThroughTempAsync(targetPath, async tempPath =>
         {
             using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             var total = response.Content.Headers.ContentLength;
-            
+
             using var md5 = MD5.Create();
             await using (var source = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
             await using (var hashed = new CryptoStream(source, md5, CryptoStreamMode.Read))
             {
-
                 var writer = new CardWriter();
                 progress?.Report(new DownloadProgress(0, total));
                 await writer.WriteAsync(hashed, tempPath,
@@ -56,24 +51,6 @@ public sealed class FileDownloader(HttpClient http)
             {
                 throw new ChecksumMismatchException($"{Path.GetFileName(targetPath)} has the MD5 {hash}, expected {expectedMd5}.");
             }
-
-            File.Move(tempPath, targetPath, overwrite: true);
-        }
-        finally
-        {
-            TryDelete(tempPath);
-        }
-    }
-
-    private static void TryDelete(string path)
-    {
-        try
-        {
-            File.Delete(path);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            System.Diagnostics.Trace.TraceWarning($"Couldn't delete {path}: {e.Message}");
-        }
+        }).ConfigureAwait(false);
     }
 }

@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using Pockit.Core.Storage;
 
 namespace Pockit.Core.Json;
 
@@ -68,29 +69,9 @@ public static class PocketJson
     /// <summary>Writes <paramref name="value"/> as JSON</summary>
     /// <exception cref="IOException">The file can't be written</exception>
     /// <exception cref="UnauthorizedAccessException">The folder can't be written</exception>
-    public static async Task WriteFileAsync<T>(string path, T value, CancellationToken cancellationToken = default)
+    public static Task WriteFileAsync<T>(string path, T value, CancellationToken cancellationToken = default)
     {
-        var directory = Path.GetDirectoryName(path);
-        if (!string.IsNullOrEmpty(directory))
-        {
-            Directory.CreateDirectory(directory);
-        }
-
-        // Write to temp file in case it gets corrupted
-        var tempPath = $"{path}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            await using (var stream = File.Create(tempPath))
-            {
-                await JsonSerializer.SerializeAsync(stream, value, Options, cancellationToken).ConfigureAwait(false);
-            }
-
-            File.Move(tempPath, path, overwrite: true);
-        }
-        finally
-        {
-            File.Delete(tempPath);
-        }
+        return SafeFile.WriteAsync(path, stream => JsonSerializer.SerializeAsync(stream, value, Options, cancellationToken));
     }
 }
 
