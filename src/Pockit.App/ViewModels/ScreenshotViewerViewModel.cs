@@ -82,7 +82,7 @@ public sealed partial class ScreenshotViewerViewModel : ViewModelBase
         get
         {
             var taken = Taken;
-            return Current.Platform.Length > 0 ? $"{Current.Platform} · {taken}" : taken;
+            return Current.HasPlatform ? $"{Current.Platform} · {taken}" : taken;
         }
     }
 

@@ -52,7 +52,7 @@ public sealed partial class MemoriesViewModel : ViewModelBase
         GroupOptions =
         [
             new GroupOption<MemoryItemViewModel>("Core", i => i.Core, title => title == MemoryItemViewModel.Cartridge ? 0 : 1),
-            new GroupOption<MemoryItemViewModel>("Platform", i => i.Platform, GroupOption<MemoryItemViewModel>.Last(MemoryItemViewModel.UnknownPlatform)),
+            new GroupOption<MemoryItemViewModel>("Platform", i => i.Platform, PlatformLabel.Rank),
             new GroupOption<MemoryItemViewModel>("Game", i => i.Game),
             GroupOption<MemoryItemViewModel>.None,
         ];
@@ -510,7 +510,7 @@ public sealed partial class MemoriesViewModel : ViewModelBase
         var selected = SelectedPlatform;
         PlatformFilters.Clear();
         PlatformFilters.Add(AllPlatforms);
-        foreach (var platform in _items.Select(i => i.Platform).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase))
+        foreach (var platform in PlatformLabel.Order(_items.Select(i => i.Platform)))
         {
             PlatformFilters.Add(platform);
         }

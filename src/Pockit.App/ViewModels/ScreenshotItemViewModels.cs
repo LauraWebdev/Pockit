@@ -26,7 +26,12 @@ public sealed partial class ScreenshotItemViewModel(Screenshot screenshot) : Vie
 
     public string Game => Screenshot.Metadata.GameName is { Length: > 0 } game ? game : UnknownGame;
 
-    public string Platform => Screenshot.Metadata.Platform;
+    public string Platform => PlatformLabel.Of(Screenshot.Metadata.Platform);
+
+    public bool HasPlatform => Platform != PlatformLabel.Unknown;
+
+    /// <summary>The id of the core, empty when unknown</summary>
+    public string Core => Screenshot.Metadata.CoreId ?? string.Empty;
 
     public bool IsBroken => !_canRead;
 

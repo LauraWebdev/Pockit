@@ -74,6 +74,9 @@ public sealed class CoresViewModelTests : IDisposable
         vm.SearchText = "capcom";
         Assert.Equal(["jotego.jtcps2"], Rows(vm).Select(r => r.Id));
 
+        vm.SearchText = "arcade";
+        Assert.Equal(["jotego.jtcps2"], Rows(vm).Select(r => r.Id));
+
         vm.SearchText = null;
         vm.SelectedCategory = "Handheld";
         Assert.Equal(["spiritualized.GG"], Rows(vm).Select(r => r.Id));

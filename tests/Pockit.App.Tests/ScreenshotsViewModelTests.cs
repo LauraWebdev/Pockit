@@ -59,7 +59,7 @@ public sealed class ScreenshotsViewModelTests : IDisposable
         Assert.Equal("Game Boy · " + new DateTime(2026, 11, 3).ToString("d"), Shot(vm, "Tetris").Caption);
         Assert.Equal("1 screenshot", vm.Items.OfType<ScreenshotGroupViewModel>().First().CountText);
         Assert.True(Shot(vm, ScreenshotItemViewModel.UnknownGame).IsBroken);
-        Assert.Equal([ScreenshotsViewModel.AllPlatforms, "Game Boy", "Super Nintendo"], vm.PlatformFilters);
+        Assert.Equal([ScreenshotsViewModel.AllPlatforms, "Game Boy", "Super Nintendo", PlatformLabel.Unknown], vm.PlatformFilters);
         Assert.False(vm.IsEmpty);
     }
 
@@ -86,9 +86,18 @@ public sealed class ScreenshotsViewModelTests : IDisposable
         vm.SearchText = "game boy";
         Assert.Equal(["Pokémon Gold", "Tetris"], Games(vm));
 
+        vm.SearchText = "agg23";
+        Assert.Equal(["Super Metroid"], Games(vm));
+
+        vm.SearchText = "unknown platform";
+        Assert.Equal([ScreenshotItemViewModel.UnknownGame], Games(vm));
+
         vm.SearchText = null;
         vm.SelectedPlatform = "Super Nintendo";
         Assert.Equal(["Super Metroid"], Games(vm));
+
+        vm.SelectedPlatform = PlatformLabel.Unknown;
+        Assert.Equal([ScreenshotItemViewModel.UnknownGame], Games(vm));
 
         vm.SearchText = "nothing";
         Assert.True(vm.IsSearchEmpty);

@@ -14,7 +14,6 @@ namespace Pockit.App.ViewModels;
 public sealed partial class MemoryItemViewModel(SaveState state) : ViewModelBase
 {
     public const string Cartridge = "Cartridge";
-    public const string UnknownPlatform = "Unknown platform";
 
     public const double PictureHeight = 216;
     public const double DetailsWidth = 279;
@@ -29,7 +28,7 @@ public sealed partial class MemoryItemViewModel(SaveState state) : ViewModelBase
 
     public string Game => State.Game;
 
-    public string Platform => State.Platform.Length > 0 ? State.Platform : UnknownPlatform;
+    public string Platform => PlatformLabel.Of(State.Platform);
 
     public string Core => State.CoreId ?? Cartridge;
 

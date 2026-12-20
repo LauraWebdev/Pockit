@@ -147,7 +147,8 @@ public sealed partial class CoreRowViewModel : ViewModelBase
         Title.Contains(search, StringComparison.CurrentCultureIgnoreCase)
         || Id.Contains(search, StringComparison.OrdinalIgnoreCase)
         || Author.Contains(search, StringComparison.CurrentCultureIgnoreCase)
-        || (Platform?.Manufacturer?.Contains(search, StringComparison.CurrentCultureIgnoreCase) ?? false);
+        || (Platform?.Manufacturer?.Contains(search, StringComparison.CurrentCultureIgnoreCase) ?? false)
+        || (Category?.Contains(search, StringComparison.CurrentCultureIgnoreCase) ?? false);
 }
 
 public sealed record CoreFactViewModel(string Label, string Value);

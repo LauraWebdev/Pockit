@@ -81,6 +81,12 @@ public sealed class PalettesViewModelTests : IDisposable
         vm.SearchText = "gray";
         Assert.Equal(["Grays"], Cards(vm).Select(c => c.Name));
 
+        vm.SearchText = "classic";
+        Assert.Equal(["DMG Classic", "Grays"], Cards(vm).Select(c => c.Name));
+
+        vm.SearchText = "pal";
+        Assert.True(vm.IsSearchEmpty);
+
         vm.SearchText = null;
         vm.SelectedFolder = PaletteFolderOption.NoFolderTitle;
         Assert.Equal(["Broken", "Campfire"], Cards(vm).Select(c => c.Name));

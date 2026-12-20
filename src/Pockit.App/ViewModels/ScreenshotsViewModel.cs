@@ -464,7 +464,7 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
         var selected = SelectedPlatform;
         PlatformFilters.Clear();
         PlatformFilters.Add(AllPlatforms);
-        foreach (var platform in _items.Select(i => i.Platform).Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase))
+        foreach (var platform in PlatformLabel.Order(_items.Select(i => i.Platform)))
         {
             PlatformFilters.Add(platform);
         }
@@ -477,7 +477,9 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
     {
         var search = SearchText?.Trim();
         var shown = _items.Where(i =>
-            (string.IsNullOrEmpty(search) || i.Game.Contains(search, StringComparison.CurrentCultureIgnoreCase) || i.Platform.Contains(search, StringComparison.CurrentCultureIgnoreCase))
+            (string.IsNullOrEmpty(search) || i.Game.Contains(search, StringComparison.CurrentCultureIgnoreCase)
+                                          || i.Platform.Contains(search, StringComparison.CurrentCultureIgnoreCase)
+                                          || i.Core.Contains(search, StringComparison.CurrentCultureIgnoreCase))
             && (SelectedPlatform == AllPlatforms || i.Platform.Equals(SelectedPlatform, StringComparison.OrdinalIgnoreCase)));
 
         var byName = StringComparer.CurrentCultureIgnoreCase;
@@ -503,14 +505,14 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
         {
             var taken = Local(item.Screenshot.TakenAt);
             var time = taken.Date == today || taken.Date == today.AddDays(-1) ? taken.ToString("t", CultureInfo.CurrentCulture) : taken.ToString("d", CultureInfo.CurrentCulture);
-            item.Caption = item.Platform.Length > 0 ? $"{item.Platform} · {time}" : time;
+            item.Caption = item.HasPlatform ? $"{item.Platform} · {time}" : time;
         }
 
         _groups = Grouping switch
         {
             ScreenshotGrouping.Game => list.GroupBy(i => i.Game, byName).OrderBy(g => g.Key, byName)
                 .Select(g => new ScreenshotGroupViewModel(g.Key, g.ToList())).ToList(),
-            ScreenshotGrouping.Platform => list.GroupBy(i => i.Platform.Length > 0 ? i.Platform : "Unknown platform", byName).OrderBy(g => g.Key, byName)
+            ScreenshotGrouping.Platform => list.GroupBy(i => i.Platform, byName).OrderBy(g => PlatformLabel.Rank(g.Key)).ThenBy(g => g.Key, byName)
                 .Select(g => new ScreenshotGroupViewModel(g.Key, g.ToList())).ToList(),
             ScreenshotGrouping.None => list.Count > 0 ? [new ScreenshotGroupViewModel(string.Empty, list)] : [],
             _ => DateGroups(list, today).Select(g => new ScreenshotGroupViewModel(g.Key, g.ToList())).ToList(),

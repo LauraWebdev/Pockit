@@ -68,7 +68,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
         SelectedSort = SortOptions[0];
         GroupOptions =
         [
-            new GroupOption<SaveRowViewModel>("Platform", r => r.Platform),
+            new GroupOption<SaveRowViewModel>("Platform", r => r.Platform, PlatformLabel.Rank),
             GroupOption<SaveRowViewModel>.None,
         ];
         SelectedGroup = GroupOptions[0];
@@ -206,7 +206,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
                     return (list, names, failed);
                 });
 
-                _rows = statuses.Select(s => new SaveRowViewModel(s, platforms.GetValueOrDefault(s.Save.PlatformId) ?? s.Save.PlatformId)).ToList();
+                _rows = statuses.Select(s => new SaveRowViewModel(s, PlatformLabel.Of(platforms.GetValueOrDefault(s.Save.PlatformId), s.Save.PlatformId))).ToList();
                 IsErrorOpen = false;
                 if (backupFailed)
                 {
@@ -478,7 +478,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
         var selected = SelectedPlatform;
         PlatformFilters.Clear();
         PlatformFilters.Add(AllPlatforms);
-        foreach (var platform in _rows.Select(r => r.Platform).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase))
+        foreach (var platform in PlatformLabel.Order(_rows.Select(r => r.Platform)))
         {
             PlatformFilters.Add(platform);
         }

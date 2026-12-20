@@ -20,6 +20,8 @@ public abstract partial class PaletteCardViewModel(string relativePath, GbPalett
 
     public string Folder => PaletteLibrary.FolderOf(RelativePath);
 
+    public bool Matches(string search) => Name.Contains(search, StringComparison.CurrentCultureIgnoreCase) || Folder.Contains(search, StringComparison.CurrentCultureIgnoreCase);
+
     public GbPalette? Palette { get; protected set; } = palette;
 
     public bool HasPalette => Palette is not null;

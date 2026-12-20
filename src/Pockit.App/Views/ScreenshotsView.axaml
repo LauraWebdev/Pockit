@@ -161,7 +161,7 @@
                     <!-- Search and filters -->
                     <Grid Classes="filters" c:Adaptive.NarrowBelow="760" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
                           ColumnSpacing="12" Margin="0,4,0,16" IsVisible="{Binding ShowsFilters}">
-                        <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search by game or platform"
+                        <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search by game, platform or core"
                                  AutomationProperties.Name="Search screenshots">
                             <TextBox.InnerRightContent>
                                 <ic:SymbolIcon Symbol="Search" FontSize="16" Margin="0,0,10,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"

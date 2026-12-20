@@ -189,7 +189,7 @@ public sealed partial class GetPalettesViewModel : ViewModelBase
     {
         var search = SearchText?.Trim();
         var shown = _cards
-            .Where(c => (string.IsNullOrEmpty(search) || c.RelativePath.Contains(search, StringComparison.CurrentCultureIgnoreCase)) && (SelectedFolder == PalettesViewModel.AllFolders || TopFolder(c.Folder).Equals(SelectedFolder, StringComparison.OrdinalIgnoreCase)))
+            .Where(c => (string.IsNullOrEmpty(search) || c.Matches(search)) && (SelectedFolder == PalettesViewModel.AllFolders || TopFolder(c.Folder).Equals(SelectedFolder, StringComparison.OrdinalIgnoreCase)))
             .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 

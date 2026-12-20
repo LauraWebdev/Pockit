@@ -473,7 +473,7 @@ public sealed partial class PalettesViewModel : ViewModelBase
         }
 
         var search = SearchText?.Trim();
-        var shown = _items.Where(i => (string.IsNullOrEmpty(search) || i.RelativePath.Contains(search, StringComparison.CurrentCultureIgnoreCase)) && (SelectedFolder == AllFolders || (SelectedFolder == PaletteFolderOption.NoFolderTitle ? i.Folder.Length == 0 : i.Folder.Equals(SelectedFolder, StringComparison.OrdinalIgnoreCase))));
+        var shown = _items.Where(i => (string.IsNullOrEmpty(search) || i.Matches(search)) && (SelectedFolder == AllFolders || (SelectedFolder == PaletteFolderOption.NoFolderTitle ? i.Folder.Length == 0 : i.Folder.Equals(SelectedFolder, StringComparison.OrdinalIgnoreCase))));
         var sorted = SelectedSort.Apply(shown).ToList();
 
         Items = PaletteRows.Build(sorted, Columns, SelectedGroup.IsNone ? null : (folder, cards) => new PaletteGroupViewModel(folder.Length == 0 ? PaletteFolderOption.NoFolderTitle : folder, cards.Count));

@@ -65,7 +65,7 @@ public sealed class MemoriesViewModelTests : IDisposable
 
         Assert.Equal("Yesterday at " + Now.ToString("t"), Memory(vm, "Wario").Caption);
         Assert.Equal(Now.AddDays(-8).ToString("d"), Memory(vm, "Pokemon").Caption);
-        Assert.Equal([MemoriesViewModel.AllPlatforms, "Game Boy", "Game Boy Advance", "Game Boy Color", MemoryItemViewModel.UnknownPlatform], vm.PlatformFilters);
+        Assert.Equal([MemoriesViewModel.AllPlatforms, "Game Boy", "Game Boy Advance", "Game Boy Color", PlatformLabel.Unknown], vm.PlatformFilters);
         Assert.False(vm.IsEmpty);
     }
 
@@ -131,7 +131,7 @@ public sealed class MemoriesViewModelTests : IDisposable
         Assert.Equal(4, vm.Shown.Count);
 
         vm.SelectedGroup = vm.GroupOptions[1];
-        Assert.Equal(["Game Boy", "Game Boy Advance", "Game Boy Color", MemoryItemViewModel.UnknownPlatform], Groups(vm));
+        Assert.Equal(["Game Boy", "Game Boy Advance", "Game Boy Color", PlatformLabel.Unknown], Groups(vm));
         Assert.False(vm.Groups[0].HasSlots);
         Assert.Equal("1 memory", vm.Groups[0].CountText);
         Assert.Equal("Group by: Platform", vm.GroupingTooltip);
