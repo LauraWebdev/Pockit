@@ -166,11 +166,10 @@ public sealed class PaletteLibrary(PocketPaths paths)
     public async Task<PaletteFile> SaveAsync(string relativePath, GbPalette palette, bool writeGbp, CancellationToken cancellationToken = default)
     {
         var full = FullPath(relativePath);
-        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-        await File.WriteAllBytesAsync(full, palette.ToBytes(), cancellationToken).ConfigureAwait(false);
+        await WriteAsync(full, palette.ToBytes(), cancellationToken).ConfigureAwait(false);
         if (writeGbp)
         {
-            await File.WriteAllBytesAsync(Path.ChangeExtension(full, GbpExtension), palette.ToGbpBytes(), cancellationToken).ConfigureAwait(false);
+            await WriteAsync(Path.ChangeExtension(full, GbpExtension), palette.ToGbpBytes(), cancellationToken).ConfigureAwait(false);
         }
 
         return new PaletteFile(relativePath, palette, File.GetLastWriteTimeUtc(full));
@@ -224,6 +223,9 @@ public sealed class PaletteLibrary(PocketPaths paths)
             }
         }
     }
+
+    private static Task WriteAsync(string path, byte[] data, CancellationToken cancellationToken) =>
+        SafeFile.WriteAsync(path, stream => stream.WriteAsync(data, cancellationToken).AsTask());
 
     private static async Task<PaletteFile> ReadAsync(string folder, string path, CancellationToken cancellationToken)
     {

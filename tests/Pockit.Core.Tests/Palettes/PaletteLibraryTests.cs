@@ -77,6 +77,17 @@ public sealed class PaletteLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task Save_KeepsTheOldPaletteWhenTheWriteFails()
+    {
+        await _library.SaveAsync("Mine.pal", GbPalette.Classic, writeGbp: false);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _library.SaveAsync("Mine.pal", GbPalette.Grays, writeGbp: false, new CancellationToken(true)));
+
+        Assert.Equal(GbPalette.Classic.ToBytes(), await File.ReadAllBytesAsync(Path.Combine(Folder, "Mine.pal")));
+        Assert.Equal(["Mine.pal"], Directory.GetFiles(Folder).Select(Path.GetFileName));
+    }
+
+    [Fact]
     public async Task Move_TakesTheGbpAlongAndRemovesTheEmptyFolder()
     {
         await _library.SaveAsync("Old/Mine.pal", GbPalette.Classic, writeGbp: true);

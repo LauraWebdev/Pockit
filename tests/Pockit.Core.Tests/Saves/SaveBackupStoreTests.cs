@@ -48,6 +48,15 @@ public sealed class SaveBackupStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task BackUp_LeavesNoVersionWhenTheCopyFails()
+    {
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _store.BackUpAsync(Save, Now, new CancellationToken(true)));
+
+        Assert.Empty(_store.Versions(Save));
+        Assert.Empty(Directory.GetFiles(_store.FolderOf(Save)));
+    }
+
+    [Fact]
     public async Task BackUp_KeepsOneVersionPerContent()
     {
         var (first, _) = await _store.BackUpAsync(Save, Now);

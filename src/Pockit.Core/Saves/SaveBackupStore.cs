@@ -1,4 +1,5 @@
 using System.Globalization;
+using Pockit.Core.Storage;
 
 namespace Pockit.Core.Saves;
 
@@ -100,16 +101,13 @@ public sealed class SaveBackupStore(string folder)
             return (current, false);
         }
 
-        var folder = FolderOf(save);
-        Directory.CreateDirectory(folder);
-
         var time = new DateTimeOffset(now.UtcDateTime.Ticks / TimeSpan.TicksPerSecond * TimeSpan.TicksPerSecond, TimeSpan.Zero);
-        var path = Path.Combine(folder, time.ToString(TimeFormat, CultureInfo.InvariantCulture) + Path.GetExtension(save.Path));
-        await using (var source = new FileStream(save.Path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true))
-        await using (var target = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, useAsync: true))
+        var path = Path.Combine(FolderOf(save), time.ToString(TimeFormat, CultureInfo.InvariantCulture) + Path.GetExtension(save.Path));
+        await SafeFile.WriteAsync(path, async target =>
         {
+            await using var source = new FileStream(save.Path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
             await source.CopyToAsync(target, cancellationToken).ConfigureAwait(false);
-        }
+        }, overwrite: false).ConfigureAwait(false);
 
         File.SetLastWriteTimeUtc(path, save.ChangedAt.UtcDateTime);
         return (new SaveVersion(path, time, save.ChangedAt, save.Size), true);

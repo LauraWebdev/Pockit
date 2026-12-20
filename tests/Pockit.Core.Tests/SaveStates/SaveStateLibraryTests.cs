@@ -189,6 +189,22 @@ public sealed class SaveStateLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task Import_KeepsTheSaveOnTheCardWhenTheCopyFails()
+    {
+        WriteState(CartridgeName + ".sav", [9, 9]);
+        var source = Write($"pc/{CartridgeName}.sta", SaveStateFiles.Cartridge("Pokemon: Kristall-Edition"));
+        var save = Write($"pc/{CartridgeName}.sav", [1, 2, 3]);
+
+        await using (new FileStream(save, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            await Assert.ThrowsAsync<IOException>(() => _library.ImportAsync(source));
+        }
+
+        Assert.Equal([CartridgeName + ".sav"], Directory.GetFiles(Folder).Select(Path.GetFileName));
+        Assert.Equal([9, 9], await File.ReadAllBytesAsync(Path.Combine(Folder, CartridgeName + ".sav")));
+    }
+
+    [Fact]
     public async Task Import_RefusesOtherFilesAndFullFolders()
     {
         Assert.Equal(SaveStateImport.NotASaveState, await _library.ImportAsync(Write("pc/picture.sta", new byte[600])));

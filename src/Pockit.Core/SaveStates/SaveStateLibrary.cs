@@ -132,7 +132,6 @@ public sealed class SaveStateLibrary(PocketPaths paths)
             return SaveStateImport.NoSlotLeft;
         }
 
-        Directory.CreateDirectory(folder);
         var save = Path.ChangeExtension(sourcePath, ".sav");
         if (header.IsCartridge && File.Exists(save))
         {
@@ -149,16 +148,11 @@ public sealed class SaveStateLibrary(PocketPaths paths)
 
     private static async Task CopyToCardAsync(string sourcePath, string targetPath, CancellationToken cancellationToken)
     {
-        try
+        await SafeFile.WriteThroughTempAsync(targetPath, async temp =>
         {
             await using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
-            await new CardWriter().WriteAsync(source, targetPath, cancellationToken: cancellationToken).ConfigureAwait(false);
-        }
-        catch
-        {
-            File.Delete(targetPath);
-            throw;
-        }
+            await new CardWriter().WriteAsync(source, temp, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }).ConfigureAwait(false);
 
         File.SetLastWriteTimeUtc(targetPath, File.GetLastWriteTimeUtc(sourcePath));
     }
