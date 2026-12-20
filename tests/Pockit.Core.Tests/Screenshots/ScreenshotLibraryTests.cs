@@ -8,17 +8,17 @@ namespace Pockit.Core.Tests.Screenshots;
 
 public sealed class ScreenshotLibraryTests : IDisposable
 {
-    private readonly TempDirectory _temp = new();
+    private readonly TempCard _card = new();
     private readonly ScreenshotLibrary _library;
 
     public ScreenshotLibraryTests()
     {
-        _library = new ScreenshotLibrary(new PocketPaths(_temp.Path));
+        _library = new ScreenshotLibrary(_card.Paths);
     }
 
-    public void Dispose() => _temp.Dispose();
+    public void Dispose() => _card.Dispose();
 
-    private string Folder => Path.Combine(_temp.Path, "Memories", "Screenshots");
+    private string Folder => Path.Combine(_card.Path, "Memories", "Screenshots");
 
     /// <summary>A PNG header with the Pocket's metadata after it</summary>
     public static byte[] Png(int width, int height, string author = "", string core = "", string game = "", string platform = "")
@@ -39,18 +39,9 @@ public sealed class ScreenshotLibraryTests : IDisposable
         return data;
     }
 
-    private void Write(string name, byte[] data)
-    {
-        Directory.CreateDirectory(Folder);
-        File.WriteAllBytes(Path.Combine(Folder, name), data);
-    }
+    private void Write(string name, byte[] data) => _card.Write("Memories/Screenshots/" + name, data);
 
-    private void WriteVideo(string coreId, string json)
-    {
-        var folder = Path.Combine(_temp.Path, "Cores", coreId);
-        Directory.CreateDirectory(folder);
-        File.WriteAllText(Path.Combine(folder, "video.json"), json);
-    }
+    private void WriteVideo(string coreId, string json) => _card.Write($"Cores/{coreId}/video.json", json);
 
     [Fact]
     public async Task LoadAll_ReadsSizeAndMetadata()
@@ -144,7 +135,7 @@ public sealed class ScreenshotLibraryTests : IDisposable
             {"video":{"scaler_modes":[{"width":"0x100","height":224,"aspect_w":4,"aspect_h":3},{"width":0,"height":1,"aspect_w":1,"aspect_h":1},"x"]}}
             """);
 
-        var modes = await ScalerMode.LoadAsync(new PocketPaths(_temp.Path), "me.Core");
+        var modes = await ScalerMode.LoadAsync(_card.Paths, "me.Core");
 
         Assert.Equal([new ScalerMode(256, 224, 4, 3)], modes);
     }
@@ -183,7 +174,7 @@ public sealed class ScreenshotLibraryTests : IDisposable
     [Fact]
     public void Delete_RefusesFilesOutsideTheFolder()
     {
-        var outside = Path.Combine(_temp.Path, "a.png");
+        var outside = Path.Combine(_card.Path, "a.png");
         File.WriteAllBytes(outside, [1]);
 
         Assert.Throws<ArgumentException>(() => _library.Delete(new Screenshot(outside, DateTimeOffset.Now, 1, 0, 0, 0, 0, ScreenshotMetadata.Empty)));

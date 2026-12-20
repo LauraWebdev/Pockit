@@ -6,7 +6,7 @@ namespace Pockit.Core.Tests.Cores;
 
 public sealed class CoreInstallerTests : IDisposable
 {
-    private readonly TempDirectory _temp = new();
+    private readonly TempCard _card = new();
     private readonly PocketPaths _paths;
 
     public CoreInstallerTests() => _paths = new PocketPaths(_temp.Path);

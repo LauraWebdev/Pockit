@@ -6,12 +6,12 @@ namespace Pockit.Core.Tests.Platforms;
 
 public sealed class PlatformGamesTests : IDisposable
 {
-    private readonly TempDirectory _temp = new();
+    private readonly TempCard _card = new();
     private readonly PocketPaths _paths;
 
     public PlatformGamesTests()
     {
-        _paths = new PocketPaths(_temp.Path);
+        _paths = _card.Paths;
 
         // agg23.SNES reads common, other.SNES has its own folder and reads .bs too
         WriteCore("agg23.SNES", "snes", """
@@ -21,27 +21,20 @@ public sealed class PlatformGamesTests : IDisposable
         WriteCore("other.SNES", "snes", """[{"name":"Game","id":1,"required":true,"parameters":2,"extensions":[".sfc",".bs"]}]""");
         WriteCore("other.SGB", "sgb\",\"snes", """[{"name":"Game","id":1,"required":true,"parameters":0,"extensions":["gb"]}]""");
 
-        Write("Assets/snes/common/a.sfc", "12345");
-        Write("Assets/snes/common/sub/b.SMC", "123");
-        Write("Assets/snes/common/bios.sfc", "1");
-        Write("Assets/snes/common/._a.sfc", "1");
-        Write("Assets/snes/common/readme.txt", "12");
-        Write("Assets/snes/other.SNES/c.bs", "1234");
+        _card.Write("Assets/snes/common/a.sfc", "12345");
+        _card.Write("Assets/snes/common/sub/b.SMC", "123");
+        _card.Write("Assets/snes/common/bios.sfc", "1");
+        _card.Write("Assets/snes/common/._a.sfc", "1");
+        _card.Write("Assets/snes/common/readme.txt", "12");
+        _card.Write("Assets/snes/other.SNES/c.bs", "1234");
     }
 
-    public void Dispose() => _temp.Dispose();
-
-    private void Write(string path, string content)
-    {
-        var full = _paths.Resolve(path);
-        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-        File.WriteAllText(full, content);
-    }
+    public void Dispose() => _card.Dispose();
 
     private void WriteCore(string id, string platforms, string slots)
     {
-        Write($"Cores/{id}/core.json", "{\"core\":{\"metadata\":{\"platform_ids\":[\"" + platforms + "\"],\"shortname\":\"" + id + "\"}}}");
-        Write($"Cores/{id}/data.json", "{\"data\":{\"data_slots\":" + slots + "}}");
+        _card.Write($"Cores/{id}/core.json", "{\"core\":{\"metadata\":{\"platform_ids\":[\"" + platforms + "\"],\"shortname\":\"" + id + "\"}}}");
+        _card.Write($"Cores/{id}/data.json", "{\"data\":{\"data_slots\":" + slots + "}}");
     }
 
     [Fact]
@@ -76,7 +69,7 @@ public sealed class PlatformGamesTests : IDisposable
     [Fact]
     public async Task Scan_PlatformWithoutCores_HasNoGames()
     {
-        Write("Assets/lynx/common/game.lnx", "1");
+        _card.Write("Assets/lynx/common/game.lnx", "1");
 
         var games = await PlatformGames.ScanAsync(_paths, "lynx", await InstalledCore.LoadAllAsync(_paths));
 

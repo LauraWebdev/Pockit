@@ -6,30 +6,23 @@ namespace Pockit.Core.Tests.Platforms;
 
 public sealed class PlatformInfoTests : IDisposable
 {
-    private readonly TempDirectory _temp = new();
+    private readonly TempCard _card = new();
     private readonly PocketPaths _paths;
 
     public PlatformInfoTests()
     {
-        _paths = new PocketPaths(_temp.Path);
-        Write("Platforms/snes.json", """{"platform":{"category":"Console","name":"Super Nintendo","manufacturer":"Nintendo","year":1990,"extra":"kept"}}""");
-        Write("Platforms/_archive/ws.json", """{"platform":{"category":"Handheld","name":"WonderSwan","manufacturer":"Bandai","year":1999}}""");
+        _paths = _card.Paths;
+        _card.Write("Platforms/snes.json", """{"platform":{"category":"Console","name":"Super Nintendo","manufacturer":"Nintendo","year":1990,"extra":"kept"}}""");
+        _card.Write("Platforms/_archive/ws.json", """{"platform":{"category":"Handheld","name":"WonderSwan","manufacturer":"Bandai","year":1999}}""");
     }
 
-    public void Dispose() => _temp.Dispose();
-
-    private void Write(string path, string content)
-    {
-        var full = _paths.Resolve(path);
-        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-        File.WriteAllText(full, content);
-    }
+    public void Dispose() => _card.Dispose();
 
     [Fact]
     public async Task LoadAll_ReadsActiveAndArchivedPlatforms()
     {
-        Write("Platforms/broken.json", "{ not json");
-        Write("Platforms/._snes.json", "junk");
+        _card.Write("Platforms/broken.json", "{ not json");
+        _card.Write("Platforms/._snes.json", "junk");
 
         var platforms = await PlatformInfo.LoadAllAsync(_paths);
 

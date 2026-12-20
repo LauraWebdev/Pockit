@@ -13,28 +13,21 @@ public sealed class CoreFilesTests : IDisposable
           "framework":{"version_required":"1.1","sleep_supported":true,"dock":{"supported":true,"analog_output":false},"hardware":{"link_port":false,"cartridge_adapter":-1}}}}
         """;
 
-    private readonly TempDirectory _temp = new();
+    private readonly TempCard _card = new();
     private readonly PocketPaths _paths;
 
     public CoreFilesTests()
     {
-        _paths = new PocketPaths(_temp.Path);
-        Write("Cores/jotego.CPS1/core.json", CoreJson);
+        _paths = _card.Paths;
+        _card.Write("Cores/jotego.CPS1/core.json", CoreJson);
     }
 
-    public void Dispose() => _temp.Dispose();
-
-    private void Write(string path, string content = "x")
-    {
-        var full = _paths.Resolve(path);
-        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-        File.WriteAllText(full, content);
-    }
+    public void Dispose() => _card.Dispose();
 
     [Fact]
     public async Task LoadAll_ReadsCoresAndMarksBrokenOnes()
     {
-        Write("Cores/broken.Core/core.json", "{ not json");
+        _card.Write("Cores/broken.Core/core.json", "{ not json");
         Directory.CreateDirectory(_paths.Resolve("Cores/.Trashes"));
 
         var cores = await InstalledCore.LoadAllAsync(_paths);
@@ -56,7 +49,7 @@ public sealed class CoreFilesTests : IDisposable
     [InlineData("\"0x40020001\"", true)]
     public async Task CartridgeAdapter_IsOffWhenBit31IsSet(string value, bool supported)
     {
-        Write("Cores/jotego.CPS1/core.json", CoreJson.Replace("\"cartridge_adapter\":-1", $"\"cartridge_adapter\":{value}"));
+        _card.Write("Cores/jotego.CPS1/core.json", CoreJson.Replace("\"cartridge_adapter\":-1", $"\"cartridge_adapter\":{value}"));
 
         var core = await InstalledCore.LoadAsync(_paths, "jotego.CPS1");
 
@@ -66,7 +59,7 @@ public sealed class CoreFilesTests : IDisposable
     [Fact]
     public async Task RequiredFiles_CombineDataSlotsAndInstanceFiles()
     {
-        Write("Cores/jotego.CPS1/data.json", """
+        _card.Write("Cores/jotego.CPS1/data.json", """
             {"data":{"data_slots":[
               {"name":"Game","id":0,"required":true,"parameters":"0x113","extensions":["json"]},
               {"name":"BIOS","id":1,"required":true,"parameters":2,"filename":"bios.rom","alternate_filenames":["bios_alt.rom"]},
@@ -76,13 +69,13 @@ public sealed class CoreFilesTests : IDisposable
               {"name":"Backup","id":5,"nonvolatile":true,"parameters":2,"filename":"backup.ram"},
               {"name":"Memory card","id":6,"nonvolatile":true,"parameters":2}]}}
             """);
-        Write("Assets/cps1/jotego.CPS1/bios_alt.rom");
-        Write("Assets/cps1/jotego.CPS1/Games/sf2.json", """
+        _card.Write("Assets/cps1/jotego.CPS1/bios_alt.rom");
+        _card.Write("Assets/cps1/jotego.CPS1/Games/sf2.json", """
             {"instance":{"data_path":"roms/","data_slots":[{"id":4,"filename":"sf2.rom"},{"id":9,"filename":"unknown.rom"},{"id":6,"filename":"sf2.mcd"}]}}
             """);
-        Write("Assets/cps1/jotego.CPS1/roms/sf2.rom");
-        Write("Assets/cps1/jotego.CPS1/_alternatives/x.json", """{"instance":{"data_slots":[{"id":4,"filename":"alt.rom"}]}}""");
-        Write("Assets/cps1/jotego.CPS1/notes.json", "[1,2]");
+        _card.Write("Assets/cps1/jotego.CPS1/roms/sf2.rom");
+        _card.Write("Assets/cps1/jotego.CPS1/_alternatives/x.json", """{"instance":{"data_slots":[{"id":4,"filename":"alt.rom"}]}}""");
+        _card.Write("Assets/cps1/jotego.CPS1/notes.json", "[1,2]");
 
         var files = await RequiredFiles.FindAsync(_paths, "jotego.CPS1");
 
@@ -98,8 +91,8 @@ public sealed class CoreFilesTests : IDisposable
     [Fact]
     public async Task RequiredFiles_IgnoreDataPathsOutsideTheCard()
     {
-        Write("Cores/jotego.CPS1/data.json", """{"data":{"data_slots":[{"name":"Game","id":0,"parameters":"0x12"},{"name":"ROM","id":4,"parameters":"0x2"}]}}""");
-        Write("Assets/cps1/jotego.CPS1/evil.json", """{"instance":{"data_path":"../../../../..","data_slots":[{"id":4,"filename":"x.rom"}]}}""");
+        _card.Write("Cores/jotego.CPS1/data.json", """{"data":{"data_slots":[{"name":"Game","id":0,"parameters":"0x12"},{"name":"ROM","id":4,"parameters":"0x2"}]}}""");
+        _card.Write("Assets/cps1/jotego.CPS1/evil.json", """{"instance":{"data_path":"../../../../..","data_slots":[{"id":4,"filename":"x.rom"}]}}""");
 
         Assert.Empty(await RequiredFiles.FindAsync(_paths, "jotego.CPS1"));
     }
@@ -109,12 +102,12 @@ public sealed class CoreFilesTests : IDisposable
     [InlineData("0x10")]  // Instance JSON, but not core-specific
     public async Task RequiredFiles_ReadInstanceFilesOnlyWhenTheFirstSlotTakesThem(string firstSlotParameters)
     {
-        Write("Cores/jotego.CPS1/data.json", $$$"""
+        _card.Write("Cores/jotego.CPS1/data.json", $$$"""
             {"data":{"data_slots":[
               {"name":"Game","id":0,"parameters":"{{{firstSlotParameters}}}","extensions":["json"]},
               {"name":"ROM","id":4,"parameters":"0x12"}]}}
             """);
-        Write("Assets/cps1/jotego.CPS1/sf2.json", """{"instance":{"data_slots":[{"id":4,"filename":"sf2.rom"}]}}""");
+        _card.Write("Assets/cps1/jotego.CPS1/sf2.json", """{"instance":{"data_slots":[{"id":4,"filename":"sf2.rom"}]}}""");
 
         Assert.Empty(await RequiredFiles.FindAsync(_paths, "jotego.CPS1"));
     }
@@ -122,13 +115,13 @@ public sealed class CoreFilesTests : IDisposable
     [Fact]
     public async Task RequiredFiles_ReadInstanceFilesFromThePlatformOfTheSlot()
     {
-        Write("Cores/jotego.CPS1/data.json", """
+        _card.Write("Cores/jotego.CPS1/data.json", """
             {"data":{"data_slots":[
               {"name":"Game","id":0,"parameters":"0x1000012","extensions":["json"]},
               {"name":"ROM","id":4,"parameters":"0x1000002"}]}}
             """);
-        Write("Assets/cps1/jotego.CPS1/sf2.json", """{"instance":{"data_slots":[{"id":4,"filename":"sf2.rom"}]}}""");
-        Write("Assets/cps2/jotego.CPS1/ssf2.json", """{"instance":{"data_slots":[{"id":4,"filename":"ssf2.rom"}]}}""");
+        _card.Write("Assets/cps1/jotego.CPS1/sf2.json", """{"instance":{"data_slots":[{"id":4,"filename":"sf2.rom"}]}}""");
+        _card.Write("Assets/cps2/jotego.CPS1/ssf2.json", """{"instance":{"data_slots":[{"id":4,"filename":"ssf2.rom"}]}}""");
 
         var files = await RequiredFiles.FindAsync(_paths, "jotego.CPS1");
 
@@ -138,7 +131,7 @@ public sealed class CoreFilesTests : IDisposable
     [Fact]
     public async Task Inputs_AreSortedByButton()
     {
-        Write("Cores/jotego.CPS1/input.json", """
+        _card.Write("Cores/jotego.CPS1/input.json", """
             {"input":{"controllers":[{"type":"default","mappings":[
               {"id":20,"name":"Coin","key":"pad_btn_select"},{"id":0,"name":"Punch","key":"pad_btn_a"},{"id":9,"name":"?","key":"pad_unknown"}]}]}}
             """);
@@ -151,7 +144,7 @@ public sealed class CoreFilesTests : IDisposable
     [Fact]
     public async Task DisplayModes_SaveKeepsTheRestOfTheFile()
     {
-        Write("Cores/jotego.CPS1/video.json", """
+        _card.Write("Cores/jotego.CPS1/video.json", """
             {"video":{"magic":"APF_VER_1","scaler_modes":[{"width":384,"height":224}],"display_modes":[{"id":"0x10"},{"id":"0xE0"}]}}
             """);
         var modes = await CoreDisplayModes.LoadAsync(_paths, "jotego.CPS1");
@@ -192,7 +185,7 @@ public sealed class CoreFilesTests : IDisposable
     public async Task DisplayModes_OverTheLimit_CanStillTurnModesOff()
     {
         var ids = string.Join(',', Enumerable.Range(0x10, 18).Select(id => $"{{\"id\":\"0x{id:X2}\"}}"));
-        Write("Cores/jotego.CPS1/video.json", $$$"""{"video":{"magic":"APF_VER_1","scaler_modes":[],"display_modes":[{{{ids}}}]}}""");
+        _card.Write("Cores/jotego.CPS1/video.json", $$$"""{"video":{"magic":"APF_VER_1","scaler_modes":[],"display_modes":[{{{ids}}}]}}""");
         var modes = await CoreDisplayModes.LoadAsync(_paths, "jotego.CPS1");
         Assert.True(modes.IsOverLimit);
 
@@ -205,10 +198,10 @@ public sealed class CoreFilesTests : IDisposable
     [Fact]
     public async Task Uninstall_KeepsAssetsAndSaves()
     {
-        Write("Presets/jotego.CPS1/Interact/a.json");
-        Write("Settings/jotego.CPS1/Interact/_core/interact_persist.json");
-        Write("Assets/cps1/jotego.CPS1/game.rom");
-        Write("Saves/cps1/jotego.CPS1/game.sav");
+        _card.Write("Presets/jotego.CPS1/Interact/a.json");
+        _card.Write("Settings/jotego.CPS1/Interact/_core/interact_persist.json");
+        _card.Write("Assets/cps1/jotego.CPS1/game.rom");
+        _card.Write("Saves/cps1/jotego.CPS1/game.sav");
 
         await CoreUninstaller.UninstallAsync(_paths, "jotego.CPS1");
 

@@ -8,25 +8,19 @@ public sealed class SaveStateLibraryTests : IDisposable
     private const string CartridgeName = "20261207_115242_GBC_E14E0520_Pokemon; Kristall-Edition";
     private const string CoreName = "20261215_161550_USR_00000000_Donkey Kong Country (Europe) (En,Fr,De,";
 
-    private readonly TempDirectory _temp = new();
+    private readonly TempCard _card = new("card");
     private readonly SaveStateLibrary _library;
 
     public SaveStateLibraryTests()
     {
-        _library = new SaveStateLibrary(new PocketPaths(Path.Combine(_temp.Path, "card")));
+        _library = new SaveStateLibrary(_card.Paths);
     }
 
-    public void Dispose() => _temp.Dispose();
+    public void Dispose() => _card.Dispose();
 
     private string Folder => _library.FolderPath;
 
-    private string Write(string path, byte[] data)
-    {
-        var full = Path.Combine(_temp.Path, path.Replace('/', Path.DirectorySeparatorChar));
-        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-        File.WriteAllBytes(full, data);
-        return full;
-    }
+    private string Write(string path, byte[] data) => _card.WriteInTemp(path, data);
 
     private string WriteState(string name, byte[] data) => Write("card/Memories/Save States/" + name, data);
 
@@ -161,7 +155,7 @@ public sealed class SaveStateLibraryTests : IDisposable
     {
         WriteState(CartridgeName + ".sta", SaveStateFiles.Cartridge("Pokemon: Kristall-Edition"));
         WriteState(CartridgeName + ".sav", [1, 2, 3]);
-        var folder = Directory.CreateDirectory(Path.Combine(_temp.Path, "export")).FullName;
+        var folder = Directory.CreateDirectory(Path.Combine(_card.Path, "export")).FullName;
 
         SaveStateLibrary.Export(Assert.Single(await _library.LoadAllAsync()), folder);
 

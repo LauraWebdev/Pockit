@@ -22,23 +22,16 @@ public sealed class CoreSettingsTests : IDisposable
         ]}}
         """;
 
-    private readonly TempDirectory _temp = new();
+    private readonly TempCard _card = new();
     private readonly PocketPaths _paths;
 
     public CoreSettingsTests()
     {
-        _paths = new PocketPaths(_temp.Path);
-        Write($"Cores/{CoreId}/interact.json", InteractJson);
+        _paths = _card.Paths;
+        _card.Write($"Cores/{CoreId}/interact.json", InteractJson);
     }
 
-    public void Dispose() => _temp.Dispose();
-
-    private void Write(string path, string content)
-    {
-        var full = _paths.Resolve(path);
-        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-        File.WriteAllText(full, content);
-    }
+    public void Dispose() => _card.Dispose();
 
     private static InteractVariable Variable(CoreSettings settings, long id) => settings.Variables.Single(v => v.Id == id);
 
@@ -54,7 +47,7 @@ public sealed class CoreSettingsTests : IDisposable
         Assert.Equal(-2, settings.GetValue(Variable(settings, 50))); // 0xFFFE as 16 bit signed
         Assert.Equal(16, Variable(settings, 30).Options[1].Value);
         Assert.Equal(1, settings.GetValue(Variable(settings, 30)));
-        Assert.Equal(Path.Combine(_temp.Path, "Settings", CoreId, "Interact", "_core", "interact_persist.json"), settings.ValuesPath);
+        Assert.Equal(Path.Combine(_card.Path, "Settings", CoreId, "Interact", "_core", "interact_persist.json"), settings.ValuesPath);
     }
 
     [Fact]
@@ -81,7 +74,7 @@ public sealed class CoreSettingsTests : IDisposable
     [Fact]
     public async Task Save_WritesThePocketsFormatAndKeepsUnknownValues()
     {
-        Write($"Settings/{CoreId}/Interact/_core/interact_persist.json",
+        _card.Write($"Settings/{CoreId}/Interact/_core/interact_persist.json",
             """{"interact_persist":{"magic":"APF_VER_1","variables":[{"id":99,"type":"check","val":1}]}}""");
         var settings = await CoreSettings.LoadAsync(_paths, CoreId);
 
@@ -118,16 +111,16 @@ public sealed class CoreSettingsTests : IDisposable
     [Fact]
     public async Task Presets_UseTheirOwnMenuAndAMirroredValuesFile()
     {
-        Write($"Presets/{CoreId}/Interact/Games/Star Fox.json",
+        _card.Write($"Presets/{CoreId}/Interact/Games/Star Fox.json",
             """{"interact":{"variables":[{"name":"SuperFX Turbo","id":16,"type":"check","persist":true,"defaultval":1,"value":1}]}}""");
-        Write($"Presets/{CoreId}/Interact/.hidden/x.json", "{}");
+        _card.Write($"Presets/{CoreId}/Interact/.hidden/x.json", "{}");
 
         Assert.Equal(["Games/Star Fox.json"], CoreSettings.ListPresets(_paths, CoreId));
 
         var settings = await CoreSettings.LoadAsync(_paths, CoreId, "Games/Star Fox.json");
 
         Assert.Equal([16L], settings.Variables.Select(v => v.Id));
-        Assert.Equal(Path.Combine(_temp.Path, "Settings", CoreId, "Interact", "Games", "Star Fox.json"), settings.ValuesPath);
+        Assert.Equal(Path.Combine(_card.Path, "Settings", CoreId, "Interact", "Games", "Star Fox.json"), settings.ValuesPath);
     }
 
     [Fact]

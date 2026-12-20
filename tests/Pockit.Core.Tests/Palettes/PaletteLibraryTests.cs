@@ -5,24 +5,19 @@ namespace Pockit.Core.Tests.Palettes;
 
 public sealed class PaletteLibraryTests : IDisposable
 {
-    private readonly TempDirectory _temp = new();
+    private readonly TempCard _card = new();
     private readonly PaletteLibrary _library;
 
     public PaletteLibraryTests()
     {
-        _library = new PaletteLibrary(new PocketPaths(_temp.Path));
+        _library = new PaletteLibrary(_card.Paths);
     }
 
-    public void Dispose() => _temp.Dispose();
+    public void Dispose() => _card.Dispose();
 
-    private string Folder => Path.Combine(_temp.Path, "Assets", "gb", "common", "Palettes");
+    private string Folder => Path.Combine(_card.Path, "Assets", "gb", "common", "Palettes");
 
-    private void Write(string relativePath, byte[] data)
-    {
-        var full = Path.Combine(Folder, relativePath);
-        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-        File.WriteAllBytes(full, data);
-    }
+    private void Write(string relativePath, byte[] data) => _card.Write("Assets/gb/common/Palettes/" + relativePath, data);
 
     [Fact]
     public async Task LoadAll_ReadsSubfoldersAndMarksBrokenFiles()
@@ -56,7 +51,7 @@ public sealed class PaletteLibraryTests : IDisposable
     [Fact]
     public void FolderPath_KeepsTheSpellingOnTheCard()
     {
-        var lower = Path.Combine(_temp.Path, "Assets", "gb", "common", "palettes");
+        var lower = Path.Combine(_card.Path, "Assets", "gb", "common", "palettes");
         Directory.CreateDirectory(lower);
 
         Assert.Equal("palettes", Path.GetFileName(_library.FolderPath));

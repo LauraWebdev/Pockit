@@ -5,23 +5,17 @@ namespace Pockit.Core.Tests.Saves;
 
 public sealed class SaveLibraryTests : IDisposable
 {
-    private readonly TempDirectory _temp = new();
+    private readonly TempCard _card = new("card");
     private readonly SaveLibrary _library;
 
     public SaveLibraryTests()
     {
-        _library = new SaveLibrary(new PocketPaths(Path.Combine(_temp.Path, "card")));
+        _library = new SaveLibrary(_card.Paths);
     }
 
-    public void Dispose() => _temp.Dispose();
+    public void Dispose() => _card.Dispose();
 
-    private string Write(string relativePath, string content = "save")
-    {
-        var path = Path.Combine(_temp.Path, relativePath.Replace('/', Path.DirectorySeparatorChar));
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, content);
-        return path;
-    }
+    private string Write(string relativePath, string content = "save") => _card.WriteInTemp(relativePath, content);
 
     [Fact]
     public void LoadAll_FindsSavesInEveryFolder()
@@ -74,7 +68,7 @@ public sealed class SaveLibraryTests : IDisposable
     public void Export_CopiesTheSave()
     {
         Write("card/Saves/gb/common/Tetris.sav", "lines");
-        var folder = Directory.CreateDirectory(Path.Combine(_temp.Path, "export")).FullName;
+        var folder = Directory.CreateDirectory(Path.Combine(_card.Path, "export")).FullName;
 
         var exported = _library.Export(Assert.Single(_library.LoadAll()), folder);
 
@@ -102,7 +96,7 @@ public sealed class SaveLibraryTests : IDisposable
         var path = Write("card/Saves/gb/common/Tetris.sav", "old");
         var save = Assert.Single(_library.LoadAll());
 
-        await Assert.ThrowsAsync<FileNotFoundException>(() => _library.ReplaceAsync(save, Path.Combine(_temp.Path, "missing.sav")));
+        await Assert.ThrowsAsync<FileNotFoundException>(() => _library.ReplaceAsync(save, Path.Combine(_card.Path, "missing.sav")));
 
         Assert.Equal("old", File.ReadAllText(path));
     }
