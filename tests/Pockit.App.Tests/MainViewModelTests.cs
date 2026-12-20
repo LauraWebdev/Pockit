@@ -153,7 +153,7 @@ public class MainViewModelTests
         vm.Palettes.SearchText = "mint";
         vm.Palettes.SelectedGroup = vm.Palettes.GroupOptions[1];
         vm.Screenshots.SearchText = "zelda";
-        vm.Screenshots.Grouping = ScreenshotGrouping.Game;
+        vm.Screenshots.SelectedGroup = vm.Screenshots.GroupOptions[1];
 
         vm.Navigate("Palettes");
         vm.Navigate("Screenshots");
@@ -161,7 +161,7 @@ public class MainViewModelTests
         Assert.Null(vm.Palettes.SearchText);
         Assert.Same(vm.Palettes.GroupOptions[0], vm.Palettes.SelectedGroup);
         Assert.Null(vm.Screenshots.SearchText);
-        Assert.Equal(ScreenshotGrouping.Date, vm.Screenshots.Grouping);
+        Assert.Same(vm.Screenshots.GroupOptions[0], vm.Screenshots.SelectedGroup);
     }
 
     [Fact]

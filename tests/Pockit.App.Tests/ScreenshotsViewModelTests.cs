@@ -44,6 +44,10 @@ public sealed class ScreenshotsViewModelTests : IDisposable
 
     private static ScreenshotItemViewModel Shot(ScreenshotsViewModel vm, string game) => vm.All.Single(i => i.Game == game);
 
+    private static void GroupBy(ScreenshotsViewModel vm, ScreenshotGrouping grouping) => vm.SelectedGroup = vm.GroupOptions.Single(o => o.Value == grouping);
+
+    private static void SortBy(ScreenshotsViewModel vm, ScreenshotSort sort) => vm.SelectedSort = vm.SortOptions.Single(o => o.Value == sort);
+
     [AvaloniaFact]
     public async Task Load_GroupsByDateNewestFirst()
     {
@@ -98,20 +102,20 @@ public sealed class ScreenshotsViewModelTests : IDisposable
     {
         var vm = await LoadAsync();
 
-        vm.GroupByCommand.Execute(ScreenshotGrouping.Platform);
+        GroupBy(vm, ScreenshotGrouping.Platform);
         Assert.Equal(["Game Boy", "Super Nintendo", "Unknown platform"], Groups(vm));
         Assert.Equal("Group by: Platform", vm.GroupingTooltip);
-        Assert.True(vm.IsGroupedByPlatform);
+        Assert.Equal(ScreenshotGrouping.Platform, vm.Grouping);
 
-        vm.GroupByCommand.Execute(ScreenshotGrouping.None);
+        GroupBy(vm, ScreenshotGrouping.None);
         Assert.Empty(Groups(vm));
 
-        vm.SortByCommand.Execute(ScreenshotSort.Game);
+        SortBy(vm, ScreenshotSort.Game);
         Assert.Equal(["Pokémon Gold", "Super Metroid", "Tetris", ScreenshotItemViewModel.UnknownGame], Games(vm));
         Assert.Equal("Sort by: Game name", vm.SortTooltip);
 
-        vm.GroupByCommand.Execute(ScreenshotGrouping.Date);
-        vm.SortByCommand.Execute(ScreenshotSort.Oldest);
+        GroupBy(vm, ScreenshotGrouping.Date);
+        SortBy(vm, ScreenshotSort.Oldest);
         Assert.Equal(["November 2025", "November 2026", "Yesterday", "Today"], Groups(vm));
     }
 
@@ -169,7 +173,7 @@ public sealed class ScreenshotsViewModelTests : IDisposable
     public async Task Selection_GroupCheckboxSelectsTheGroup()
     {
         var vm = await LoadAsync();
-        vm.GroupByCommand.Execute(ScreenshotGrouping.Platform);
+        GroupBy(vm, ScreenshotGrouping.Platform);
         var gameBoy = vm.Items.OfType<ScreenshotGroupViewModel>().First();
 
         Shot(vm, "Tetris").IsSelected = true;

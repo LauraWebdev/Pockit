@@ -41,9 +41,34 @@ public enum ScreenshotSort
     Game,
 }
 
+public sealed record ScreenshotGroupOption(string Name, ScreenshotGrouping Value)
+{
+    public override string ToString() => Name;
+}
+
+public sealed record ScreenshotSortOption(string Name, ScreenshotSort Value)
+{
+    public override string ToString() => Name;
+}
+
 public sealed partial class ScreenshotsViewModel : ViewModelBase
 {
     public const string AllPlatforms = "All platforms";
+
+    private static readonly ScreenshotGroupOption[] Groupings =
+    [
+        new("Date", ScreenshotGrouping.Date),
+        new("Game", ScreenshotGrouping.Game),
+        new("Platform", ScreenshotGrouping.Platform),
+        new("None", ScreenshotGrouping.None),
+    ];
+
+    private static readonly ScreenshotSortOption[] Sorts =
+    [
+        new("Newest first", ScreenshotSort.Newest),
+        new("Oldest first", ScreenshotSort.Oldest),
+        new("Game name", ScreenshotSort.Game),
+    ];
 
     private List<ScreenshotItemViewModel> _items = [];
     private List<ScreenshotGroupViewModel> _groups = [];
@@ -99,42 +124,25 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
     [ObservableProperty]
     public partial string SelectedPlatform { get; set; } = AllPlatforms;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(GroupingTooltip), nameof(IsGroupedByDate), nameof(IsGroupedByGame), nameof(IsGroupedByPlatform), nameof(IsNotGrouped))]
-    public partial ScreenshotGrouping Grouping { get; set; }
+    public IReadOnlyList<ScreenshotGroupOption> GroupOptions => Groupings;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SortTooltip), nameof(IsSortedByNewest), nameof(IsSortedByOldest), nameof(IsSortedByGame))]
-    public partial ScreenshotSort Sort { get; set; }
+    [NotifyPropertyChangedFor(nameof(GroupingTooltip), nameof(Grouping))]
+    public partial ScreenshotGroupOption SelectedGroup { get; set; } = Groupings[0];
 
-    public string GroupingTooltip => "Group by: " + Grouping switch
-    {
-        ScreenshotGrouping.Game => "Game",
-        ScreenshotGrouping.Platform => "Platform",
-        ScreenshotGrouping.None => "None",
-        _ => "Date",
-    };
+    public ScreenshotGrouping Grouping => SelectedGroup.Value;
 
-    public string SortTooltip => "Sort by: " + Sort switch
-    {
-        ScreenshotSort.Oldest => "Oldest first",
-        ScreenshotSort.Game => "Game name",
-        _ => "Newest first",
-    };
+    public string GroupingTooltip => "Group by: " + SelectedGroup.Name;
 
-    public bool IsGroupedByDate => Grouping == ScreenshotGrouping.Date;
+    public IReadOnlyList<ScreenshotSortOption> SortOptions => Sorts;
 
-    public bool IsGroupedByGame => Grouping == ScreenshotGrouping.Game;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SortTooltip), nameof(Sort))]
+    public partial ScreenshotSortOption SelectedSort { get; set; } = Sorts[0];
 
-    public bool IsGroupedByPlatform => Grouping == ScreenshotGrouping.Platform;
+    public ScreenshotSort Sort => SelectedSort.Value;
 
-    public bool IsNotGrouped => Grouping == ScreenshotGrouping.None;
-
-    public bool IsSortedByNewest => Sort == ScreenshotSort.Newest;
-
-    public bool IsSortedByOldest => Sort == ScreenshotSort.Oldest;
-
-    public bool IsSortedByGame => Sort == ScreenshotSort.Game;
+    public string SortTooltip => "Sort by: " + SelectedSort.Name;
 
     [ObservableProperty]
     public partial bool IsLoading { get; private set; }
@@ -388,12 +396,6 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
     // Commands
 
     [RelayCommand]
-    private void GroupBy(ScreenshotGrouping grouping) => Grouping = grouping;
-
-    [RelayCommand]
-    private void SortBy(ScreenshotSort sort) => Sort = sort;
-
-    [RelayCommand]
     private void ClearSearch()
     {
         SearchText = null;
@@ -403,7 +405,7 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
     public void ResetView()
     {
         ClearSearch();
-        Grouping = ScreenshotGrouping.Date;
+        SelectedGroup = GroupOptions[0];
     }
 
     [RelayCommand]
@@ -426,9 +428,9 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
 
     partial void OnSelectedPlatformChanged(string value) => ApplyFilter();
 
-    partial void OnGroupingChanged(ScreenshotGrouping value) => ApplyFilter();
+    partial void OnSelectedGroupChanged(ScreenshotGroupOption value) => ApplyFilter();
 
-    partial void OnSortChanged(ScreenshotSort value) => ApplyFilter();
+    partial void OnSelectedSortChanged(ScreenshotSortOption value) => ApplyFilter();
 
     partial void OnAvailableWidthChanged(double value) => Layout();
 

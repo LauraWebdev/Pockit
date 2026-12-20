@@ -174,33 +174,13 @@
                                 <ComboBox MinWidth="160" ItemsSource="{Binding PlatformFilters}" SelectedItem="{Binding SelectedPlatform}"
                                           AutomationProperties.Name="Platform" />
                             </StackPanel>
-                            <Button ToolTip.Tip="{Binding GroupingTooltip}" AutomationProperties.Name="{Binding GroupingTooltip}">
+                            <Button ToolTip.Tip="{Binding GroupingTooltip}" AutomationProperties.Name="{Binding GroupingTooltip}"
+                                    c:ChoiceMenu.Choices="{Binding GroupOptions}" c:ChoiceMenu.Selected="{Binding SelectedGroup}">
                                 <ic:SymbolIcon Symbol="GroupList" FontSize="16" />
-                                <Button.Flyout>
-                                    <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                        <MenuItem Header="Date" ToggleType="Radio" GroupName="grouping" IsChecked="{Binding IsGroupedByDate, Mode=OneWay}"
-                                                  Command="{Binding GroupByCommand}" CommandParameter="{x:Static vm:ScreenshotGrouping.Date}" />
-                                        <MenuItem Header="Game" ToggleType="Radio" GroupName="grouping" IsChecked="{Binding IsGroupedByGame, Mode=OneWay}"
-                                                  Command="{Binding GroupByCommand}" CommandParameter="{x:Static vm:ScreenshotGrouping.Game}" />
-                                        <MenuItem Header="Platform" ToggleType="Radio" GroupName="grouping" IsChecked="{Binding IsGroupedByPlatform, Mode=OneWay}"
-                                                  Command="{Binding GroupByCommand}" CommandParameter="{x:Static vm:ScreenshotGrouping.Platform}" />
-                                        <MenuItem Header="None" ToggleType="Radio" GroupName="grouping" IsChecked="{Binding IsNotGrouped, Mode=OneWay}"
-                                                  Command="{Binding GroupByCommand}" CommandParameter="{x:Static vm:ScreenshotGrouping.None}" />
-                                    </MenuFlyout>
-                                </Button.Flyout>
                             </Button>
-                            <Button ToolTip.Tip="{Binding SortTooltip}" AutomationProperties.Name="{Binding SortTooltip}">
+                            <Button ToolTip.Tip="{Binding SortTooltip}" AutomationProperties.Name="{Binding SortTooltip}"
+                                    c:ChoiceMenu.Choices="{Binding SortOptions}" c:ChoiceMenu.Selected="{Binding SelectedSort}">
                                 <ic:SymbolIcon Symbol="ArrowSort" FontSize="16" />
-                                <Button.Flyout>
-                                    <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                        <MenuItem Header="Newest first" ToggleType="Radio" GroupName="sort" IsChecked="{Binding IsSortedByNewest, Mode=OneWay}"
-                                                  Command="{Binding SortByCommand}" CommandParameter="{x:Static vm:ScreenshotSort.Newest}" />
-                                        <MenuItem Header="Oldest first" ToggleType="Radio" GroupName="sort" IsChecked="{Binding IsSortedByOldest, Mode=OneWay}"
-                                                  Command="{Binding SortByCommand}" CommandParameter="{x:Static vm:ScreenshotSort.Oldest}" />
-                                        <MenuItem Header="Game name" ToggleType="Radio" GroupName="sort" IsChecked="{Binding IsSortedByGame, Mode=OneWay}"
-                                                  Command="{Binding SortByCommand}" CommandParameter="{x:Static vm:ScreenshotSort.Game}" />
-                                    </MenuFlyout>
-                                </Button.Flyout>
                             </Button>
                         </WrapPanel>
                     </Grid>
