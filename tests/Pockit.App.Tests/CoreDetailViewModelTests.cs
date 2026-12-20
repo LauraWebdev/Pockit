@@ -29,7 +29,7 @@ public sealed class CoreDetailViewModelTests : IDisposable
         Assert.Equal("Update to v0.5.0", detail.PrimaryActionText);
         Assert.Equal("The SNES core", detail.Description);
         Assert.Contains(detail.Facts, f => f.Label == "Platform" && f.Value == "Nintendo · 1990 · Console");
-        Assert.Equal(["✓", "✓", "✕", "✕"], detail.Features.Select(f => f.Mark));
+        Assert.Equal([true, true, false, false], detail.Features.Select(f => f.IsSupported));
     }
 
     [Fact]

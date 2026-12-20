@@ -44,6 +44,18 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public void Navigate_ToAnUnknownSection_KeepsThePage()
+    {
+        var vm = Create();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => vm.Navigate("Games"));
+
+        Assert.Equal("Platforms", vm.Header);
+        Assert.Same(vm.Platforms, vm.CurrentPage);
+        Assert.Equal(["Platforms"], vm.Breadcrumbs);
+    }
+
+    [Fact]
     public void Navigate_ToSaves_ShowsTheFirstTabAndResetsTheLists()
     {
         var vm = Create();

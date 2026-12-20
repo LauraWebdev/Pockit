@@ -75,8 +75,6 @@ public sealed record CoreAiViewModel(CoreAiReport? Report, IReadOnlyList<string>
     }
 
     public IReadOnlyList<AiFindingViewModel> Findings { get; } = (Report?.Findings ?? []).Where(f => f.Signal != AiSignal.Human || f.Evidence.Count > 0).Select(f => new AiFindingViewModel(f)).ToArray();
-
-    public bool HasFindings => Findings.Count > 0;
 }
 
 /// <summary>One check in the AI report</summary>

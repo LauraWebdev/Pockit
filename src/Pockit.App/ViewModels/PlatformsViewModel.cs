@@ -246,8 +246,6 @@ public sealed partial class PlatformsViewModel : ViewModelBase
         return task;
     }
 
-    public void ForgetGames(string platformId) => _games.Remove(platformId);
-
     public Task<PlatformPackList> GetPacksAsync() => _packs ??= Task.Run(() => Services.Packs.GetPacksAsync(_settings.PackSources));
 
     public void Update(PlatformInfo platform)

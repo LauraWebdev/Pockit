@@ -303,9 +303,7 @@
                 </ContentControl>
             </Grid>
 
-            <TransitioningContentControl x:Name="PageHost" Grid.Row="1" IsVisible="{Binding HasPage}" ClipToBounds="False" />
-            <TextBlock Grid.Row="1" Classes="secondary" Text="Nothing here yet." IsVisible="{Binding !HasPage}"
-                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <TransitioningContentControl x:Name="PageHost" Grid.Row="1" ClipToBounds="False" />
         </Grid>
     </ui:FANavigationView>
 

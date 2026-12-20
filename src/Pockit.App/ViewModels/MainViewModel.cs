@@ -13,7 +13,7 @@ namespace Pockit.App.ViewModels;
 /// <summary>The main window</summary>
 public sealed partial class MainViewModel : ViewModelBase, IPageHost
 {
-    private readonly List<ViewModelBase?> _pages = [];
+    private readonly List<ViewModelBase> _pages = [];
 
     public MainViewModel() : this(new PocketFolderCheck(@"E:\", PocketFolderProblem.None,
         new DeviceInfo("Analogue Pocket", "2.5", new FirmwareVersion(2, 5), null)), new SettingsViewModel(), new FirmwareViewModel(), new CoresViewModel(),
@@ -78,10 +78,8 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     public ObservableCollection<string> Breadcrumbs { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPage), nameof(IsHeaderVisible))]
-    public partial ViewModelBase? CurrentPage { get; set; }
-
-    public bool HasPage => CurrentPage is not null;
+    [NotifyPropertyChangedFor(nameof(IsHeaderVisible))]
+    public partial ViewModelBase CurrentPage { get; set; }
 
     public bool IsHeaderVisible => CurrentPage != Screenshots || !Screenshots.IsViewing;
 
@@ -119,10 +117,10 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     public string StorageText => HasStorageInfo ? $"{FormatBytes(FreeBytes!.Value)} of {FormatBytes(TotalBytes!.Value)}" : string.Empty;
 
     /// <summary>Shows the section with a navigation tag like "Cores"</summary>
+    /// <exception cref="ArgumentOutOfRangeException">There is no such section</exception>
     public void Navigate(string section)
     {
-        Header = section;
-        var page = section switch
+        ViewModelBase page = section switch
         {
             "Settings" => Settings,
             "Firmware" => Firmware,
@@ -131,9 +129,10 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
             "Palettes" => Palettes,
             "Screenshots" => Screenshots,
             "Saves" => Saves,
-            _ => (ViewModelBase?)null,
+            _ => throw new ArgumentOutOfRangeException(nameof(section), section, "There is no such section."),
         };
 
+        Header = section;
         if (_pages.Count == 0 || _pages[0] != page)
         {
             ResetView(page);
@@ -216,7 +215,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         CurrentPage = _pages[index];
     }
 
-    private void ResetView(ViewModelBase? page)
+    private void ResetView(ViewModelBase page)
     {
         if (page == Cores)
         {

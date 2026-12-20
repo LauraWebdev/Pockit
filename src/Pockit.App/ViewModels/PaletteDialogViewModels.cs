@@ -77,8 +77,6 @@ public sealed partial class PaletteFormViewModel : ViewModelBase, IPackChoice
 
     public bool IsImport => Kind == PaletteFormKind.Import;
 
-    public bool IsRename => Kind == PaletteFormKind.Rename;
-
     public string Title => Kind switch
     {
         PaletteFormKind.New => "New palette",

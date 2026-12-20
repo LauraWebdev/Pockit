@@ -24,8 +24,6 @@ public enum TagKind
 /// <summary>A small label next to a core</summary>
 public sealed record CoreTagViewModel(string Text, TagKind Kind)
 {
-    public bool IsNeutral => Kind == TagKind.Neutral;
-
     public bool IsCaution => Kind == TagKind.Caution;
 
     public bool IsCritical => Kind == TagKind.Critical;
@@ -160,8 +158,6 @@ public sealed record CoreFeatureViewModel(string Label, bool? IsSupported)
 {
     public bool IsOff => IsSupported != true;
 
-    public string Mark => IsSupported switch { true => "✓", false => "✕", null => "?" };
-
     public string AccessibleName => $"{Label}: {IsSupported switch { true => "supported", false => "not supported", null => "unknown" }}";
 }
 
@@ -204,8 +200,6 @@ public sealed partial class DisplayModeViewModel(DisplayMode mode, bool isEnable
     public DisplayMode Mode { get; } = mode;
 
     public string Name => Mode.Name;
-
-    public string Group => Mode.Group;
 
     public string ToolTip => $"{Mode.Name} ({Mode.HexId})";
 

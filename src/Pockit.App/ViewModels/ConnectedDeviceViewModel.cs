@@ -9,8 +9,6 @@ public sealed class ConnectedDeviceViewModel(ConnectedPocket pocket, ICommand op
 {
     public string RootPath { get; } = pocket.RootPath;
 
-    public StorageKind Kind { get; } = pocket.Kind;
-
     public string Name { get; } = pocket.Kind == StorageKind.UsbDevice ? "Analogue Pocket" : pocket.VolumeLabel ?? "Pocket SD card";
 
     public string Description { get; } = (pocket.Kind == StorageKind.UsbDevice ? "USB mode" : "SD card") + " · " + pocket.RootPath;
