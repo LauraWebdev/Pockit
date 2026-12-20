@@ -34,21 +34,6 @@ public sealed class PaletteCatalogClientTests : IDisposable
 
     public void Dispose() => _temp.Dispose();
 
-    public static byte[] Zip(params (string Path, byte[] Data)[] files)
-    {
-        using var stream = new MemoryStream();
-        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
-        {
-            foreach (var (path, data) in files)
-            {
-                using var entry = zip.CreateEntry(path).Open();
-                entry.Write(data);
-            }
-        }
-
-        return stream.ToArray();
-    }
-
     private HttpResponseMessage Respond(HttpRequestMessage request)
     {
         if (Offline)
@@ -59,7 +44,7 @@ public sealed class PaletteCatalogClientTests : IDisposable
         return request.RequestUri!.AbsoluteUri switch
         {
             LatestUrl => StubHttpHandler.Json(Release),
-            ZipUrl => StubHttpHandler.Bytes(Zip(
+            ZipUrl => StubHttpHandler.Bytes(TestZip.Create(
                 ("Assets/gb/common/Palettes/Analogue Palettes/Analogue Blue.pal", GbPaletteTests.AnalogueBlue),
                 ("Assets/gb/common/Palettes/Analogue Palettes/Analogue Blue.gbp", GbPalette.Grays.ToGbpBytes()),
                 ("Assets/gb/common/Palettes/TheWolfBunny64/Pastels/Mint.pal", GbPalette.Classic.ToBytes()),

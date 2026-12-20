@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using Pockit.Core.Cores;
 using Pockit.Core.Storage;
 
@@ -9,34 +8,15 @@ public sealed class CoreInstallerTests : IDisposable
     private readonly TempCard _card = new();
     private readonly PocketPaths _paths;
 
-    public CoreInstallerTests() => _paths = new PocketPaths(_temp.Path);
+    public CoreInstallerTests() => _paths = _card.Paths;
 
-    public void Dispose() => _temp.Dispose();
+    public void Dispose() => _card.Dispose();
 
-    private void Write(string path, string content = "old")
-    {
-        var full = _paths.Resolve(path);
-        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-        File.WriteAllText(full, content);
-    }
+    private void Write(string path, string content = "old") => _card.Write(path, content);
 
-    private string Read(string path) => File.ReadAllText(_paths.Resolve(path));
+    private string Read(string path) => _card.Read(path);
 
-    private static MemoryStream Zip(params (string Path, string Content)[] files)
-    {
-        var stream = new MemoryStream();
-        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
-        {
-            foreach (var (path, content) in files)
-            {
-                using var writer = new StreamWriter(zip.CreateEntry(path).Open());
-                writer.Write(content);
-            }
-        }
-
-        stream.Position = 0;
-        return stream;
-    }
+    private static MemoryStream Zip(params (string Path, string Content)[] files) => new(TestZip.Create(files));
 
     private static string CoreJson(string author, string name, string platform) => "{\"core\":{\"metadata\":{\"platform_ids\":[\"" + platform + "\"],\"author\":\"" + author + "\",\"shortname\":\"" + name + "\",\"version\":\"2.0\"}}}";
 

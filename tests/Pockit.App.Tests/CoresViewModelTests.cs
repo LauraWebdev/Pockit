@@ -247,7 +247,7 @@ public sealed class CoresViewModelTests : IDisposable
     public async Task InstallFromZip_InstallsTheSelectedFiles()
     {
         var zip = Path.Combine(_env.Paths.Root, "..", "new.zip");
-        await File.WriteAllBytesAsync(zip, CoresTestEnvironment.Zip(
+        await File.WriteAllBytesAsync(zip, Pockit.Core.Tests.TestZip.Create(
             ("Cores/me.New/core.json", CoresTestEnvironment.CoreJson("me", "New", "snes", "1.0")),
             ("Cores/me.New/extra.bin", "extra"),
             ("Platforms/snes.json", "replaced")));

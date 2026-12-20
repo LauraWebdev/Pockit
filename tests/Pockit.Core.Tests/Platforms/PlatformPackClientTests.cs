@@ -52,21 +52,9 @@ public sealed class PlatformPackClientTests : IDisposable
     private static byte[] Zip()
     {
         var image = new PocketImage(PocketImage.PlatformWidth, PocketImage.PlatformHeight, new byte[PocketImage.PlatformWidth * PocketImage.PlatformHeight]);
-        using var stream = new MemoryStream();
-        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
-        {
-            using (var entry = zip.CreateEntry("pixelfolk__Platform-Images__Japan/Platforms/snes.json").Open())
-            {
-                entry.Write("""{"platform":{"category":"Console","name":"Super Famicom","manufacturer":"Nintendo","year":1990}}"""u8);
-            }
-
-            using (var entry = zip.CreateEntry("pixelfolk__Platform-Images__Japan/Platforms/_images/snes.bin").Open())
-            {
-                entry.Write(image.Encode());
-            }
-        }
-
-        return stream.ToArray();
+        return TestZip.Create(
+            ("pixelfolk__Platform-Images__Japan/Platforms/snes.json", """{"platform":{"category":"Console","name":"Super Famicom","manufacturer":"Nintendo","year":1990}}"""u8.ToArray()),
+            ("pixelfolk__Platform-Images__Japan/Platforms/_images/snes.bin", image.Encode()));
     }
 
     [Fact]

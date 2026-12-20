@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Net;
 using System.Text;
 using Pockit.App.Services;
@@ -191,26 +190,11 @@ public sealed class CoresTestEnvironment : IDisposable
 
     public bool HasPalette(string relativePath) => File.Exists(Paths.Resolve("Assets/gb/common/Palettes/" + relativePath));
 
-    public static byte[] PaletteZip()
-    {
-        using var stream = new MemoryStream();
-        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
-        {
-            foreach (var (path, palette) in new[]
-                     {
-                         ("Classic/DMG Classic.pal", GbPalette.Classic),
-                         ("Classic/Grays.pal", GbPalette.Grays),
-                         ("Classic/Mixed.pal", GbPalette.Classic with { Sprites1 = GbPalette.Grays.Background }),
-                         ("Pastel/Mint.pal", GbPalette.Same(new PaletteShades(new(0xF0, 0xFF, 0xF4), new(0x9B, 0xE3, 0xC0), new(0x3F, 0x8F, 0x7A), new(0x10, 0x30, 0x2A)), RgbColor.White)),
-                     })
-            {
-                using var entry = zip.CreateEntry("Assets/gb/common/Palettes/" + path).Open();
-                entry.Write(palette.ToBytes());
-            }
-        }
-
-        return stream.ToArray();
-    }
+    public static byte[] PaletteZip() => TestZip.Create(
+        ("Assets/gb/common/Palettes/Classic/DMG Classic.pal", GbPalette.Classic.ToBytes()),
+        ("Assets/gb/common/Palettes/Classic/Grays.pal", GbPalette.Grays.ToBytes()),
+        ("Assets/gb/common/Palettes/Classic/Mixed.pal", (GbPalette.Classic with { Sprites1 = GbPalette.Grays.Background }).ToBytes()),
+        ("Assets/gb/common/Palettes/Pastel/Mint.pal", GbPalette.Same(new PaletteShades(new(0xF0, 0xFF, 0xF4), new(0x9B, 0xE3, 0xC0), new(0x3F, 0x8F, 0x7A), new(0x10, 0x30, 0x2A)), RgbColor.White).ToBytes()));
 
     public PlatformServices PlatformServices { get; }
 
@@ -271,45 +255,10 @@ public sealed class CoresTestEnvironment : IDisposable
 
     public static string CoreJson(string author, string name, string platform, string version) => "{\"core\":{\"metadata\":{\"platform_ids\":[\"" + platform + "\"],\"author\":\"" + author + "\",\"shortname\":\"" + name + "\",\"version\":\"" + version + "\",\"description\":\"The " + name + " core\"},\"framework\":{\"version_required\":\"1.1\",\"sleep_supported\":true,\"dock\":{\"supported\":true,\"analog_output\":false},\"hardware\":{\"cartridge_adapter\":-1}}}}";
 
-    public static byte[] Zip(params (string Path, string Content)[] files)
-    {
-        using var stream = new MemoryStream();
-        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
-        {
-            foreach (var (path, content) in files)
-            {
-                using var writer = new StreamWriter(zip.CreateEntry(path).Open());
-                writer.Write(content);
-            }
-        }
-
-        return stream.ToArray();
-    }
-
-    /// <summary>Example pack</summary>
-    public static byte[] PackZip()
-    {
-        using var stream = new MemoryStream();
-        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
-        {
-            using (var writer = new StreamWriter(zip.CreateEntry("pixelfolk__Platform-Images__Japan/Platforms/snes.json").Open()))
-            {
-                writer.Write("""{"platform":{"category":"Console","name":"Super Famicom","manufacturer":"Nintendo","year":1990}}""");
-            }
-
-            using (var entry = zip.CreateEntry("pixelfolk__Platform-Images__Japan/Platforms/_images/snes.bin").Open())
-            {
-                entry.Write(PlatformBanner());
-            }
-
-            using (var writer = new StreamWriter(zip.CreateEntry("mono-art__Retro-Logos__default/Platforms/snes.json").Open()))
-            {
-                writer.Write("""{"platform":{"category":"Console","name":"Super Nintendo","manufacturer":"Nintendo","year":1990}}""");
-            }
-        }
-
-        return stream.ToArray();
-    }
+    public static byte[] PackZip() => TestZip.Create(
+        ("pixelfolk__Platform-Images__Japan/Platforms/snes.json", """{"platform":{"category":"Console","name":"Super Famicom","manufacturer":"Nintendo","year":1990}}"""u8.ToArray()),
+        ("pixelfolk__Platform-Images__Japan/Platforms/_images/snes.bin", PlatformBanner()),
+        ("mono-art__Retro-Logos__default/Platforms/snes.json", """{"platform":{"category":"Console","name":"Super Nintendo","manufacturer":"Nintendo","year":1990}}"""u8.ToArray()));
 
     private static string WithExtraCores(string json, int count)
     {
@@ -336,8 +285,8 @@ public sealed class CoresTestEnvironment : IDisposable
                 $$"""{"tag_name":"2026-03-13","published_at":"2026-03-13T10:00:00Z","assets":[{"name":"palettes.zip","browser_download_url":"{{PaletteZipUrl}}","download_count":1}]}"""),
             PaletteZipUrl => StubHttpHandler.Bytes(PaletteZip()),
             AiCheckClient.ReportUrl => StubHttpHandler.Json(AiReport ?? AiReportJson),
-            "https://example.test/snes-0.5.0.zip" => StubHttpHandler.Bytes(Zip(("Cores/agg23.SNES/core.json", CoreJson("agg23", "SNES", "snes", "0.5.0")))),
-            "https://example.test/gg.zip" => StubHttpHandler.Bytes(Zip(("Cores/spiritualized.GG/core.json", CoreJson("spiritualized", "GG", "gg", "1.2.0")))),
+            "https://example.test/snes-0.5.0.zip" => StubHttpHandler.Bytes(TestZip.Create(("Cores/agg23.SNES/core.json", CoreJson("agg23", "SNES", "snes", "0.5.0")))),
+            "https://example.test/gg.zip" => StubHttpHandler.Bytes(TestZip.Create(("Cores/spiritualized.GG/core.json", CoreJson("spiritualized", "GG", "gg", "1.2.0")))),
             "https://api.github.com/repos/jotego/jtcps2/readme" => StubHttpHandler.Json(
                 $$"""{"content":"{{Convert.ToBase64String(Encoding.UTF8.GetBytes("# CP System II\n\nVerilog core of the Capcom CP System II."))}}","encoding":"base64","html_url":"https://github.com/jotego/jtcps2#readme"}"""),
             "https://api.github.com/repos/agg23/openfpga-snes/readme" => StubHttpHandler.Json(
