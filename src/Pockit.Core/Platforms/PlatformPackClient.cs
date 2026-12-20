@@ -1,6 +1,4 @@
 using System.IO.Compression;
-using System.Security.Cryptography;
-using System.Text;
 using Pockit.Core.Api;
 using Pockit.Core.Images;
 using Pockit.Core.Json;
@@ -34,6 +32,8 @@ public sealed class PlatformPackClient(CachedApiClient api, FileDownloader downl
     public const string DefaultSource = "https://neil-morrison44.github.io/pocket-sync";
 
     public static TimeSpan MaxAge { get; } = TimeSpan.FromHours(24);
+
+    private readonly ZipCache _cache = new(downloader, Path.Combine(cacheFolder, "packs"), time);
 
     private readonly Dictionary<string, Task<string>> _zips = new(StringComparer.OrdinalIgnoreCase);
 
@@ -133,38 +133,11 @@ public sealed class PlatformPackClient(CachedApiClient api, FileDownloader downl
         {
             if (!_zips.TryGetValue(source, out var task) || task.IsFaulted || task.IsCanceled)
             {
-                task = DownloadZipAsync(source);
+                task = _cache.GetAsync(new Uri(ZipUrl(source)), MaxAge);
                 _zips[source] = task;
             }
 
             return task;
-        }
-    }
-
-    private async Task<string> DownloadZipAsync(string source)
-    {
-        var name = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(ZipUrl(source))))[..16];
-        var path = Path.Combine(cacheFolder, "packs", name + ".zip");
-        var file = new FileInfo(path);
-        if (file.Exists && time.GetUtcNow() - file.LastWriteTimeUtc < MaxAge)
-        {
-            return path;
-        }
-
-        try
-        {
-            await downloader.DownloadAsync(new Uri(ZipUrl(source)), path).ConfigureAwait(false);
-            return path;
-        }
-        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or IOException or UnauthorizedAccessException)
-        {
-            if (file.Exists)
-            {
-                System.Diagnostics.Trace.TraceWarning($"Using the cached {ZipUrl(source)}: {e.Message}");
-                return path;
-            }
-
-            throw new ApiException($"Couldn't get {ZipUrl(source)}: {e.Message}", e);
         }
     }
 

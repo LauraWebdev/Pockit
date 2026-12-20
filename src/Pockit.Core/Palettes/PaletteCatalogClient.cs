@@ -1,6 +1,4 @@
 using System.IO.Compression;
-using System.Security.Cryptography;
-using System.Text;
 using Pockit.Core.Api;
 using Pockit.Core.GitHub;
 using Pockit.Core.Net;
@@ -21,6 +19,8 @@ public sealed class PaletteCatalogClient(GitHubClient gitHub, FileDownloader dow
     public const string Owner = "davewongillies";
     public const string Repository = "openfpga-palettes";
 
+    private readonly ZipCache _zips = new(downloader, Path.Combine(cacheFolder, "palettes"));
+
     public static Uri RepositoryUrl { get; } = new($"https://github.com/{Owner}/{Repository}");
 
     /// <summary>Downloads the release ZIP once and reads its palettes</summary>
@@ -32,7 +32,10 @@ public sealed class PaletteCatalogClient(GitHubClient gitHub, FileDownloader dow
         var zipUrl = release.Value.Assets.FirstOrDefault(a => a.Name?.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) == true)?.DownloadUrl
                      ?? throw new ApiException($"The release {release.Value.TagName} of {Owner}/{Repository} has no ZIP file.");
 
-        var zipPath = await GetZipAsync(zipUrl, cancellationToken).ConfigureAwait(false);
+        // Each release has its own file, so a cached one never gets old
+        var zipPath = await _zips.GetAsync(zipUrl, cancellationToken: cancellationToken).ConfigureAwait(false);
+        _zips.DeleteAllBut(zipUrl);
+
         var palettes = await Task.Run(() => ReadZip(zipPath), cancellationToken).ConfigureAwait(false);
         if (palettes.Count == 0)
         {
@@ -86,41 +89,5 @@ public sealed class PaletteCatalogClient(GitHubClient gitHub, FileDownloader dow
             File.Delete(zipPath);
             throw new ApiException($"{Path.GetFileName(zipPath)} is damaged: {e.Message}", e);
         }
-    }
-
-    /// <summary>Each release has its own file, so a cached one never gets old</summary>
-    private async Task<string> GetZipAsync(Uri url, CancellationToken cancellationToken)
-    {
-        var folder = Path.Combine(cacheFolder, "palettes");
-        var name = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(url.AbsoluteUri)))[..16] + ".zip";
-        var path = Path.Combine(folder, name);
-        if (File.Exists(path))
-        {
-            return path;
-        }
-
-        try
-        {
-            await downloader.DownloadAsync(url, path, cancellationToken: cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException || (e is OperationCanceledException && !cancellationToken.IsCancellationRequested))
-        {
-            throw new ApiException($"Couldn't get {url}: {e.Message}", e);
-        }
-
-        // Cleanup older releases
-        foreach (var old in Directory.EnumerateFiles(folder, "*.zip").Where(f => !Path.GetFileName(f).Equals(name, StringComparison.OrdinalIgnoreCase)))
-        {
-            try
-            {
-                File.Delete(old);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                System.Diagnostics.Trace.TraceWarning($"Couldn't delete {old}: {e.Message}");
-            }
-        }
-
-        return path;
     }
 }
