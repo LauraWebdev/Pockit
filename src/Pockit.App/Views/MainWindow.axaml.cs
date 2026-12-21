@@ -48,10 +48,30 @@ public partial class MainWindow : Window
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (!e.Handled && e.Key == Key.F2 && e.KeyModifiers == KeyModifiers.None && _vm?.CurrentPage is PaletteEditorViewModel editor
-            && editor.RenameCommand.CanExecute(null))
+        if (e.Handled || _vm is null)
+        {
+            return;
+        }
+
+        if (e.Key == Key.F2 && e.KeyModifiers == KeyModifiers.None && _vm.CurrentPage is PaletteEditorViewModel editor && editor.RenameCommand.CanExecute(null))
         {
             editor.RenameCommand.Execute(null);
+            e.Handled = true;
+        }
+        else if ((e.Key, e.KeyModifiers) is (Key.Escape, KeyModifiers.None) or (Key.Left, KeyModifiers.Alt))
+        {
+            _vm.StepBackCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    // The mouse back button
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        if (!e.Handled && _vm is not null && e.GetCurrentPoint(this).Properties.PointerUpdateKind == PointerUpdateKind.XButton1Pressed)
+        {
+            _vm.StepBackCommand.Execute(null);
             e.Handled = true;
         }
     }

@@ -197,6 +197,17 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         return true;
     }
 
+    [RelayCommand]
+    private async Task StepBackAsync()
+    {
+        if (CurrentPage is IStepBack page && page.StepBack())
+        {
+            return;
+        }
+
+        await GoBackToAsync(_pages.Count - 2);
+    }
+
     private async Task<bool> CanLeaveAsync(int from)
     {
         for (var i = _pages.Count - 1; i >= from; i--)

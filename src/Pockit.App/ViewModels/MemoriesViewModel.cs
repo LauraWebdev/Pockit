@@ -17,7 +17,7 @@ public sealed record MemorySortOption(string Name, Func<IEnumerable<MemoryItemVi
     public override string ToString() => Name;
 }
 
-public sealed partial class MemoriesViewModel : ViewModelBase
+public sealed partial class MemoriesViewModel : ViewModelBase, IStepBack
 {
     public const string AllPlatforms = "All platforms";
     public const string CartridgeSubtitle = "Games played from a cartridge";
@@ -396,6 +396,24 @@ public sealed partial class MemoriesViewModel : ViewModelBase
 
     [RelayCommand]
     private void CloseDetails() => Details = null;
+
+    /// <summary>Clears the selection, then closes the details</summary>
+    public bool StepBack()
+    {
+        if (IsSelecting)
+        {
+            ClearSelection();
+            return true;
+        }
+
+        if (IsDetailsOpen)
+        {
+            CloseDetails();
+            return true;
+        }
+
+        return false;
+    }
 
     [RelayCommand]
     private async Task ExportDetailsAsync()

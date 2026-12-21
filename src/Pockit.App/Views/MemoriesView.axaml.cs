@@ -24,7 +24,6 @@ public partial class MemoriesView : UserControl
 
         ICommand? command = (e.Key, e.KeyModifiers) switch
         {
-            (Key.Escape, KeyModifiers.None) => vm.IsSelecting ? vm.ClearSelectionCommand : vm.IsDetailsOpen ? vm.CloseDetailsCommand : null,
             (Key.A, KeyModifiers.Control) => vm.SelectAllCommand,
             (Key.Delete, KeyModifiers.None) => vm.IsSelecting ? vm.DeleteSelectedCommand : vm.IsDetailsOpen ? vm.DeleteDetailsCommand : null,
             _ => null,

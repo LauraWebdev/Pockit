@@ -6,7 +6,7 @@ using Pockit.Core.Storage;
 
 namespace Pockit.App.ViewModels;
 
-public sealed partial class SavesViewModel : ViewModelBase
+public sealed partial class SavesViewModel : ViewModelBase, IStepBack
 {
     public SavesViewModel() : this(new GameSavesViewModel(), new MemoriesViewModel())
     {
@@ -56,6 +56,8 @@ public sealed partial class SavesViewModel : ViewModelBase
 
     [RelayCommand]
     public Task LoadAsync() => Task.WhenAll(GameSaves.LoadAsync(), Memories.LoadAsync());
+
+    public bool StepBack() => IsMemoriesTab && Memories.StepBack();
 
     public void ResetView()
     {

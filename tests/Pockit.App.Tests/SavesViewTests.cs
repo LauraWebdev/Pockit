@@ -180,8 +180,7 @@ public sealed class SavesViewTests : IDisposable
         var showInFolder = VisibleButton(window, "Show in folder")!;
         Assert.True(showInFolder.Bounds.Width > 250);
 
-        Cards(window)[0].Focus();
-        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        Assert.True(vm.StepBack());
         await SettleAsync();
 
         Assert.Null(vm.Details);
@@ -223,8 +222,9 @@ public sealed class SavesViewTests : IDisposable
         Cards(window)[0].Focus();
         window.KeyPress(Key.A, RawInputModifiers.Control, PhysicalKey.A, "a");
         Assert.Equal(3, vm.SelectedCount);
-        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        Assert.True(vm.StepBack());
         Assert.False(vm.IsSelecting);
+        Assert.False(vm.StepBack());
     }
 
     [AvaloniaFact]

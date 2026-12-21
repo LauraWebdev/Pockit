@@ -51,7 +51,7 @@ public sealed record ScreenshotSortOption(string Name, ScreenshotSort Value)
     public override string ToString() => Name;
 }
 
-public sealed partial class ScreenshotsViewModel : ViewModelBase
+public sealed partial class ScreenshotsViewModel : ViewModelBase, IStepBack
 {
     public const string AllPlatforms = "All platforms";
 
@@ -407,9 +407,28 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase
         SelectedPlatform = AllPlatforms;
     }
 
+    public bool StepBack()
+    {
+        if (IsViewing)
+        {
+            CloseViewer();
+            return true;
+        }
+
+        if (IsSelecting)
+        {
+            ClearSelection();
+            return true;
+        }
+
+        return false;
+    }
+
     public void ResetView()
     {
         ClearSearch();
+        ClearSelection();
+        CloseViewer();
         SelectedGroup = GroupOptions[0];
     }
 

@@ -49,7 +49,6 @@ public partial class ScreenshotViewerView : UserControl
 
         ICommand? command = (e.Key, e.KeyModifiers) switch
         {
-            (Key.Escape, KeyModifiers.None) => vm.CloseCommand,
             (Key.Left, KeyModifiers.None) => vm.PreviousCommand,
             (Key.Right, KeyModifiers.None) => vm.NextCommand,
             (Key.C, KeyModifiers.Control) => vm.CopyCommand,

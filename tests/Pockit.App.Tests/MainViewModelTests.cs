@@ -165,6 +165,21 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public void Navigate_ToScreenshots_ClearsTheSelectionAndClosesTheViewer()
+    {
+        var vm = Create();
+        vm.Navigate("Screenshots");
+        vm.Screenshots.OpenCommand.Execute(vm.Screenshots.All[0]);
+        vm.Screenshots.All[1].IsSelected = true;
+
+        vm.Navigate("Palettes");
+        vm.Navigate("Screenshots");
+
+        Assert.False(vm.Screenshots.IsViewing);
+        Assert.Equal(0, vm.Screenshots.SelectedCount);
+    }
+
+    [Fact]
     public void Navigate_ToTheSameSection_KeepsTheSearch()
     {
         var vm = Create();

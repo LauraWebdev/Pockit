@@ -95,8 +95,7 @@ public sealed class ScreenshotsViewTests : IDisposable
         Assert.NotNull(VisibleButton(window, "Delete"));
         Assert.False(window.GetVisualDescendants().OfType<TextBox>().First().IsEffectivelyVisible);
 
-        window.GetVisualDescendants().OfType<CheckBox>().First(c => c.IsChecked == true).Focus();
-        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        Assert.True(vm.StepBack());
         Assert.False(vm.IsSelecting);
     }
 
@@ -120,7 +119,7 @@ public sealed class ScreenshotsViewTests : IDisposable
 
         window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
         Assert.Equal("Link's Awakening", vm.Viewer!.Current.Game);
-        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        Assert.True(vm.StepBack());
         Assert.Null(vm.Viewer);
     }
 
