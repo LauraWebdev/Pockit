@@ -1,7 +1,7 @@
 ![Pockit Logo](docs/images/pockit-logo-on-dark.svg#gh-dark-mode-only)
 ![Pockit Logo](docs/images/pockit-logo-on-light.svg#gh-light-mode-only)
 
-Pockit is a desktop app for managing your Analogue Pocket. It is currently in development.
+Pockit is a desktop app for managing your Analogue Pocket.
 
 ![Pockit](docs/images/pockit-screenshot.png)
 
@@ -59,6 +59,9 @@ Pockit is an application created by humans for humans. This list highlights how,
 | Github Release Workflow | ⚠ Partially | The release workflow architecture was drafted by humans and optimized for build speed and resource usage by AI. |
 
 Note: JetBrains Rider was used during development that features LLM backed auto-complete by default. While dependencies and peer dependencies can't properly be checked on this scale, we've tried to steer away from overly AI-written packages and instead preferred alternatives written by actual developers.
+
+## Special thanks
+Thanks to Analogue for their documentation, Pocket-Sync for open-sourcing their implementation (Which has been a huge help and reference for this project) and Simon Larsen for Tobu Tobu Girl.
 
 ## License
 The source code is licensed under the [MIT License](LICENSE).
