@@ -49,7 +49,7 @@ public sealed class PlatformsViewModelTests : IDisposable
         var vm = await LoadAsync();
 
         var snes = Rows(vm)[0];
-        await vm.GamesOf("snes");
+        await vm.RowDetailsLoaded;
         Assert.Equal(".sfc .smc", snes.ExtensionsText);
         Assert.Equal("2 games", snes.GamesText);
         Assert.Equal("Nintendo · 1990 · 2 cores", snes.Subtitle);

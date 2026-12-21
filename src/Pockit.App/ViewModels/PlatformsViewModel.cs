@@ -369,8 +369,10 @@ public sealed partial class PlatformsViewModel : ViewModelBase
 
         SelectedCategory = Categories.Contains(selected) ? selected : AllCategories;
         ApplyFilter();
-        _ = LoadRowDetailsAsync();
+        RowDetailsLoaded = LoadRowDetailsAsync();
     }
+
+    internal Task RowDetailsLoaded { get; private set; } = Task.CompletedTask;
 
     private static string CategoryOf(PlatformRowViewModel row) => string.IsNullOrWhiteSpace(row.Category) ? Uncategorised : row.Category;
 
