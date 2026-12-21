@@ -16,7 +16,7 @@ public sealed class PageTransitionTests : IDisposable
 {
     public PageTransitionTests() => Motion.Override = false;
 
-    public void Dispose() => Motion.Override = null;
+    public void Dispose() => Motion.Override = true;
 
     private static (MainWindow Window, MainViewModel Vm) ShowMain()
     {
