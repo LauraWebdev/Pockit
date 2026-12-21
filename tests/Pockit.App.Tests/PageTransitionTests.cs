@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -34,10 +35,18 @@ public sealed class PageTransitionTests : IDisposable
 
     private static void Settle()
     {
-        for (var i = 0; i < 60; i++)
+        var duration = FluentPageTransition.EnterDuration + FluentPageTransition.ExitDuration + TimeSpan.FromMilliseconds(200);
+        var clock = Stopwatch.StartNew();
+        while (true)
         {
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             Dispatcher.UIThread.RunJobs();
+            if (clock.Elapsed > duration)
+            {
+                return;
+            }
+
+            Thread.Sleep(16);
         }
     }
 
