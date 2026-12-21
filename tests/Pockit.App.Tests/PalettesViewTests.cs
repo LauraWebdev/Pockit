@@ -297,7 +297,10 @@ public sealed class PalettesViewTests : IDisposable
             return true;
         };
 
+        var editor = Assert.IsType<PaletteEditorViewModel>(vm.CurrentPage);
         window.KeyPress(Key.F2, RawInputModifiers.None, PhysicalKey.F2, null);
+        Assert.NotNull(editor.RenameCommand.ExecutionTask);
+        await editor.RenameCommand.ExecutionTask;
         await SettleAsync();
 
         Assert.True(_env.HasPalette("Bonfire.pal"));

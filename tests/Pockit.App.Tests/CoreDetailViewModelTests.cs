@@ -88,8 +88,9 @@ public sealed class CoreDetailViewModelTests : IDisposable
         var modes = detail.DisplayModes!;
         Assert.Equal("1 of 16 on", modes.CountText);
 
-        modes.Modes.Single(m => m.Mode.Id == 0x40).IsEnabled = true;
-        await Task.Delay(50);
+        var mode = modes.Modes.Single(m => m.Mode.Id == 0x40);
+        mode.IsEnabled = true;
+        await mode.Changed;
 
         Assert.Contains("0x40", _env.Read("Cores/agg23.SNES/video.json"));
         Assert.Equal("2 of 16 on", modes.CountText);
@@ -107,8 +108,9 @@ public sealed class CoreDetailViewModelTests : IDisposable
         Assert.All(modes.Modes.Where(m => !m.IsEnabled), m => Assert.False(m.CanChange));
         Assert.All(modes.Modes.Where(m => m.IsEnabled), m => Assert.True(m.CanChange));
 
-        modes.Modes.First(m => m.IsEnabled).IsEnabled = false;
-        await Task.Delay(50);
+        var mode = modes.Modes.First(m => m.IsEnabled);
+        mode.IsEnabled = false;
+        await mode.Changed;
 
         Assert.All(modes.Modes, m => Assert.True(m.CanChange));
     }
@@ -121,7 +123,7 @@ public sealed class CoreDetailViewModelTests : IDisposable
 
         var dmg = detail.DisplayModes!.Modes.Single(m => m.Mode.Id == 0x21);
         dmg.IsEnabled = true;
-        await Task.Delay(50);
+        await dmg.Changed;
 
         Assert.False(dmg.IsEnabled);
         Assert.Equal(["Turn on Original GB DMG?"], _env.Dialogs.Asked);

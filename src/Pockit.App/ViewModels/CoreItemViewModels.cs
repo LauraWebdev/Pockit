@@ -217,11 +217,13 @@ public sealed partial class DisplayModeViewModel(DisplayMode mode, bool isEnable
         _silent = false;
     }
 
+    internal Task Changed { get; private set; } = Task.CompletedTask;
+
     partial void OnIsEnabledChanged(bool value)
     {
         if (!_silent)
         {
-            _ = changed(this);
+            Changed = changed(this);
         }
     }
 }

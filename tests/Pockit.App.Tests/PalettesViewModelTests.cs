@@ -500,8 +500,7 @@ public sealed class PalettesViewModelTests : IDisposable
         var page = await GetAsync();
         var classic = page.Items.OfType<PaletteGroupViewModel>().First();
 
-        classic.AddAll!.Execute(null);
-        await Task.Delay(50);
+        await ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)classic.AddAll!).ExecuteAsync(null);
 
         Assert.True(_env.HasPalette("Classic/Mixed.pal"));
         Assert.Equal(0, classic.MissingCount);

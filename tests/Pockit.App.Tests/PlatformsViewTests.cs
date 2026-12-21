@@ -106,6 +106,8 @@ public sealed class PlatformsViewTests : IDisposable
         vm.Name = "Super Famicom";
         Dispatcher.UIThread.RunJobs();
         window.KeyPress(Key.S, RawInputModifiers.Control, PhysicalKey.S, "s");
+        Assert.NotNull(vm.SaveCommand.ExecutionTask);
+        await vm.SaveCommand.ExecutionTask;
         await SettleAsync();
 
         Assert.False(vm.IsDirty);

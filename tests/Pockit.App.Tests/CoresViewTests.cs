@@ -109,8 +109,13 @@ public sealed class CoresViewTests : IDisposable
         var before = _env.Handler.TotalRequests;
 
         Show(new CoresView { DataContext = vm }, height: 800);
-        await Task.Delay(100);
-        Dispatcher.UIThread.RunJobs();
+        for (var i = 0; i < 500 && _env.Handler.TotalRequests == before; i++)
+        {
+            await Task.Delay(10);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        await SettleAsync();
 
         Assert.InRange(_env.Handler.TotalRequests - before, 1, 30);
     }
