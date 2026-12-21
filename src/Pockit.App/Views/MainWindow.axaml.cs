@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using FluentAvalonia.UI.Controls;
@@ -16,7 +17,13 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         Navigation.ItemInvoked += OnNavigationItemInvoked;
-        Breadcrumb.ItemClicked += (_, e) => (DataContext as MainViewModel)?.GoBackTo(e.Index);
+        Breadcrumb.ItemClicked += async (_, e) =>
+        {
+            if (_vm is not null)
+            {
+                await _vm.GoBackToAsync(e.Index);
+            }
+        };
     }
 
     protected override void OnDataContextChanged(EventArgs e)
@@ -65,7 +72,7 @@ public partial class MainWindow : Window
         PageHost.Content = _vm.CurrentPage;
     }
 
-    private void OnNavigationItemInvoked(object? sender, FANavigationViewItemInvokedEventArgs e)
+    private async void OnNavigationItemInvoked(object? sender, FANavigationViewItemInvokedEventArgs e)
     {
         if (DataContext is not MainViewModel vm || e.InvokedItemContainer?.Tag is not string tag)
         {
@@ -76,9 +83,11 @@ public partial class MainWindow : Window
         {
             vm.BackToStartCommand.Execute(null);
         }
-        else
+        else if (!await vm.NavigateAsync(tag))
         {
-            vm.Navigate(tag);
+            SelectSection(vm.Header);
         }
     }
+
+    private void SelectSection(string section) => Navigation.SelectedItem = Navigation.MenuItems.Concat(Navigation.FooterMenuItems).OfType<FANavigationViewItem>().FirstOrDefault(i => i.Tag as string == section);
 }

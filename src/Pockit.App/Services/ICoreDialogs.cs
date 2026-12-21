@@ -67,4 +67,24 @@ public sealed partial class ContentDialogs(TopLevel topLevel) : ICoreDialogs, IP
 
         return await dialog.ShowAsync(topLevel) == FAContentDialogResult.Primary;
     }
+
+    public async Task<LeaveChoice> AskToLeaveAsync(string page)
+    {
+        var dialog = new FAContentDialog
+        {
+            Title = "Save your changes?",
+            Content = new TextBlock { Text = $"Your changes to {page} aren't saved yet.", TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 460 },
+            PrimaryButtonText = "Save",
+            SecondaryButtonText = "Don't save",
+            CloseButtonText = "Cancel",
+            DefaultButton = FAContentDialogButton.Primary,
+        };
+
+        return await dialog.ShowAsync(topLevel) switch
+        {
+            FAContentDialogResult.Primary => LeaveChoice.Save,
+            FAContentDialogResult.Secondary => LeaveChoice.DontSave,
+            _ => LeaveChoice.Cancel,
+        };
+    }
 }

@@ -15,7 +15,7 @@ using Pockit.Core.Platforms;
 namespace Pockit.App.ViewModels;
 
 /// <summary>The detail page of a platform</summary>
-public sealed partial class PlatformDetailViewModel : ViewModelBase
+public sealed partial class PlatformDetailViewModel : ViewModelBase, IUnsavedChanges
 {
     private readonly PlatformsViewModel _owner;
     private bool _showing;

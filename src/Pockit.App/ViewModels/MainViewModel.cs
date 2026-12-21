@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FluentIcons.Common;
@@ -60,6 +61,8 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     public const string StartSection = "Platforms";
 
     public event EventHandler? BackToStartRequested;
+
+    public Func<string, Task<LeaveChoice>>? AskToLeave { get; set; }
 
     public SettingsViewModel Settings { get; }
 
@@ -172,6 +175,58 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         }
     }
 
+    public async Task<bool> NavigateAsync(string section)
+    {
+        if (!await CanLeaveAsync(0))
+        {
+            return false;
+        }
+
+        Navigate(section);
+        return true;
+    }
+
+    public async Task<bool> GoBackToAsync(int index)
+    {
+        if (index < 0 || index >= _pages.Count - 1 || !await CanLeaveAsync(index + 1))
+        {
+            return false;
+        }
+
+        GoBackTo(index);
+        return true;
+    }
+
+    private async Task<bool> CanLeaveAsync(int from)
+    {
+        for (var i = _pages.Count - 1; i >= from; i--)
+        {
+            if (_pages[i] is not IUnsavedChanges { IsDirty: true } page || AskToLeave is null)
+            {
+                continue;
+            }
+
+            switch (await AskToLeave(Breadcrumbs[i]))
+            {
+                case LeaveChoice.Save when page.SaveCommand.CanExecute(null):
+                    await page.SaveCommand.ExecuteAsync(null);
+                    if (page.IsDirty)
+                    {
+                        return false;
+                    }
+
+                    break;
+                case LeaveChoice.DontSave:
+                    page.DiscardCommand.Execute(null);
+                    break;
+                default:
+                    return false;
+            }
+        }
+
+        return true;
+    }
+
     public void OpenSubPage(string title, ViewModelBase page)
     {
         _pages.Add(page);
@@ -240,7 +295,13 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     }
 
     [RelayCommand]
-    private void BackToStart() => BackToStartRequested?.Invoke(this, EventArgs.Empty);
+    private async Task BackToStartAsync()
+    {
+        if (await CanLeaveAsync(0))
+        {
+            BackToStartRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     private void ReadDriveSpace()
     {

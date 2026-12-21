@@ -245,7 +245,7 @@ public sealed partial class PaletteLayerRowViewModel : ViewModelBase
     private bool CanUndo() => IsEditable && IsChanged;
 }
 
-public sealed partial class PaletteEditorViewModel : ViewModelBase
+public sealed partial class PaletteEditorViewModel : ViewModelBase, IUnsavedChanges
 {
     private readonly PalettesViewModel _owner;
     private GbPalette? _beforeLink;
