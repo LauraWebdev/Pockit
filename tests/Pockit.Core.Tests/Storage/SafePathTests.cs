@@ -20,6 +20,7 @@ public class SafePathTests
     [InlineData(".")]
     [InlineData("..")]
     [InlineData("../Settings/a.json")]
+    [InlineData(@"..\Settings\a.json")]
     [InlineData("../Presets2/a.json")]
     public void Combine_RefusesPathsOutsideTheFolder(string relativePath)
     {

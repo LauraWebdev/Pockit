@@ -8,7 +8,8 @@ public static class SafePath
     /// <exception cref="ArgumentException">The path leaves the folder, or is the folder itself</exception>
     public static string Combine(string folder, string relativePath)
     {
-        var full = Path.GetFullPath(Path.Combine(folder, relativePath.Replace('/', Path.DirectorySeparatorChar)));
+        var normalized = relativePath.Replace('\\', '/').Replace('/', Path.DirectorySeparatorChar);
+        var full = Path.GetFullPath(Path.Combine(folder, normalized));
         if (!IsInside(folder, full))
         {
             throw new ArgumentException($"'{relativePath}' is outside of {folder}.", nameof(relativePath));
