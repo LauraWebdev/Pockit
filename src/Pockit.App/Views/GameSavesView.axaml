@@ -141,9 +141,9 @@
                                             <ic:SymbolIcon Symbol="FolderOpen" />
                                         </MenuItem.Icon>
                                     </MenuItem>
-                                    <MenuItem Header="Change backup folder" Command="{Binding ChangeBackupFolderCommand}">
+                                    <MenuItem Header="Change backup folder" Command="{Binding ShowBackupSettingsCommand}">
                                         <MenuItem.Icon>
-                                            <ic:SymbolIcon Symbol="FolderSwap" />
+                                            <ic:SymbolIcon Symbol="Settings" />
                                         </MenuItem.Icon>
                                     </MenuItem>
                                 </MenuFlyout>

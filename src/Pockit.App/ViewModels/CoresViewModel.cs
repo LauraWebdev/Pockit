@@ -795,9 +795,11 @@ public sealed partial class CoresViewModel : ViewModelBase
     }
 }
 
-/// <summary>Shows sub pages</summary>
+/// <summary>Shows sub pages and sections</summary>
 public interface IPageHost
 {
+    void Navigate(string section);
+
     void OpenSubPage(string title, ViewModelBase page);
 
     void CloseSubPage(ViewModelBase page);

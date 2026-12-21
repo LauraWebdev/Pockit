@@ -17,8 +17,7 @@ namespace Pockit.App.ViewModels;
 /// <summary>What the Saves page needs</summary>
 /// <param name="OpenFolder">Opens the file manager</param>
 /// <param name="Time">Current time</param>
-/// <param name="DefaultBackupFolder">Path where backups should be written</param>
-public sealed record SaveServices(ISaveDialogs Dialogs, Func<string, Task> OpenFolder, TimeProvider Time, string DefaultBackupFolder);
+public sealed record SaveServices(ISaveDialogs Dialogs, Func<string, Task> OpenFolder, TimeProvider Time);
 
 public sealed record SaveSortOption(string Name, Func<IEnumerable<SaveRowViewModel>, IEnumerable<SaveRowViewModel>> Apply)
 {
@@ -57,6 +56,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
         Services = services;
         Notice = new NoticeViewModel(services.OpenFolder);
         _settings = settings;
+        _settings.BackupFolderChanged += (_, _) => OnBackupFolderChanged();
 
         var byName = StringComparer.CurrentCultureIgnoreCase;
         SortOptions =
@@ -84,7 +84,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
 
     public IReadOnlyList<SaveRowViewModel> All => _rows;
 
-    public string BackupFolder => _settings.SaveBackupFolder ?? Services.DefaultBackupFolder;
+    public string BackupFolder => _settings.BackupFolder;
 
     public SaveBackupStore Store => new(BackupFolder);
 
@@ -413,18 +413,15 @@ public sealed partial class GameSavesViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private async Task ChangeBackupFolderAsync()
-    {
-        var old = BackupFolder;
-        if (await Services.Dialogs.PickSaveFolderAsync("Choose where to keep the versions of your saves") is not { } folder
-            || string.Equals(Path.GetFullPath(folder), Path.GetFullPath(old), StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
+    private void ShowBackupSettings() => Host?.Navigate("Settings");
 
-        _settings.SetSaveBackupFolder(folder);
-        await LoadAsync();
-        Notice.Show("Changed the backup folder", $"New versions go to {folder}. The versions in {old} are not moved.", folder);
+    private void OnBackupFolderChanged()
+    {
+        OnPropertyChanged(nameof(BackupFolder));
+        if (_firstLoad is not null)
+        {
+            _ = LoadAsync();
+        }
     }
 
     [RelayCommand]
@@ -525,7 +522,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
         IsEmpty = _rows.Count == 0 && !IsLoading;
     }
 
-    internal static SaveServices DesignServices() => new(new NoDialogs(), _ => Task.CompletedTask, TimeProvider.System, @"C:\Users\You\Documents\Pockit\Save backups");
+    internal static SaveServices DesignServices() => new(new NoDialogs(), _ => Task.CompletedTask, TimeProvider.System);
 
     private sealed class NoDialogs : ISaveDialogs
     {

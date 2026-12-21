@@ -410,6 +410,10 @@ public sealed class PlatformDetailViewModelTests : IDisposable
         public void CloseSubPage(ViewModelBase page) => Pages.Remove(page);
 
         public void RenameSubPage(ViewModelBase page, string title) => Titles[Pages.IndexOf(page)] = title;
+
+        public void Navigate(string section)
+        {
+        }
     }
 }
 

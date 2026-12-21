@@ -579,5 +579,9 @@ public sealed class PalettesViewModelTests : IDisposable
         }
 
         public void RenameSubPage(ViewModelBase page, string title) => Titles[Pages.IndexOf(page)] = title;
+
+        public void Navigate(string section)
+        {
+        }
     }
 }

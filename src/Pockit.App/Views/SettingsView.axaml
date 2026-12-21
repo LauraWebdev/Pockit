@@ -3,6 +3,7 @@
              xmlns:vm="using:Pockit.App.ViewModels"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:icf="using:FluentIcons.Avalonia.Fluent.Markup"
+             xmlns:c="using:Pockit.App.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="500"
@@ -137,6 +138,28 @@
                                       AutomationProperties.Name="Also save palettes as .gbp" />
                     </ui:FASettingsExpander.Footer>
                 </ui:FASettingsExpander>
+
+                <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Saves" />
+
+                <ui:FASettingsExpander Header="Backup folder"
+                                       Description="{Binding BackupFolder}"
+                                       IconSource="{icf:SymbolIconSource Symbol=History}">
+                    <ui:FASettingsExpander.Footer>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="Reset" Command="{Binding ResetBackupFolderCommand}" IsVisible="{Binding HasCustomBackupFolder}"
+                                    ToolTip.Tip="Keep new versions in the default folder again" />
+                            <Button Content="Change folder" Command="{Binding ChangeBackupFolderCommand}"
+                                    ToolTip.Tip="Choose where to keep the versions of your saves" />
+                        </StackPanel>
+                    </ui:FASettingsExpander.Footer>
+                </ui:FASettingsExpander>
+                <c:StackedInfoBar Severity="Success" Heading="{Binding Notice.Title}" Text="{Binding Notice.Message}"
+                                  IsOpen="{Binding Notice.IsOpen, Mode=TwoWay}" IsClosable="True" Margin="0,4,0,0"
+                                  AutomationProperties.LiveSetting="Polite">
+                    <c:StackedInfoBar.Actions>
+                        <Button Content="Open folder" Command="{Binding Notice.OpenFolderCommand}" IsVisible="{Binding Notice.HasFolder}" />
+                    </c:StackedInfoBar.Actions>
+                </c:StackedInfoBar>
 
                 <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Data" />
 

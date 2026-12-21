@@ -90,7 +90,7 @@ public sealed class CoresTestEnvironment : IDisposable
         var http = Handler.CreateClient();
         var api = new CachedApiClient(http, new ApiCache(Path.Combine(_temp.Path, "cache")), TimeProvider.System);
         Settings = new SettingsViewModel(new AppSettingsStore(Path.Combine(_temp.Path, "settings.json")), new AppSettings(), _ => { }, _temp.Path,
-            _ => Task.CompletedTask);
+            Path.Combine(_temp.Path, "save backups"), path => { OpenedFolders.Add(path); return Task.CompletedTask; });
         var catalog = new CoreCatalogClient(api);
         Services = new CoreServices(catalog, new AiCheckClient(api), new GitHubClient(api, () => null),
             new CoreReleaseInstaller(new FileDownloader(http), Path.Combine(_temp.Path, "downloads")), new CoreImages(catalog), Dialogs,
@@ -113,9 +113,9 @@ public sealed class CoresTestEnvironment : IDisposable
 
     public ScreenshotsViewModel CreateScreenshots() => new(Paths, ScreenshotServices);
 
-    public string BackupFolder => Path.Combine(_temp.Path, "save backups");
+    public string BackupFolder => Settings.BackupFolder;
 
-    public SaveServices SaveServices => new(Dialogs, path => { OpenedFolders.Add(path); return Task.CompletedTask; }, Time, BackupFolder);
+    public SaveServices SaveServices => new(Dialogs, path => { OpenedFolders.Add(path); return Task.CompletedTask; }, Time);
 
     public SavesViewModel CreateSaves() => new(Paths, SaveServices, Settings);
 

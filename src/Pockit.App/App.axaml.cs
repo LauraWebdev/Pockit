@@ -58,7 +58,7 @@ public partial class App : Application
             var settingsStore = new AppSettingsStore(AppPaths.SettingsFile);
             var settings = settingsStore.Load();
             ApplyTheme(settings.Theme);
-            _settings = new SettingsViewModel(settingsStore, settings, ApplyTheme, AppPaths.DataFolder, OpenFolderAsync);
+            _settings = new SettingsViewModel(settingsStore, settings, ApplyTheme, AppPaths.DataFolder, AppPaths.SaveBackupsFolder, OpenFolderAsync);
 
             // Reusable Http client for all APIs
             var http = CreateHttpClient();
@@ -112,7 +112,7 @@ public partial class App : Application
         var screenshots = new ScreenshotsViewModel(paths, new ScreenshotServices(dialogs, OpenFolderAsync,
             picture => mainWindow.Clipboard?.SetBitmapAsync(picture) ?? Task.CompletedTask,
             files => CopyFilesAsync(mainWindow, files), TimeProvider.System));
-        var saves = new SavesViewModel(paths, new SaveServices(dialogs, OpenFolderAsync, TimeProvider.System, AppPaths.SaveBackupsFolder), _settings!);
+        var saves = new SavesViewModel(paths, new SaveServices(dialogs, OpenFolderAsync, TimeProvider.System), _settings!);
         var main = new MainViewModel(folder, _settings!, firmware, cores, platforms, palettes, screenshots, saves) { AskToLeave = dialogs.AskToLeaveAsync };
         mainWindow.DataContext = main;
         main.BackToStartRequested += (_, _) => SwitchTo(mainWindow, CreateStartWindow());

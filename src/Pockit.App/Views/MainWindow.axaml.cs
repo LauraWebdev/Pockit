@@ -78,6 +78,11 @@ public partial class MainWindow : Window
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(MainViewModel.Header) && _vm is not null)
+        {
+            SelectSection(_vm.Header);
+        }
+
         if (e.PropertyName != nameof(MainViewModel.CurrentPage) || _vm is null)
         {
             return;

@@ -283,22 +283,36 @@ public sealed class GameSavesViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task ChangeBackupFolder_ComparesWithTheNewFolder()
+    public async Task BackupFolder_ChangedInTheSettings_ComparesWithTheNewFolder()
     {
         var vm = await LoadAsync();
         await vm.BackUpNowCommand.ExecuteAsync(null);
 
-        _env.Dialogs.SaveFolder = _export.Path;
-        await vm.ChangeBackupFolderCommand.ExecuteAsync(null);
-        await _env.Settings.LastSave;
+        _env.Settings.SetSaveBackupFolder(_export.Path);
+        await vm.EnsureLoadedAsync();
+        while (vm.IsLoading)
+        {
+            await Task.Delay(10);
+        }
 
         Assert.Equal(_export.Path, vm.BackupFolder);
-        Assert.Equal(_export.Path, _env.Settings.Settings.SaveBackupFolder);
         Assert.Equal("3 saves aren't backed up yet", vm.BackupTitle);
-        Assert.Equal("Changed the backup folder", vm.Notice.Title);
+        Assert.Contains(_export.Path, vm.BackupCaption);
 
         await vm.OpenBackupFolderCommand.ExecuteAsync(null);
         Assert.Equal([_export.Path], _env.OpenedFolders);
+    }
+
+    [AvaloniaFact]
+    public async Task ChangeBackupFolder_ShowsTheSettings()
+    {
+        var vm = await LoadAsync();
+        var host = new FakeHost();
+        vm.Host = host;
+
+        vm.ShowBackupSettingsCommand.Execute(null);
+
+        Assert.Equal(["Settings"], host.Sections);
     }
 
     private sealed class FakeHost : IPageHost
@@ -306,6 +320,10 @@ public sealed class GameSavesViewModelTests : IDisposable
         public List<(string Title, ViewModelBase Page)> Opened { get; } = [];
 
         public List<ViewModelBase> Closed { get; } = [];
+
+        public List<string> Sections { get; } = [];
+
+        public void Navigate(string section) => Sections.Add(section);
 
         public void OpenSubPage(string title, ViewModelBase page) => Opened.Add((title, page));
 

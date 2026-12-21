@@ -131,7 +131,6 @@
             <Setter Property="BorderBrush" Value="Transparent" />
         </Style>
 
-        <!-- Escape clears the search -->
         <Style Selector="TextBox.search">
             <Setter Property="c:SearchBox.ClearOnEscape" Value="True" />
         </Style>

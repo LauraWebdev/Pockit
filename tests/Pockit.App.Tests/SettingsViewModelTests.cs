@@ -16,8 +16,13 @@ public sealed class SettingsViewModelTests : IDisposable
     private AppSettingsStore Store => new(Path.Combine(_temp.Path, "settings.json"));
 
     private SettingsViewModel Create(AppTheme theme = AppTheme.System, string? dataFolder = null) => new(
-        Store, new AppSettings { Theme = theme }, _applied.Add, dataFolder ?? _temp.Path,
+        Store, new AppSettings { Theme = theme }, _applied.Add, dataFolder ?? _temp.Path, Path.Combine(_temp.Path, "Save backups"),
         path => { _opened.Add(path); return Task.CompletedTask; });
+
+    private sealed class FakeFolderPicker(string? folder) : Pockit.App.Services.IFolderPicker
+    {
+        public Task<string?> PickFolderAsync(string title) => Task.FromResult(folder);
+    }
 
     [Fact]
     public void StartsWithTheLoadedTheme_WithoutApplyingOrSavingIt()
@@ -124,5 +129,61 @@ public sealed class SettingsViewModelTests : IDisposable
 
         Assert.Equal(_temp.Path, vm.SaveBackupFolder);
         Assert.Equal(_temp.Path, Store.Load().SaveBackupFolder);
+    }
+
+    [Fact]
+    public async Task ChangeBackupFolder_SavesItAndTellsTheSavesPage()
+    {
+        var vm = Create();
+        var changed = 0;
+        vm.BackupFolderChanged += (_, _) => changed++;
+        Assert.Equal(Path.Combine(_temp.Path, "Save backups"), vm.BackupFolder);
+
+        // Cancel, then the same folder again
+        vm.FolderPicker = new FakeFolderPicker(null);
+        await vm.ChangeBackupFolderCommand.ExecuteAsync(null);
+        vm.FolderPicker = new FakeFolderPicker(Path.Combine(_temp.Path, "save backups"));
+        await vm.ChangeBackupFolderCommand.ExecuteAsync(null);
+        Assert.Equal(0, changed);
+        Assert.False(vm.Notice.IsOpen);
+
+        var folder = Path.Combine(_temp.Path, "Elsewhere");
+        vm.FolderPicker = new FakeFolderPicker(folder);
+        await vm.ChangeBackupFolderCommand.ExecuteAsync(null);
+        await vm.LastSave;
+
+        Assert.Equal(1, changed);
+        Assert.Equal(folder, vm.BackupFolder);
+        Assert.Equal(folder, Store.Load().SaveBackupFolder);
+        Assert.Equal("Changed the backup folder", vm.Notice.Title);
+        Assert.Contains("are not moved", vm.Notice.Message);
+
+        await vm.Notice.OpenFolderCommand.ExecuteAsync(null);
+        Assert.Equal([folder], _opened);
+    }
+
+    [Fact]
+    public async Task ResetBackupFolder_GoesBackToTheDefault()
+    {
+        var vm = Create();
+        var changed = 0;
+        vm.BackupFolderChanged += (_, _) => changed++;
+        Assert.False(vm.HasCustomBackupFolder);
+        Assert.False(vm.ResetBackupFolderCommand.CanExecute(null));
+
+        var folder = Path.Combine(_temp.Path, "Elsewhere");
+        vm.SetSaveBackupFolder(folder);
+        Assert.True(vm.HasCustomBackupFolder);
+        Assert.True(vm.ResetBackupFolderCommand.CanExecute(null));
+
+        vm.ResetBackupFolderCommand.Execute(null);
+        await vm.LastSave;
+
+        Assert.Equal(2, changed);
+        Assert.False(vm.HasCustomBackupFolder);
+        Assert.Equal(Path.Combine(_temp.Path, "Save backups"), vm.BackupFolder);
+        Assert.Null(Store.Load().SaveBackupFolder);
+        Assert.Equal("Reset the backup folder", vm.Notice.Title);
+        Assert.Contains(folder, vm.Notice.Message);
     }
 }

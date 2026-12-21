@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Pockit.App.Services;
 using Pockit.Core.Platforms;
 using Pockit.Core.Settings;
 
@@ -49,11 +50,12 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly AppSettingsStore _store;
     private readonly Action<AppTheme> _applyTheme;
     private readonly Func<string, Task> _openFolder;
+    private readonly string _defaultBackupFolder;
     private readonly bool _ready;
     private AppSettings _settings;
 
     public SettingsViewModel() : this(new AppSettingsStore("design-time.json"), new AppSettings(), _ => { },
-        @"C:\Users\You\AppData\Roaming\Pockit", _ => Task.CompletedTask)
+        @"C:\Users\You\AppData\Roaming\Pockit", @"C:\Users\You\Documents\Pockit\Save backups", _ => Task.CompletedTask)
     {
     }
 
@@ -61,13 +63,17 @@ public sealed partial class SettingsViewModel : ViewModelBase
     /// <param name="settings">The settings loaded at startup, already applied</param>
     /// <param name="applyTheme">Switches the app theme</param>
     /// <param name="dataFolder">The data folder</param>
+    /// <param name="defaultBackupFolder">The saves backup folder</param>
     /// <param name="openFolder">Shows a folder in the system's file manager</param>
-    public SettingsViewModel(AppSettingsStore store, AppSettings settings, Action<AppTheme> applyTheme, string dataFolder, Func<string, Task> openFolder)
+    public SettingsViewModel(AppSettingsStore store, AppSettings settings, Action<AppTheme> applyTheme, string dataFolder, string defaultBackupFolder,
+        Func<string, Task> openFolder)
     {
         _store = store;
         _settings = settings;
         _applyTheme = applyTheme;
         _openFolder = openFolder;
+        _defaultBackupFolder = defaultBackupFolder;
+        Notice = new NoticeViewModel(openFolder);
         DataFolder = dataFolder;
         SelectedTheme = ThemeOptions.First(o => o.Value == settings.Theme);
         HasGitHubToken = SecretProtector.Unprotect(settings.GitHubToken) is not null;
@@ -89,6 +95,12 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public event EventHandler? HiddenCoresChanged;
 
     public event EventHandler? PackSourcesChanged;
+
+    public event EventHandler? BackupFolderChanged;
+
+    public IFolderPicker? FolderPicker { get; set; }
+
+    public NoticeViewModel Notice { get; }
 
     public IReadOnlyList<ThemeOption> ThemeOptions { get; } =
     [
@@ -286,6 +298,10 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     public string? SaveBackupFolder => _settings.SaveBackupFolder;
 
+    public string BackupFolder => _settings.SaveBackupFolder ?? _defaultBackupFolder;
+
+    public bool HasCustomBackupFolder => _settings.SaveBackupFolder is not null;
+
     public void SetSaveBackupFolder(string? folder)
     {
         if (folder == _settings.SaveBackupFolder)
@@ -295,6 +311,33 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
         _settings = _settings with { SaveBackupFolder = folder };
         LastSave = SaveAsync();
+        OnPropertyChanged(nameof(SaveBackupFolder));
+        OnPropertyChanged(nameof(BackupFolder));
+        OnPropertyChanged(nameof(HasCustomBackupFolder));
+        ResetBackupFolderCommand.NotifyCanExecuteChanged();
+        BackupFolderChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    [RelayCommand]
+    private async Task ChangeBackupFolderAsync()
+    {
+        var old = BackupFolder;
+        if (FolderPicker is null || await FolderPicker.PickFolderAsync("Choose where to keep the versions of your saves") is not { } folder
+            || string.Equals(Path.GetFullPath(folder), Path.GetFullPath(old), StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        SetSaveBackupFolder(folder);
+        Notice.Show("Changed the backup folder", $"New versions go to {folder}. The versions in {old} are not moved.", folder);
+    }
+
+    [RelayCommand(CanExecute = nameof(HasCustomBackupFolder))]
+    private void ResetBackupFolder()
+    {
+        var old = BackupFolder;
+        SetSaveBackupFolder(null);
+        Notice.Show("Reset the backup folder", $"New versions go to {BackupFolder} again. The versions in {old} are not moved.", BackupFolder);
     }
 
     [RelayCommand]
