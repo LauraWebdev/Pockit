@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -78,15 +79,37 @@ public sealed class PlatformsViewTests : IDisposable
         await vm.LoadAsync();
         var window = Show(new PlatformDetailView { DataContext = vm }, height: 1800);
         var save = window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Save");
+        Assert.False(save.IsEffectivelyVisible);
         Assert.False(save.IsEffectivelyEnabled);
 
         var name = window.GetVisualDescendants().OfType<TextBox>().Single(t => Avalonia.Automation.AutomationProperties.GetName(t) == "Name");
         name.Focus();
         window.KeyTextInput("!");
         Dispatcher.UIThread.RunJobs();
+        Screenshot(window, "platform-detail-changed");
 
         Assert.True(name.IsFocused);
+        Assert.True(save.IsEffectivelyVisible);
         Assert.True(save.IsEffectivelyEnabled);
+        Assert.Contains("Unsaved changes. Saving writes the details to the card.", VisibleTexts(window));
+    }
+
+    [AvaloniaFact]
+    public async Task Detail_CtrlS_Saves()
+    {
+        var list = _env.CreatePlatforms();
+        await list.LoadAsync();
+        var vm = new PlatformDetailViewModel(list, list.Platforms.Single(p => p.Id == "snes"));
+        await vm.LoadAsync();
+        var window = Show(new PlatformDetailView { DataContext = vm }, height: 1800);
+
+        vm.Name = "Super Famicom";
+        Dispatcher.UIThread.RunJobs();
+        window.KeyPress(Key.S, RawInputModifiers.Control, PhysicalKey.S, "s");
+        await SettleAsync();
+
+        Assert.False(vm.IsDirty);
+        Assert.Equal("Super Famicom", (await PlatformInfo.LoadAsync(_env.Paths, "snes"))!.Name);
     }
 
     [AvaloniaFact]
