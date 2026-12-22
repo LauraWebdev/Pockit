@@ -26,7 +26,7 @@ namespace Pockit.App.ViewModels;
 public sealed record CoreServices(CoreCatalogClient Catalog, AiCheckClient Ai, GitHubClient GitHub, CoreReleaseInstaller Releases, CoreImages Images, ICoreDialogs Dialogs,
     Func<Uri, Task> OpenUri, Func<string, Task> OpenFolder);
 
-public sealed partial class CoresViewModel : ViewModelBase
+public sealed partial class CoresViewModel : PageViewModel
 {
     public const string AllCategories = "All";
 
@@ -70,11 +70,11 @@ public sealed partial class CoresViewModel : ViewModelBase
     /// <param name="services">Clients and dialogs</param>
     /// <param name="settings">Holds hidden cores</param>
     public CoresViewModel(PocketPaths paths, DeviceInfo device, CoreServices services, SettingsViewModel settings)
+        : base(paths.Root, new NoticeViewModel(services.OpenFolder))
     {
         Paths = paths;
         Device = device;
         Services = services;
-        Notice = new NoticeViewModel(services.OpenFolder);
         Stale = new StaleListViewModel("the openFPGA core library", () => LoadAsync(refresh: true));
         _settings = settings;
         _settings.HiddenCoresChanged += (_, _) => Rebuild();
@@ -215,17 +215,6 @@ public sealed partial class CoresViewModel : ViewModelBase
     public partial bool IsSearchEmpty { get; private set; }
 
     // Message bars
-
-    [ObservableProperty]
-    public partial bool IsErrorOpen { get; set; }
-
-    [ObservableProperty]
-    public partial string? ErrorTitle { get; private set; }
-
-    [ObservableProperty]
-    public partial string? ErrorMessage { get; private set; }
-
-    public NoticeViewModel Notice { get; }
 
     public StaleListViewModel Stale { get; }
 
@@ -590,7 +579,7 @@ public sealed partial class CoresViewModel : ViewModelBase
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             Installed = [];
-            ShowError("Can't read the card", $"Pockit couldn't read {Paths.Cores}. Check that the card is inserted and choose \"Check again\".");
+            ShowError(ReadErrorTitle, $"Pockit couldn't read {Paths.Cores}. Check that the card is inserted and choose \"Check again\".");
         }
 
         // Prefer Platforms on the card over the library
@@ -751,18 +740,7 @@ public sealed partial class CoresViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsBusy));
     }
 
-    internal void ShowError(string title, string message)
-    {
-        ErrorTitle = title;
-        ErrorMessage = message;
-        IsErrorOpen = true;
-    }
-
-    private const string CardErrorTitle = "Can't write to the card";
-
-    private string CardErrorMessage => $"Pockit couldn't change files on {Paths.Root}. Check that the card is inserted, isn't write-protected and has enough free space.";
-
-    internal void ShowCardError() => ShowError(CardErrorTitle, CardErrorMessage);
+    protected override string CardErrorMessage => $"Pockit couldn't change files on {Paths.Root}. Check that the card is inserted, isn't write-protected and has enough free space.";
 
     private static CoreServices DesignServices()
     {

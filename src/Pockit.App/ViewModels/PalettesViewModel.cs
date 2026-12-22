@@ -23,7 +23,7 @@ namespace Pockit.App.ViewModels;
 /// <param name="PasteText">Reads text from the clipboard, <see langword="null"/> when there is none</param>
 public sealed record PaletteServices(PaletteCatalogClient Catalog, IPaletteDialogs Dialogs, Func<string, Task> OpenFolder, Func<Uri, Task> OpenUri, Func<string, Task> CopyText, Func<Task<string?>> PasteText);
 
-public sealed partial class PalettesViewModel : ViewModelBase
+public sealed partial class PalettesViewModel : PageViewModel
 {
     public const string AllFolders = "All folders";
 
@@ -48,10 +48,10 @@ public sealed partial class PalettesViewModel : ViewModelBase
     /// <param name="services">Clients and dialogs</param>
     /// <param name="settings">Says whether to write .gbp files</param>
     public PalettesViewModel(PocketPaths paths, PaletteServices services, SettingsViewModel settings)
+        : base(paths.Root, new NoticeViewModel(services.OpenFolder))
     {
         Library = new PaletteLibrary(paths);
         Services = services;
-        Notice = new NoticeViewModel(services.OpenFolder);
         _settings = settings;
         SortOptions =
         [
@@ -127,17 +127,6 @@ public sealed partial class PalettesViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IsInfoOpen { get; set; } = true;
 
-    [ObservableProperty]
-    public partial bool IsErrorOpen { get; set; }
-
-    [ObservableProperty]
-    public partial string? ErrorTitle { get; private set; }
-
-    [ObservableProperty]
-    public partial string? ErrorMessage { get; private set; }
-
-    public NoticeViewModel Notice { get; }
-
     public Task EnsureLoadedAsync() => _firstLoad ??= LoadAsync();
 
     /// <summary>Reads the palettes from the card</summary>
@@ -162,7 +151,7 @@ public sealed partial class PalettesViewModel : ViewModelBase
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 _items = [];
-                ShowError("Can't read the card", $"Pockit couldn't read {Library.FolderPath}. Check that the card is inserted.");
+                ShowError(ReadErrorTitle, $"Pockit couldn't read {Library.FolderPath}. Check that the card is inserted.");
             }
 
             Rebuild();
@@ -320,15 +309,6 @@ public sealed partial class PalettesViewModel : ViewModelBase
             ShowCardError();
         }
     }
-
-    internal void ShowError(string title, string message)
-    {
-        ErrorTitle = title;
-        ErrorMessage = message;
-        IsErrorOpen = true;
-    }
-
-    internal void ShowCardError() => ShowError("Can't write to the card", $"Pockit couldn't change files on {Library.Paths.Root}. Check that the card is inserted and isn't write-protected.");
 
     // Commands
 

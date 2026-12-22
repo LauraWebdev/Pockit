@@ -15,7 +15,7 @@ using Pockit.Core.Platforms;
 namespace Pockit.App.ViewModels;
 
 /// <summary>The detail page of a platform</summary>
-public sealed partial class PlatformDetailViewModel : ViewModelBase, IUnsavedChanges
+public sealed partial class PlatformDetailViewModel : PageViewModel, IUnsavedChanges
 {
     private readonly PlatformsViewModel _owner;
     private bool _showing;
@@ -30,7 +30,7 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase, IUnsavedCha
         HasCores = true;
     }
 
-    public PlatformDetailViewModel(PlatformsViewModel owner, PlatformInfo platform)
+    public PlatformDetailViewModel(PlatformsViewModel owner, PlatformInfo platform) : base(owner.Paths.Root, owner.Notice)
     {
         _owner = owner;
         Platform = platform;
@@ -55,17 +55,6 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase, IUnsavedCha
 
     [ObservableProperty]
     public partial Bitmap? Banner { get; private set; }
-
-    public NoticeViewModel Notice => _owner.Notice;
-
-    [ObservableProperty]
-    public partial bool IsErrorOpen { get; set; }
-
-    [ObservableProperty]
-    public partial string? ErrorTitle { get; private set; }
-
-    [ObservableProperty]
-    public partial string? ErrorMessage { get; private set; }
 
     // Games
 
@@ -155,7 +144,7 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase, IUnsavedCha
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            ShowError("Can't read the card", $"Pockit couldn't read the games of {Title}. Check that the card is inserted.");
+            ShowError(ReadErrorTitle, $"Pockit couldn't read the games of {Title}. Check that the card is inserted.");
         }
     }
 
@@ -421,13 +410,4 @@ public sealed partial class PlatformDetailViewModel : ViewModelBase, IUnsavedCha
 
     private static bool Same(string? a, string? b) => string.Equals(a?.Trim() ?? "", b?.Trim() ?? "", StringComparison.Ordinal);
 
-    private void ShowError(string title, string message)
-    {
-        ErrorTitle = title;
-        ErrorMessage = message;
-        IsErrorOpen = true;
-    }
-
-    private void ShowCardError() =>
-        ShowError("Can't write to the card", $"Pockit couldn't change files on {_owner.Paths.Root}. Check that the card is inserted and isn't write-protected.");
 }

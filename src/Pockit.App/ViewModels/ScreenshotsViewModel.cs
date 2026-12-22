@@ -51,7 +51,7 @@ public sealed record ScreenshotSortOption(string Name, ScreenshotSort Value)
     public override string ToString() => Name;
 }
 
-public sealed partial class ScreenshotsViewModel : ViewModelBase, IStepBack
+public sealed partial class ScreenshotsViewModel : PageViewModel, IStepBack
 {
     public const string AllPlatforms = "All platforms";
 
@@ -94,10 +94,10 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase, IStepBack
     /// <param name="paths">The card</param>
     /// <param name="services">Dialogs and the clipboard</param>
     public ScreenshotsViewModel(PocketPaths paths, ScreenshotServices services)
+        : base(paths.Root, new NoticeViewModel(services.OpenFolder))
     {
         Library = new ScreenshotLibrary(paths);
         Services = services;
-        Notice = new NoticeViewModel(services.OpenFolder);
         ExportAll = Choices(ExportAllHeading, []);
         ExportSelection = Choices(ExportSelectionHeading, []);
     }
@@ -192,17 +192,6 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase, IStepBack
 
     // Message bars
 
-    [ObservableProperty]
-    public partial bool IsErrorOpen { get; set; }
-
-    [ObservableProperty]
-    public partial string? ErrorTitle { get; private set; }
-
-    [ObservableProperty]
-    public partial string? ErrorMessage { get; private set; }
-
-    public NoticeViewModel Notice { get; }
-
     public static string CountText(int count) => count == 1 ? "1 screenshot" : string.Create(CultureInfo.CurrentCulture, $"{count} screenshots");
 
     public Task EnsureLoadedAsync() => _firstLoad ??= LoadAsync();
@@ -228,7 +217,7 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase, IStepBack
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 _items = [];
-                ShowError("Can't read the card", $"Pockit couldn't read {Library.FolderPath}. Check that the card is inserted.");
+                ShowError(ReadErrorTitle, $"Pockit couldn't read {Library.FolderPath}. Check that the card is inserted.");
             }
 
             Viewer = null;
@@ -380,15 +369,6 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase, IStepBack
 
         ExportSelection = Choices(ExportSelectionHeading, selected);
     }
-
-    internal void ShowError(string title, string message)
-    {
-        ErrorTitle = title;
-        ErrorMessage = message;
-        IsErrorOpen = true;
-    }
-
-    internal void ShowCardError() => ShowError("Can't write to the card", $"Pockit couldn't change files on {Library.Paths.Root}. Check that the card is inserted and isn't write-protected.");
 
     internal ScreenshotExportChoices Choices(Func<int, string> heading, IReadOnlyList<ScreenshotItemViewModel> items)
     {

@@ -24,7 +24,7 @@ public sealed record PlatformServices(PlatformPackClient Packs, CoreImages Image
 public sealed record PlatformShowOption(string Name, Func<PlatformRowViewModel, bool> Matches);
 
 /// <summary>The platforms in <c>Platforms</c> and <c>Platforms/_archive</c></summary>
-public sealed partial class PlatformsViewModel : ViewModelBase
+public sealed partial class PlatformsViewModel : PageViewModel
 {
     public const string AllCategories = "All";
     public const string Uncategorised = "Uncategorised";
@@ -62,10 +62,10 @@ public sealed partial class PlatformsViewModel : ViewModelBase
     /// <param name="settings">Holds the pack sources</param>
     /// <param name="cores">Opens core pages</param>
     public PlatformsViewModel(PocketPaths paths, PlatformServices services, SettingsViewModel settings, CoresViewModel cores)
+        : base(paths.Root, new NoticeViewModel(services.OpenFolder))
     {
         Paths = paths;
         Services = services;
-        Notice = new NoticeViewModel(services.OpenFolder);
         _settings = settings;
         _cores = cores;
         _settings.PackSourcesChanged += (_, _) => _packs = null;
@@ -149,17 +149,6 @@ public sealed partial class PlatformsViewModel : ViewModelBase
     // Message bars
 
     [ObservableProperty]
-    public partial bool IsErrorOpen { get; set; }
-
-    [ObservableProperty]
-    public partial string? ErrorTitle { get; private set; }
-
-    [ObservableProperty]
-    public partial string? ErrorMessage { get; private set; }
-
-    public NoticeViewModel Notice { get; }
-
-    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CorelessTitle))]
     [NotifyCanExecuteChangedFor(nameof(RemoveCorelessCommand))]
     public partial int CorelessCount { get; private set; }
@@ -201,16 +190,18 @@ public sealed partial class PlatformsViewModel : ViewModelBase
                 Installed = await Task.Run(() => InstalledCore.LoadAllAsync(Paths));
                 Platforms = await Task.Run(() => PlatformInfo.LoadAllAsync(Paths));
 
-                if (_readFailed)
+                // Other errors stay, like one from removing platforms
+                if (_readFailed && ErrorTitle == ReadErrorTitle)
                 {
                     IsErrorOpen = false;
-                    _readFailed = false;
                 }
+
+                _readFailed = false;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 Platforms = [];
-                ShowError("Can't read the card", $"Pockit couldn't read {Paths.Platforms}. Check that the card is inserted.");
+                ShowError(ReadErrorTitle, $"Pockit couldn't read {Paths.Platforms}. Check that the card is inserted.");
                 _readFailed = true;
             }
 
@@ -415,16 +406,6 @@ public sealed partial class PlatformsViewModel : ViewModelBase
             _detailsCancel = null;
         }
     }
-
-    internal void ShowError(string title, string message)
-    {
-        _readFailed = false;
-        ErrorTitle = title;
-        ErrorMessage = message;
-        IsErrorOpen = true;
-    }
-
-    internal void ShowCardError() => ShowError("Can't write to the card", $"Pockit couldn't change files on {Paths.Root}. Check that the card is inserted and isn't write-protected.");
 
     private static PlatformServices DesignServices()
     {

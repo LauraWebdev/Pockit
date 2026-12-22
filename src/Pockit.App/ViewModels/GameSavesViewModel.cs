@@ -19,7 +19,7 @@ namespace Pockit.App.ViewModels;
 /// <param name="Time">Current time</param>
 public sealed record SaveServices(ISaveDialogs Dialogs, Func<string, Task> OpenFolder, TimeProvider Time);
 
-public sealed partial class GameSavesViewModel : ViewModelBase
+public sealed partial class GameSavesViewModel : PageViewModel
 {
     public const string AllPlatforms = "All platforms";
 
@@ -45,11 +45,11 @@ public sealed partial class GameSavesViewModel : ViewModelBase
     }
 
     public GameSavesViewModel(PocketPaths paths, SaveServices services, SettingsViewModel settings)
+        : base(paths.Root, new NoticeViewModel(services.OpenFolder))
     {
         Paths = paths;
         Library = new SaveLibrary(paths);
         Services = services;
-        Notice = new NoticeViewModel(services.OpenFolder);
         _settings = settings;
         _settings.BackupFolderChanged += (_, _) => OnBackupFolderChanged();
 
@@ -151,17 +151,6 @@ public sealed partial class GameSavesViewModel : ViewModelBase
 
     // Message bars
 
-    [ObservableProperty]
-    public partial bool IsErrorOpen { get; set; }
-
-    [ObservableProperty]
-    public partial string? ErrorTitle { get; private set; }
-
-    [ObservableProperty]
-    public partial string? ErrorMessage { get; private set; }
-
-    public NoticeViewModel Notice { get; }
-
     public Task EnsureLoadedAsync() => _firstLoad ??= LoadAsync();
 
     [RelayCommand]
@@ -211,7 +200,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 _rows = [];
-                ShowError("Can't read the card", $"Pockit couldn't read {Library.FolderPath}. Check that the card is inserted.");
+                ShowError(ReadErrorTitle, $"Pockit couldn't read {Library.FolderPath}. Check that the card is inserted.");
             }
 
             Rebuild();
@@ -365,15 +354,6 @@ public sealed partial class GameSavesViewModel : ViewModelBase
     internal DateTimeOffset Local(DateTimeOffset time) => TimeZoneInfo.ConvertTime(time, Services.Time.LocalTimeZone);
 
     internal DateTime Today => Services.Time.GetLocalNow().Date;
-
-    internal void ShowError(string title, string message)
-    {
-        ErrorTitle = title;
-        ErrorMessage = message;
-        IsErrorOpen = true;
-    }
-
-    internal void ShowCardError() => ShowError("Can't write to the card", $"Pockit couldn't change files on {Paths.Root}. Check that the card is inserted and isn't write-protected.");
 
     // Commands
 

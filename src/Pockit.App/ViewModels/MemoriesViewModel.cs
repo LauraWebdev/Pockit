@@ -12,7 +12,7 @@ using Pockit.Core.Storage;
 
 namespace Pockit.App.ViewModels;
 
-public sealed partial class MemoriesViewModel : ViewModelBase, IStepBack
+public sealed partial class MemoriesViewModel : PageViewModel, IStepBack
 {
     public const string AllPlatforms = "All platforms";
     public const string CartridgeSubtitle = "Games played from a cartridge";
@@ -38,10 +38,10 @@ public sealed partial class MemoriesViewModel : ViewModelBase, IStepBack
     /// <param name="paths">The card</param>
     /// <param name="services">Dialogs and the clock</param>
     public MemoriesViewModel(PocketPaths paths, SaveServices services)
+        : base(paths.Root, new NoticeViewModel(services.OpenFolder))
     {
         Library = new SaveStateLibrary(paths);
         Services = services;
-        Notice = new NoticeViewModel(services.OpenFolder);
 
         var byName = StringComparer.CurrentCultureIgnoreCase;
         GroupOptions =
@@ -140,17 +140,6 @@ public sealed partial class MemoriesViewModel : ViewModelBase, IStepBack
 
     // Message bars
 
-    [ObservableProperty]
-    public partial bool IsErrorOpen { get; set; }
-
-    [ObservableProperty]
-    public partial string? ErrorTitle { get; private set; }
-
-    [ObservableProperty]
-    public partial string? ErrorMessage { get; private set; }
-
-    public NoticeViewModel Notice { get; }
-
     public static string CountText(int count) => count == 1 ? "1 memory" : string.Create(CultureInfo.CurrentCulture, $"{count} memories");
 
     public Task EnsureLoadedAsync() => _firstLoad ??= LoadAsync();
@@ -178,7 +167,7 @@ public sealed partial class MemoriesViewModel : ViewModelBase, IStepBack
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 _items = [];
-                ShowError("Can't read the card", $"Pockit couldn't read {Library.FolderPath}. Check that the card is inserted.");
+                ShowError(ReadErrorTitle, $"Pockit couldn't read {Library.FolderPath}. Check that the card is inserted.");
             }
 
             Rebuild();
@@ -314,15 +303,6 @@ public sealed partial class MemoriesViewModel : ViewModelBase, IStepBack
     }
 
     internal DateTimeOffset Local(DateTimeOffset time) => TimeZoneInfo.ConvertTime(time, Services.Time.LocalTimeZone);
-
-    internal void ShowError(string title, string message)
-    {
-        ErrorTitle = title;
-        ErrorMessage = message;
-        IsErrorOpen = true;
-    }
-
-    internal void ShowCardError() => ShowError("Can't write to the card", $"Pockit couldn't change files on {Library.Paths.Root}. Check that the card is inserted and isn't write-protected.");
 
     // Commands
 

@@ -18,7 +18,7 @@ using Pockit.Core.Storage;
 namespace Pockit.App.ViewModels;
 
 /// <summary>The firmware page</summary>
-public sealed partial class FirmwareViewModel : ViewModelBase
+public sealed partial class FirmwareViewModel : PageViewModel
 {
     private readonly AnalogueFirmwareClient _client;
     private readonly FirmwareDownloader _downloader;
@@ -54,7 +54,7 @@ public sealed partial class FirmwareViewModel : ViewModelBase
     /// <param name="openUri">Opens a web page in the browser</param>
     /// <param name="confirm">Asks with a title, a message and the action, <see langword="true"/> when the user agrees</param>
     public FirmwareViewModel(string rootPath, DeviceInfo device, AnalogueFirmwareClient client, FirmwareDownloader downloader, Func<Uri, Task> openUri,
-        Func<string, string, string, Task<bool>> confirm)
+        Func<string, string, string, Task<bool>> confirm) : base(rootPath, new NoticeViewModel())
     {
         _client = client;
         _downloader = downloader;
@@ -128,21 +128,10 @@ public sealed partial class FirmwareViewModel : ViewModelBase
     // Message bars
 
     [ObservableProperty]
-    public partial bool IsErrorOpen { get; set; }
-
-    [ObservableProperty]
-    public partial string? ErrorTitle { get; private set; }
-
-    [ObservableProperty]
-    public partial string? ErrorMessage { get; private set; }
-
-    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanRetry))]
     public partial string? RetryText { get; private set; }
 
     public bool CanRetry => RetryText is not null;
-
-    public NoticeViewModel Notice { get; } = new();
 
     [ObservableProperty]
     public partial bool IsReadyOpen { get; set; }
@@ -238,13 +227,7 @@ public sealed partial class FirmwareViewModel : ViewModelBase
         }
     }
 
-    partial void OnIsErrorOpenChanged(bool value)
-    {
-        if (!value)
-        {
-            _retry = null;
-        }
-    }
+    protected override void OnErrorClosed() => _retry = null;
 
     [RelayCommand(CanExecute = nameof(CanCheckAgain))]
     private Task CheckAgainAsync() => LoadAsync(refresh: true);
@@ -490,10 +473,8 @@ public sealed partial class FirmwareViewModel : ViewModelBase
 
     private void ShowError(string title, string message, string? retryText = null, Func<Task>? retry = null)
     {
-        ErrorTitle = title;
-        ErrorMessage = message;
         RetryText = retry is null ? null : retryText;
-        IsErrorOpen = true;
+        base.ShowError(title, message);
         _retry = retry;
     }
 

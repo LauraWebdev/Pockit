@@ -17,7 +17,7 @@ using Pockit.Core.Text;
 namespace Pockit.App.ViewModels;
 
 /// <summary>The detail page of a core</summary>
-public sealed partial class CoreDetailViewModel : ViewModelBase
+public sealed partial class CoreDetailViewModel : PageViewModel
 {
     private const int CollapsedFileCount = 6;
 
@@ -28,7 +28,7 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
     {
     }
 
-    public CoreDetailViewModel(CoresViewModel owner, string coreId)
+    public CoreDetailViewModel(CoresViewModel owner, string coreId) : base(owner.Paths.Root, owner.Notice)
     {
         _owner = owner;
         CoreId = coreId;
@@ -101,15 +101,6 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string? LicenseMessage { get; private set; }
-
-    [ObservableProperty]
-    public partial bool IsErrorOpen { get; set; }
-
-    [ObservableProperty]
-    public partial string? ErrorTitle { get; private set; }
-
-    [ObservableProperty]
-    public partial string? ErrorMessage { get; private set; }
 
     // About
 
@@ -192,8 +183,6 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
     public ObservableCollection<CoreLinkViewModel> Links { get; } = [];
 
     public bool HasLinks => Links.Count > 0;
-
-    public NoticeViewModel Notice => _owner.Notice;
 
     public string UninstallMessage => $"{Title} and its presets and settings will be uninstalled.";
 
@@ -584,13 +573,6 @@ public sealed partial class CoreDetailViewModel : ViewModelBase
         WarningTitle = title;
         WarningMessage = message;
         IsWarningOpen = true;
-    }
-
-    private void ShowError(string title, string message)
-    {
-        ErrorTitle = title;
-        ErrorMessage = message;
-        IsErrorOpen = true;
     }
 
     private static string SponsorSite(Uri url) => url.Host.ToLowerInvariant() switch
