@@ -143,6 +143,21 @@ public sealed class PlatformsViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task ImportImage_NotAPicture_NamesTheProblem()
+    {
+        var vm = await LoadAsync();
+        var detail = new PlatformDetailViewModel(vm, vm.Platforms.Single(p => p.Id == "snes"));
+        _env.Write("notes.png");
+        _env.Dialogs.PictureToPick = _env.Paths.Resolve("notes.png");
+
+        await detail.ImportImageCommand.ExecuteAsync(null);
+
+        Assert.True(detail.IsErrorOpen);
+        Assert.Equal("Can't open the picture", detail.ErrorTitle);
+        Assert.Equal("notes.png can't be opened. Choose a PNG or JPG picture.", detail.ErrorMessage);
+    }
+
+    [AvaloniaFact]
     public async Task RemoveCoreless_KeepsTheErrorAfterReloading()
     {
         var vm = await LoadAsync();

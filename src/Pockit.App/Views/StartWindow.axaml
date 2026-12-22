@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Pockit.App.ViewModels"
+        xmlns:c="using:Pockit.App.Controls"
         xmlns:ui="using:FluentAvalonia.UI.Controls"
         xmlns:ic="using:FluentIcons.Avalonia"
         xmlns:icf="using:FluentIcons.Avalonia.Fluent.Markup"
@@ -86,12 +87,13 @@
                 </Grid>
 
                 <!-- Error bar: why the last folder couldn't be opened -->
-                <ui:FAInfoBar Grid.Row="1" Margin="0,16,0,0"
-                              Severity="Error"
-                              IsClosable="True"
-                              IsOpen="{Binding HasError, Mode=TwoWay}"
-                              Title="{Binding ErrorTitle}"
-                              Message="{Binding ErrorMessage}" />
+                <c:StackedInfoBar Grid.Row="1" Margin="0,16,0,0"
+                                  Severity="Error"
+                                  IsClosable="True"
+                                  IsOpen="{Binding HasError, Mode=TwoWay}"
+                                  Heading="{Binding ErrorTitle}"
+                                  Text="{Binding ErrorMessage}"
+                                  AutomationProperties.LiveSetting="Assertive" />
 
                 <!-- Connected devices -->
                 <StackPanel Grid.Row="2" Margin="0,16,0,0" Spacing="8" IsVisible="{Binding HasConnectedDevices}">

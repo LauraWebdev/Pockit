@@ -107,11 +107,11 @@ public sealed partial class CoreSettingsSectionViewModel : ViewModelBase
     private readonly PocketPaths _paths;
     private readonly string _coreId;
     private readonly Func<string, string, string, Task<bool>> _confirm;
-    private readonly Action<string> _error;
+    private readonly Action<string, string> _error;
     private CoreSettings? _settings;
     private int _loads;
 
-    public CoreSettingsSectionViewModel(PocketPaths paths, string coreId, Func<string, string, string, Task<bool>> confirm, Action<string> error)
+    public CoreSettingsSectionViewModel(PocketPaths paths, string coreId, Func<string, string, string, Task<bool>> confirm, Action<string, string> error)
     {
         _paths = paths;
         _coreId = coreId;
@@ -230,7 +230,7 @@ public sealed partial class CoreSettingsSectionViewModel : ViewModelBase
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            _error("Pockit couldn't save the settings to the card. Check that the card is inserted and isn't write-protected.");
+            _error("Can't write to the card", "Pockit couldn't save the settings to the card. Check that the card is inserted and isn't write-protected.");
         }
     }
 
@@ -316,10 +316,10 @@ public sealed partial class DisplayModesSectionViewModel : ViewModelBase
     private readonly PocketPaths _paths;
     private readonly string _coreId;
     private readonly Func<string, string, string, Task<bool>> _confirm;
-    private readonly Action<string> _error;
+    private readonly Action<string, string> _error;
     private CoreDisplayModes? _file;
 
-    public DisplayModesSectionViewModel(PocketPaths paths, string coreId, Func<string, string, string, Task<bool>> confirm, Action<string> error)
+    public DisplayModesSectionViewModel(PocketPaths paths, string coreId, Func<string, string, string, Task<bool>> confirm, Action<string, string> error)
     {
         _paths = paths;
         _coreId = coreId;
@@ -378,7 +378,7 @@ public sealed partial class DisplayModesSectionViewModel : ViewModelBase
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             mode.Set(!mode.IsEnabled);
-            _error("Pockit couldn't save the display modes to the card. Check that the card is inserted and isn't write-protected.");
+            _error("Can't write to the card", "Pockit couldn't save the display modes to the card. Check that the card is inserted and isn't write-protected.");
         }
 
         UpdateCount();

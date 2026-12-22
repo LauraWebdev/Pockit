@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
@@ -5,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FluentAvalonia.UI.Controls;
+using Pockit.App.Controls;
 using Pockit.App.ViewModels;
 using Pockit.App.Views;
 
@@ -35,6 +37,22 @@ public class FirmwareViewTests
         Assert.Contains("Firmware 3.0 is available", texts);
         Assert.Contains("New: Sample release note", texts);
         Assert.Contains("What's new in 3.0", texts);
+    }
+
+    [AvaloniaFact]
+    public void InfoBars_PutTheTitleAboveTheMessage()
+    {
+        var vm = new FirmwareViewModel();
+        var window = Show(vm);
+        vm.Notice.Show("Deleted the file", "It's no longer on the card.");
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.All(window.GetVisualDescendants().OfType<FAInfoBar>(), b => Assert.IsType<StackedInfoBar>(b));
+        var bar = window.GetVisualDescendants().OfType<StackedInfoBar>().Single(b => b.IsOpen);
+        var title = bar.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "Deleted the file");
+        var message = bar.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "It's no longer on the card.");
+        Assert.True(message.TranslatePoint(default, window)!.Value.Y >= title.TranslatePoint(default, window)!.Value.Y + title.Bounds.Height);
+        Headless.Screenshot(window, "firmware-notice");
     }
 
     [AvaloniaFact]

@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:c="using:Pockit.App.Controls"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:ic="using:FluentIcons.Avalonia"
              xmlns:icf="using:FluentIcons.Avalonia.Fluent.Markup"
@@ -57,25 +58,25 @@
                 </Grid>
 
                 <!-- Message bars -->
-                <ui:FAInfoBar Severity="Error" Title="{Binding ErrorTitle}" Message="{Binding ErrorMessage}"
-                              IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
-                              AutomationProperties.LiveSetting="Assertive">
-                    <ui:FAInfoBar.ActionButton>
+                <c:StackedInfoBar Severity="Error" Heading="{Binding ErrorTitle}" Text="{Binding ErrorMessage}"
+                                  IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                                  AutomationProperties.LiveSetting="Assertive">
+                    <c:StackedInfoBar.Actions>
                         <Button Content="{Binding RetryText}" Command="{Binding RetryCommand}" IsVisible="{Binding CanRetry}" />
-                    </ui:FAInfoBar.ActionButton>
-                </ui:FAInfoBar>
-                <ui:FAInfoBar Severity="Success" Title="{Binding Notice.Title}" Message="{Binding Notice.Message}"
-                              IsOpen="{Binding Notice.IsOpen, Mode=TwoWay}" IsClosable="True"
-                              AutomationProperties.LiveSetting="Polite" />
-                <ui:FAInfoBar Severity="Success" Title="Ready to install" Message="{Binding ReadyMessage}"
-                              IsOpen="{Binding IsReadyOpen, Mode=TwoWay}" IsClosable="True"
-                              AutomationProperties.LiveSetting="Polite" />
-                <ui:FAInfoBar Severity="Warning" Title="{Binding Stale.Title}" Message="{Binding Stale.Message}"
-                              IsOpen="{Binding Stale.IsOpen, Mode=TwoWay}" IsClosable="True">
-                    <ui:FAInfoBar.ActionButton>
+                    </c:StackedInfoBar.Actions>
+                </c:StackedInfoBar>
+                <c:StackedInfoBar Severity="Success" Heading="{Binding Notice.Title}" Text="{Binding Notice.Message}"
+                                  IsOpen="{Binding Notice.IsOpen, Mode=TwoWay}" IsClosable="True"
+                                  AutomationProperties.LiveSetting="Polite" />
+                <c:StackedInfoBar Severity="Success" Heading="Ready to install" Text="{Binding ReadyMessage}"
+                                  IsOpen="{Binding IsReadyOpen, Mode=TwoWay}" IsClosable="True"
+                                  AutomationProperties.LiveSetting="Polite" />
+                <c:StackedInfoBar Severity="Warning" Heading="{Binding Stale.Title}" Text="{Binding Stale.Message}"
+                                  IsOpen="{Binding Stale.IsOpen, Mode=TwoWay}" IsClosable="True">
+                    <c:StackedInfoBar.Actions>
                         <Button Content="Check again" Command="{Binding Stale.CheckAgainCommand}" />
-                    </ui:FAInfoBar.ActionButton>
-                </ui:FAInfoBar>
+                    </c:StackedInfoBar.Actions>
+                </c:StackedInfoBar>
 
                 <!-- Download progress -->
                 <ui:FASettingsExpander Header="{Binding DownloadTitle}" Description="{Binding DownloadStatus}"

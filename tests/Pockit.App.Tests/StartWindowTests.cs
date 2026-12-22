@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FluentAvalonia.UI.Controls;
+using Pockit.App.Controls;
 using Pockit.App.ViewModels;
 using Pockit.App.Views;
 using Pockit.Core.Recents;
@@ -69,6 +70,21 @@ public sealed class StartWindowTests : IDisposable
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal(string.Empty, vm.Query);
+    }
+
+    [AvaloniaFact]
+    public async Task OpeningAMissingFolder_ShowsTheErrorAboveTheList()
+    {
+        var (window, vm) = await ShowWithRecentsAsync("First");
+        Directory.Delete(vm.Items[0].Path);
+
+        await vm.OpenRecentCommand.ExecuteAsync(vm.Items[0]);
+        Dispatcher.UIThread.RunJobs();
+        Headless.Screenshot(window, "start-error");
+
+        var bar = window.GetVisualDescendants().OfType<StackedInfoBar>().Single();
+        Assert.True(bar.IsOpen);
+        Assert.Contains("Folder not found", bar.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
     }
 
     [AvaloniaFact]
