@@ -19,11 +19,6 @@ namespace Pockit.App.ViewModels;
 /// <param name="Time">Current time</param>
 public sealed record SaveServices(ISaveDialogs Dialogs, Func<string, Task> OpenFolder, TimeProvider Time);
 
-public sealed record SaveSortOption(string Name, Func<IEnumerable<SaveRowViewModel>, IEnumerable<SaveRowViewModel>> Apply)
-{
-    public override string ToString() => Name;
-}
-
 public sealed partial class GameSavesViewModel : ViewModelBase
 {
     public const string AllPlatforms = "All platforms";
@@ -61,9 +56,9 @@ public sealed partial class GameSavesViewModel : ViewModelBase
         var byName = StringComparer.CurrentCultureIgnoreCase;
         SortOptions =
         [
-            new SaveSortOption("Last changed", rows => rows.OrderByDescending(r => r.Save.ChangedAt).ThenBy(r => r.Game, byName)),
-            new SaveSortOption("Game name", rows => rows.OrderBy(r => r.Game, byName)),
-            new SaveSortOption("Size", rows => rows.OrderByDescending(r => r.Save.Size).ThenBy(r => r.Game, byName)),
+            new SortOption<SaveRowViewModel>("Last changed", rows => rows.OrderByDescending(r => r.Save.ChangedAt).ThenBy(r => r.Game, byName)),
+            new SortOption<SaveRowViewModel>("Game name", rows => rows.OrderBy(r => r.Game, byName)),
+            new SortOption<SaveRowViewModel>("Size", rows => rows.OrderByDescending(r => r.Save.Size).ThenBy(r => r.Game, byName)),
         ];
         SelectedSort = SortOptions[0];
         GroupOptions =
@@ -96,7 +91,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
 
     public ObservableCollection<string> PlatformFilters { get; } = [AllPlatforms];
 
-    public IReadOnlyList<SaveSortOption> SortOptions { get; }
+    public IReadOnlyList<SortOption<SaveRowViewModel>> SortOptions { get; }
 
     public IReadOnlyList<GroupOption<SaveRowViewModel>> GroupOptions { get; }
 
@@ -112,7 +107,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SortTooltip))]
-    public partial SaveSortOption SelectedSort { get; set; }
+    public partial SortOption<SaveRowViewModel> SelectedSort { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(GroupingTooltip))]
@@ -443,7 +438,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
 
     partial void OnSelectedPlatformChanged(string value) => ApplyFilter();
 
-    partial void OnSelectedSortChanged(SaveSortOption value) => ApplyFilter();
+    partial void OnSelectedSortChanged(SortOption<SaveRowViewModel> value) => ApplyFilter();
 
     partial void OnSelectedGroupChanged(GroupOption<SaveRowViewModel> value) => ApplyFilter();
 
@@ -472,15 +467,7 @@ public sealed partial class GameSavesViewModel : ViewModelBase
 
     private void Rebuild()
     {
-        var selected = SelectedPlatform;
-        PlatformFilters.Clear();
-        PlatformFilters.Add(AllPlatforms);
-        foreach (var platform in PlatformLabel.Order(_rows.Select(r => r.Platform)))
-        {
-            PlatformFilters.Add(platform);
-        }
-
-        SelectedPlatform = PlatformFilters.FirstOrDefault(p => p.Equals(selected, StringComparison.OrdinalIgnoreCase)) ?? AllPlatforms;
+        SelectedPlatform = FilterChoices.Refill(PlatformFilters, AllPlatforms, PlatformLabel.Order(_rows.Select(r => r.Platform)), SelectedPlatform);
         Refresh();
     }
 

@@ -12,11 +12,6 @@ using Pockit.Core.Storage;
 
 namespace Pockit.App.ViewModels;
 
-public sealed record MemorySortOption(string Name, Func<IEnumerable<MemoryItemViewModel>, IEnumerable<MemoryItemViewModel>> Apply)
-{
-    public override string ToString() => Name;
-}
-
 public sealed partial class MemoriesViewModel : ViewModelBase, IStepBack
 {
     public const string AllPlatforms = "All platforms";
@@ -58,9 +53,9 @@ public sealed partial class MemoriesViewModel : ViewModelBase, IStepBack
         ];
         SortOptions =
         [
-            new MemorySortOption("Newest first", items => items.OrderByDescending(i => i.State.SavedAt)),
-            new MemorySortOption("Oldest first", items => items.OrderBy(i => i.State.SavedAt)),
-            new MemorySortOption("Game name", items => items.OrderBy(i => i.Game, byName).ThenByDescending(i => i.State.SavedAt)),
+            new SortOption<MemoryItemViewModel>("Newest first", items => items.OrderByDescending(i => i.State.SavedAt)),
+            new SortOption<MemoryItemViewModel>("Oldest first", items => items.OrderBy(i => i.State.SavedAt)),
+            new SortOption<MemoryItemViewModel>("Game name", items => items.OrderBy(i => i.Game, byName).ThenByDescending(i => i.State.SavedAt)),
         ];
         SelectedGroup = GroupOptions[0];
         SelectedSort = SortOptions[0];
@@ -89,7 +84,7 @@ public sealed partial class MemoriesViewModel : ViewModelBase, IStepBack
     [ObservableProperty]
     public partial string SelectedPlatform { get; set; } = AllPlatforms;
 
-    public IReadOnlyList<MemorySortOption> SortOptions { get; }
+    public IReadOnlyList<SortOption<MemoryItemViewModel>> SortOptions { get; }
 
     public IReadOnlyList<GroupOption<MemoryItemViewModel>> GroupOptions { get; }
 
@@ -99,7 +94,7 @@ public sealed partial class MemoriesViewModel : ViewModelBase, IStepBack
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SortTooltip))]
-    public partial MemorySortOption SelectedSort { get; set; }
+    public partial SortOption<MemoryItemViewModel> SelectedSort { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(GroupingTooltip))]
@@ -478,7 +473,7 @@ public sealed partial class MemoriesViewModel : ViewModelBase, IStepBack
 
     partial void OnSelectedPlatformChanged(string value) => ApplyFilter();
 
-    partial void OnSelectedSortChanged(MemorySortOption value) => ApplyFilter();
+    partial void OnSelectedSortChanged(SortOption<MemoryItemViewModel> value) => ApplyFilter();
 
     partial void OnSelectedGroupChanged(GroupOption<MemoryItemViewModel> value) => ApplyFilter();
 
@@ -525,15 +520,7 @@ public sealed partial class MemoriesViewModel : ViewModelBase, IStepBack
 
     private void Rebuild()
     {
-        var selected = SelectedPlatform;
-        PlatformFilters.Clear();
-        PlatformFilters.Add(AllPlatforms);
-        foreach (var platform in PlatformLabel.Order(_items.Select(i => i.Platform)))
-        {
-            PlatformFilters.Add(platform);
-        }
-
-        SelectedPlatform = PlatformFilters.FirstOrDefault(p => p.Equals(selected, StringComparison.OrdinalIgnoreCase)) ?? AllPlatforms;
+        SelectedPlatform = FilterChoices.Refill(PlatformFilters, AllPlatforms, PlatformLabel.Order(_items.Select(i => i.Platform)), SelectedPlatform);
         Count = _items.Count;
         ApplyFilter();
     }

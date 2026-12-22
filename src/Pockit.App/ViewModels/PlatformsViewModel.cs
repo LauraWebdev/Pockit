@@ -23,11 +23,6 @@ public sealed record PlatformServices(PlatformPackClient Packs, CoreImages Image
 
 public sealed record PlatformShowOption(string Name, Func<PlatformRowViewModel, bool> Matches);
 
-public sealed record PlatformSortOption(string Name, Func<IEnumerable<PlatformRowViewModel>, IEnumerable<PlatformRowViewModel>> Apply)
-{
-    public override string ToString() => Name;
-}
-
 /// <summary>The platforms in <c>Platforms</c> and <c>Platforms/_archive</c></summary>
 public sealed partial class PlatformsViewModel : ViewModelBase
 {
@@ -85,9 +80,9 @@ public sealed partial class PlatformsViewModel : ViewModelBase
         ];
         SortOptions =
         [
-            new PlatformSortOption("Name", rows => rows.OrderBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)),
-            new PlatformSortOption("Manufacturer", rows => rows.OrderBy(r => r.Platform.Manufacturer ?? "\uffff", StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)),
-            new PlatformSortOption("Year", rows => rows.OrderBy(r => r.Platform.Year ?? int.MaxValue).ThenBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)),
+            new SortOption<PlatformRowViewModel>("Name", rows => rows.OrderBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)),
+            new SortOption<PlatformRowViewModel>("Manufacturer", rows => rows.OrderBy(r => r.Platform.Manufacturer ?? "\uffff", StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)),
+            new SortOption<PlatformRowViewModel>("Year", rows => rows.OrderBy(r => r.Platform.Year ?? int.MaxValue).ThenBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)),
         ];
         SelectedShow = ShowOptions[0];
         SelectedSort = SortOptions[0];
@@ -117,7 +112,7 @@ public sealed partial class PlatformsViewModel : ViewModelBase
 
     public IReadOnlyList<PlatformShowOption> ShowOptions { get; }
 
-    public IReadOnlyList<PlatformSortOption> SortOptions { get; }
+    public IReadOnlyList<SortOption<PlatformRowViewModel>> SortOptions { get; }
 
     public IReadOnlyList<GroupOption<PlatformRowViewModel>> GroupOptions { get; }
 
@@ -136,7 +131,7 @@ public sealed partial class PlatformsViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SortTooltip))]
-    public partial PlatformSortOption SelectedSort { get; set; }
+    public partial SortOption<PlatformRowViewModel> SelectedSort { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(GroupingTooltip))]
@@ -342,7 +337,7 @@ public sealed partial class PlatformsViewModel : ViewModelBase
 
     partial void OnSelectedShowChanged(PlatformShowOption value) => ApplyFilter();
 
-    partial void OnSelectedSortChanged(PlatformSortOption value) => ApplyFilter();
+    partial void OnSelectedSortChanged(SortOption<PlatformRowViewModel> value) => ApplyFilter();
 
     partial void OnSelectedGroupChanged(GroupOption<PlatformRowViewModel> value) => ApplyFilter();
 
@@ -359,15 +354,7 @@ public sealed partial class PlatformsViewModel : ViewModelBase
         }).ToList();
         CorelessCount = _rows.Count(r => !r.HasCores);
 
-        var selected = SelectedCategory;
-        Categories.Clear();
-        Categories.Add(AllCategories);
-        foreach (var category in _rows.Select(CategoryOf).Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase))
-        {
-            Categories.Add(category);
-        }
-
-        SelectedCategory = Categories.Contains(selected) ? selected : AllCategories;
+        SelectedCategory = FilterChoices.Refill(Categories, AllCategories, FilterChoices.ByName(_rows.Select(CategoryOf)), SelectedCategory);
         ApplyFilter();
         RowDetailsLoaded = LoadRowDetailsAsync();
     }

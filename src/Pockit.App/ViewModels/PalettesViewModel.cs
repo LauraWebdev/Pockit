@@ -23,11 +23,6 @@ namespace Pockit.App.ViewModels;
 /// <param name="PasteText">Reads text from the clipboard, <see langword="null"/> when there is none</param>
 public sealed record PaletteServices(PaletteCatalogClient Catalog, IPaletteDialogs Dialogs, Func<string, Task> OpenFolder, Func<Uri, Task> OpenUri, Func<string, Task> CopyText, Func<Task<string?>> PasteText);
 
-public sealed record PaletteSortOption(string Name, Func<IEnumerable<PaletteItemViewModel>, IEnumerable<PaletteItemViewModel>> Apply)
-{
-    public override string ToString() => Name;
-}
-
 public sealed partial class PalettesViewModel : ViewModelBase
 {
     public const string AllFolders = "All folders";
@@ -60,8 +55,8 @@ public sealed partial class PalettesViewModel : ViewModelBase
         _settings = settings;
         SortOptions =
         [
-            new PaletteSortOption("Name", items => items.OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase)),
-            new PaletteSortOption("Recently changed", items => items.OrderByDescending(i => i.File.ChangedAt).ThenBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase)),
+            new SortOption<PaletteItemViewModel>("Name", items => items.OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase)),
+            new SortOption<PaletteItemViewModel>("Recently changed", items => items.OrderByDescending(i => i.File.ChangedAt).ThenBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase)),
         ];
         SelectedSort = SortOptions[0];
         GroupOptions = [new GroupOption<PaletteItemViewModel>("Folder", i => i.Folder), GroupOption<PaletteItemViewModel>.None];
@@ -87,11 +82,11 @@ public sealed partial class PalettesViewModel : ViewModelBase
     [ObservableProperty]
     public partial string SelectedFolder { get; set; } = AllFolders;
 
-    public IReadOnlyList<PaletteSortOption> SortOptions { get; }
+    public IReadOnlyList<SortOption<PaletteItemViewModel>> SortOptions { get; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SortTooltip))]
-    public partial PaletteSortOption SelectedSort { get; set; }
+    public partial SortOption<PaletteItemViewModel> SelectedSort { get; set; }
 
     public string SortTooltip => "Sort by: " + SelectedSort.Name;
 
@@ -435,7 +430,7 @@ public sealed partial class PalettesViewModel : ViewModelBase
 
     partial void OnSelectedFolderChanged(string value) => ApplyFilter();
 
-    partial void OnSelectedSortChanged(PaletteSortOption value) => ApplyFilter();
+    partial void OnSelectedSortChanged(SortOption<PaletteItemViewModel> value) => ApplyFilter();
 
     partial void OnSelectedGroupChanged(GroupOption<PaletteItemViewModel> value) => ApplyFilter();
 
@@ -448,20 +443,13 @@ public sealed partial class PalettesViewModel : ViewModelBase
 
     private void Rebuild()
     {
-        var selected = SelectedFolder;
-        FolderFilters.Clear();
-        FolderFilters.Add(AllFolders);
-        foreach (var folder in _items.Select(i => i.Folder).Where(f => f.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase))
-        {
-            FolderFilters.Add(folder);
-        }
-
+        var folders = FilterChoices.ByName(_items.Select(i => i.Folder).Where(f => f.Length > 0));
         if (_items.Any(i => i.Folder.Length == 0))
         {
-            FolderFilters.Add(PaletteFolderOption.NoFolderTitle);
+            folders = folders.Append(PaletteFolderOption.NoFolderTitle);
         }
 
-        SelectedFolder = FolderFilters.FirstOrDefault(f => f.Equals(selected, StringComparison.OrdinalIgnoreCase)) ?? AllFolders;
+        SelectedFolder = FilterChoices.Refill(FolderFilters, AllFolders, folders, SelectedFolder);
         ApplyFilter();
     }
 

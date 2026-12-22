@@ -92,14 +92,7 @@ public sealed partial class GetPalettesViewModel : ViewModelBase
             var date = catalog.Release.PublishedAt is { } published ? $" · release of {published.ToLocalTime():d}" : string.Empty;
             SourceText = string.Create(CultureInfo.CurrentCulture, $"Community palettes from GitHub{date} · {_cards.Count} palettes");
 
-            FolderFilters.Clear();
-            FolderFilters.Add(PalettesViewModel.AllFolders);
-            foreach (var folder in _cards.Select(c => TopFolder(c.Folder)).Where(f => f.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase))
-            {
-                FolderFilters.Add(folder);
-            }
-
-            SelectedFolder = PalettesViewModel.AllFolders;
+            SelectedFolder = FilterChoices.Refill(FolderFilters, PalettesViewModel.AllFolders, FilterChoices.ByName(_cards.Select(c => TopFolder(c.Folder)).Where(f => f.Length > 0)), null);
         }
         catch (ApiException e)
         {

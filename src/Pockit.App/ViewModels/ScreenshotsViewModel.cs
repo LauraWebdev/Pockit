@@ -480,15 +480,7 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase, IStepBack
 
     private void Rebuild()
     {
-        var selected = SelectedPlatform;
-        PlatformFilters.Clear();
-        PlatformFilters.Add(AllPlatforms);
-        foreach (var platform in PlatformLabel.Order(_items.Select(i => i.Platform)))
-        {
-            PlatformFilters.Add(platform);
-        }
-
-        SelectedPlatform = PlatformFilters.FirstOrDefault(p => p.Equals(selected, StringComparison.OrdinalIgnoreCase)) ?? AllPlatforms;
+        SelectedPlatform = FilterChoices.Refill(PlatformFilters, AllPlatforms, PlatformLabel.Order(_items.Select(i => i.Platform)), SelectedPlatform);
         ApplyFilter();
     }
 

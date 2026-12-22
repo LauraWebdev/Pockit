@@ -26,11 +26,6 @@ namespace Pockit.App.ViewModels;
 public sealed record CoreServices(CoreCatalogClient Catalog, AiCheckClient Ai, GitHubClient GitHub, CoreReleaseInstaller Releases, CoreImages Images, ICoreDialogs Dialogs,
     Func<Uri, Task> OpenUri, Func<string, Task> OpenFolder);
 
-public sealed record SortOption(string Name, Func<IEnumerable<CoreRowViewModel>, IEnumerable<CoreRowViewModel>> Apply)
-{
-    public override string ToString() => Name;
-}
-
 public sealed partial class CoresViewModel : ViewModelBase
 {
     public const string AllCategories = "All";
@@ -93,9 +88,9 @@ public sealed partial class CoresViewModel : ViewModelBase
 
         SortOptions =
         [
-            new SortOption("Name", rows => rows.OrderBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)),
-            new SortOption("Author", rows => rows.OrderBy(r => r.Author, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)),
-            new SortOption("Newest release", rows => rows.OrderByDescending(r => r.ReleaseDate).ThenBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)),
+            new SortOption<CoreRowViewModel>("Name", rows => rows.OrderBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)),
+            new SortOption<CoreRowViewModel>("Author", rows => rows.OrderBy(r => r.Author, StringComparer.CurrentCultureIgnoreCase).ThenBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)),
+            new SortOption<CoreRowViewModel>("Newest release", rows => rows.OrderByDescending(r => r.ReleaseDate).ThenBy(r => r.Title, StringComparer.CurrentCultureIgnoreCase)),
         ];
         SelectedSort = SortOptions[0];
     }
@@ -127,7 +122,7 @@ public sealed partial class CoresViewModel : ViewModelBase
 
     public ObservableCollection<string> Categories { get; } = [AllCategories];
 
-    public IReadOnlyList<SortOption> SortOptions { get; }
+    public IReadOnlyList<SortOption<CoreRowViewModel>> SortOptions { get; }
 
     public IReadOnlyList<GroupOption<CoreRowViewModel>> GroupOptions => IsInstalledTab ? _installedGroupOptions : _availableGroupOptions;
 
@@ -181,7 +176,7 @@ public sealed partial class CoresViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SortTooltip))]
-    public partial SortOption SelectedSort { get; set; }
+    public partial SortOption<CoreRowViewModel> SelectedSort { get; set; }
 
     [ObservableProperty]
     public partial int InstalledCount { get; private set; }
@@ -554,7 +549,7 @@ public sealed partial class CoresViewModel : ViewModelBase
 
     partial void OnSelectedCategoryChanged(string value) => ApplyFilter();
 
-    partial void OnSelectedSortChanged(SortOption value) => ApplyFilter();
+    partial void OnSelectedSortChanged(SortOption<CoreRowViewModel> value) => ApplyFilter();
 
     partial void OnSelectedAiFilterChanged(AiFilterOption value) => ApplyFilter();
 
@@ -650,15 +645,7 @@ public sealed partial class CoresViewModel : ViewModelBase
         AvailableCount = _availableRows.Count;
         UpdateCount = InstalledStatus.Count(s => s.Hints.HasFlag(CoreHints.UpdateAvailable));
 
-        var selected = SelectedCategory;
-        Categories.Clear();
-        Categories.Add(AllCategories);
-        foreach (var category in _installedRows.Concat(_availableRows).Select(r => r.Category).OfType<string>().Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase))
-        {
-            Categories.Add(category);
-        }
-
-        SelectedCategory = Categories.Contains(selected) ? selected : AllCategories;
+        SelectedCategory = FilterChoices.Refill(Categories, AllCategories, FilterChoices.ByName(_installedRows.Concat(_availableRows).Select(r => r.Category).OfType<string>()), SelectedCategory);
         ApplyFilter();
         _ = LoadRowDetailsAsync();
     }
