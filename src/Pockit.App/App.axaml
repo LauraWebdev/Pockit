@@ -49,6 +49,25 @@
                 <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Count}" VerticalAlignment="Center" />
             </StackPanel>
         </DataTemplate>
+        <DataTemplate DataType="vm:ReleaseNoteViewModel">
+            <Grid ColumnDefinitions="Auto,*" Margin="{Binding Margin}">
+                <TextBlock Grid.Column="0" Text="•" Width="16" IsVisible="{Binding IsBullet}" />
+                <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" Classes.heading="{Binding IsHeading}" />
+            </Grid>
+        </DataTemplate>
+        <DataTemplate DataType="vm:CoreOperationViewModel">
+            <Border Classes="card" Padding="16,12">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{Binding Title}" AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Status}" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Text="{Binding SlowMessage}" TextWrapping="Wrap"
+                               Foreground="{DynamicResource SystemFillColorCautionBrush}" IsVisible="{Binding IsSlow}"
+                               AutomationProperties.LiveSetting="Polite" />
+                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" IsIndeterminate="{Binding IsIndeterminate}"
+                                 AutomationProperties.Name="Progress" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
         <local:ViewLocator />
     </Application.DataTemplates>
 

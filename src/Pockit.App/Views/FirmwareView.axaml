@@ -15,15 +15,6 @@
         <vm:FirmwareViewModel />
     </Design.DataContext>
 
-    <UserControl.DataTemplates>
-        <DataTemplate DataType="vm:ReleaseNoteViewModel">
-            <Grid ColumnDefinitions="Auto,*" Margin="{Binding Margin}">
-                <TextBlock Grid.Column="0" Text="•" Width="16" IsVisible="{Binding IsBullet}" />
-                <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" Classes.heading="{Binding IsHeading}" />
-            </Grid>
-        </DataTemplate>
-    </UserControl.DataTemplates>
-
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <Grid Margin="36,0,36,36">
             <Grid.ColumnDefinitions>

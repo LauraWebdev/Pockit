@@ -52,15 +52,6 @@
         </Style>
     </UserControl.Styles>
 
-    <UserControl.DataTemplates>
-        <DataTemplate DataType="vm:ReleaseNoteViewModel">
-            <Grid ColumnDefinitions="Auto,*" Margin="{Binding Margin}">
-                <TextBlock Grid.Column="0" Text="•" Width="16" IsVisible="{Binding IsBullet}" />
-                <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" Classes.heading="{Binding IsHeading}" />
-            </Grid>
-        </DataTemplate>
-    </UserControl.DataTemplates>
-
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <Grid Margin="36,0,36,36">
             <Grid.ColumnDefinitions>
@@ -127,17 +118,7 @@
                     </StackPanel>
                 </Grid>
 
-                <Border Classes="card" Padding="16,12" IsVisible="{Binding Operation.IsActive}">
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="{Binding Operation.Title}" AutomationProperties.LiveSetting="Polite" />
-                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Operation.Status}" />
-                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Text="{Binding Operation.SlowMessage}" TextWrapping="Wrap"
-                                   Foreground="{DynamicResource SystemFillColorCautionBrush}" IsVisible="{Binding Operation.IsSlow}"
-                                   AutomationProperties.LiveSetting="Polite" />
-                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding Operation.Progress}" IsIndeterminate="{Binding Operation.IsIndeterminate}"
-                                     AutomationProperties.Name="Progress" />
-                    </StackPanel>
-                </Border>
+                <ContentControl Content="{Binding Operation}" IsVisible="{Binding Operation.IsActive}" />
 
                 <!-- Message bars -->
                 <StackPanel Classes="bars">

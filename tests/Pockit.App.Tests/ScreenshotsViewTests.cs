@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Pockit.App.Controls;
 using Pockit.App.ViewModels;
 using Pockit.App.Views;
 using static Pockit.App.Tests.Headless;
@@ -64,6 +65,28 @@ public sealed class ScreenshotsViewTests : IDisposable
         Assert.Contains("Pokémon Gold", texts);
         Assert.Contains("Platform", texts);
         Assert.DoesNotContain("No screenshots on this card yet", texts);
+    }
+
+    [AvaloniaFact]
+    public async Task ExportMenu_ListsTheSizesOfTheSelection()
+    {
+        var vm = await LoadAsync();
+        var window = Show(new ScreenshotsView { DataContext = vm });
+        await SettleAsync();
+        vm.SelectAllCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        var export = window.GetVisualDescendants().OfType<Button>().Single(b => b.Flyout is ExportMenu);
+        export.Flyout!.ShowAt(export);
+        Dispatcher.UIThread.RunJobs();
+        Screenshot(window, "screenshots-export-menu");
+
+        var items = ((ExportMenu)export.Flyout).Items.OfType<MenuItem>().ToList();
+        Assert.Equal(vm.ExportSelection.Heading, items[0].Header);
+        Assert.False(items[0].IsEffectivelyEnabled);
+        Assert.Equal(["Original size", "Analogue Pocket display", "2x", "3x", "4x"],
+            items.Skip(1).Select(i => ((DockPanel)i.Header!).Children.OfType<TextBlock>().Last().Text));
+        Assert.All(items.Skip(1), i => Assert.True(i.IsEffectivelyEnabled));
     }
 
     [AvaloniaFact]

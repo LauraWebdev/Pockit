@@ -220,7 +220,7 @@ public sealed class ScreenshotsViewModelTests : IDisposable
         Assert.Equal("spiritualized.GB", viewer.Core);
         Assert.Equal("160x144 px", viewer.PixelSize);
         Assert.Equal("Export this screenshot at", viewer.Export.Heading);
-        Assert.Equal("1600x1440 px", viewer.Export.PocketDisplay);
+        Assert.Equal("1600x1440 px", viewer.Export.Pixels(ScreenshotExportSize.PocketDisplay));
 
         viewer.PreviousCommand.Execute(null);
         Assert.Equal(ScreenshotItemViewModel.UnknownGame, viewer.Current.Game);
@@ -322,13 +322,13 @@ public sealed class ScreenshotsViewModelTests : IDisposable
         var vm = await LoadAsync();
 
         Assert.Equal("Export all 3 screenshots at", vm.ExportAll.Heading);
-        Assert.Equal(ScreenshotExportChoices.Varies, vm.ExportAll.Original);
+        Assert.Equal(ScreenshotExportChoices.Varies, vm.ExportAll.Pixels(ScreenshotExportSize.Original));
 
         Shot(vm, "Pokémon Gold").IsSelected = true;
 
-        Assert.Equal("160x144 px", vm.ExportSelection.Original);
-        Assert.Equal("1600x1440 px", vm.ExportSelection.PocketDisplay);
-        Assert.Equal("640x576 px", vm.ExportSelection.Quadruple);
+        Assert.Equal("160x144 px", vm.ExportSelection.Pixels(ScreenshotExportSize.Original));
+        Assert.Equal("1600x1440 px", vm.ExportSelection.Pixels(ScreenshotExportSize.PocketDisplay));
+        Assert.Equal("640x576 px", vm.ExportSelection.Pixels(ScreenshotExportSize.Quadruple));
     }
 
     [AvaloniaFact]

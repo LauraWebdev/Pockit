@@ -167,16 +167,6 @@ public sealed partial class ScreenshotExportChoices : ViewModelBase
 
     public IAsyncRelayCommand<ScreenshotExportSize> ExportCommand { get; }
 
-    public string Original => Pixels(ScreenshotExportSize.Original);
-
-    public string PocketDisplay => Pixels(ScreenshotExportSize.PocketDisplay);
-
-    public string Double => Pixels(ScreenshotExportSize.Double);
-
-    public string Triple => Pixels(ScreenshotExportSize.Triple);
-
-    public string Quadruple => Pixels(ScreenshotExportSize.Quadruple);
-
     public string Pixels(ScreenshotExportSize size)
     {
         var sizes = Screenshots
