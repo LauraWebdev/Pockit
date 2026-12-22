@@ -24,7 +24,7 @@ public sealed record PlatformServices(PlatformPackClient Packs, CoreImages Image
 public sealed record PlatformShowOption(string Name, Func<PlatformRowViewModel, bool> Matches);
 
 /// <summary>The platforms in <c>Platforms</c> and <c>Platforms/_archive</c></summary>
-public sealed partial class PlatformsViewModel : PageViewModel
+public sealed partial class PlatformsViewModel : ListPageViewModel
 {
     public const string AllCategories = "All";
     public const string Uncategorised = "Uncategorised";
@@ -36,13 +36,10 @@ public sealed partial class PlatformsViewModel : PageViewModel
     private List<PlatformRowViewModel> _rows = [];
     private Task<PlatformPackList>? _packs;
     private CancellationTokenSource? _detailsCancel;
-    private Task? _firstLoad;
-    private bool _reloadPending;
-    private bool _readFailed;
 
     public PlatformsViewModel() : this(new PocketPaths(@"E:\"), DesignServices(), new SettingsViewModel(), new CoresViewModel())
     {
-        _firstLoad = Task.CompletedTask;
+        SkipLoading();
         _rows =
         [
             new PlatformRowViewModel(new PlatformInfo("snes", "Super Nintendo", "Console", "Nintendo", 1990), 2)
@@ -69,7 +66,7 @@ public sealed partial class PlatformsViewModel : PageViewModel
         _settings = settings;
         _cores = cores;
         _settings.PackSourcesChanged += (_, _) => _packs = null;
-        _cores.InstalledChanged += (_, _) => OnInstalledChanged();
+        _cores.InstalledChanged += (_, _) => ReloadIfLoaded();
 
         ShowOptions =
         [
@@ -138,17 +135,6 @@ public sealed partial class PlatformsViewModel : PageViewModel
     public partial GroupOption<PlatformRowViewModel> SelectedGroup { get; set; }
 
     [ObservableProperty]
-    public partial bool IsLoading { get; private set; }
-
-    [ObservableProperty]
-    public partial bool IsEmpty { get; private set; }
-
-    [ObservableProperty]
-    public partial bool IsSearchEmpty { get; private set; }
-
-    // Message bars
-
-    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CorelessTitle))]
     [NotifyCanExecuteChangedFor(nameof(RemoveCorelessCommand))]
     public partial int CorelessCount { get; private set; }
@@ -162,63 +148,18 @@ public sealed partial class PlatformsViewModel : PageViewModel
 
     public IReadOnlyList<string> KnownCategories => Platforms.Select(p => p.Category).OfType<string>().Where(c => !string.IsNullOrWhiteSpace(c)).Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase).ToArray();
 
-    public Task EnsureLoadedAsync() => _firstLoad ??= LoadAsync();
+    protected override int ItemCount => _rows.Count;
 
-    private void OnInstalledChanged()
+    protected override string FolderPath => Paths.Platforms;
+
+    protected override async Task ReadAsync()
     {
-        if (_firstLoad is not null)
-        {
-            _firstLoad = LoadAsync();
-        }
+        _games.Clear();
+        Installed = await Task.Run(() => InstalledCore.LoadAllAsync(Paths));
+        Platforms = await Task.Run(() => PlatformInfo.LoadAllAsync(Paths));
     }
 
-    /// <summary>Reads the platforms and cores from the card</summary>
-    [RelayCommand]
-    public async Task LoadAsync()
-    {
-        if (IsLoading)
-        {
-            _reloadPending = true;
-            return;
-        }
-
-        IsLoading = true;
-        try
-        {
-            try
-            {
-                Installed = await Task.Run(() => InstalledCore.LoadAllAsync(Paths));
-                Platforms = await Task.Run(() => PlatformInfo.LoadAllAsync(Paths));
-
-                // Other errors stay, like one from removing platforms
-                if (_readFailed && ErrorTitle == ReadErrorTitle)
-                {
-                    IsErrorOpen = false;
-                }
-
-                _readFailed = false;
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                Platforms = [];
-                ShowError(ReadErrorTitle, $"Pockit couldn't read {Paths.Platforms}. Check that the card is inserted.");
-                _readFailed = true;
-            }
-
-            _games.Clear();
-            Rebuild();
-        }
-        finally
-        {
-            IsLoading = false;
-        }
-
-        if (_reloadPending)
-        {
-            _reloadPending = false;
-            await LoadAsync();
-        }
-    }
+    protected override void Clear() => Platforms = [];
 
     /// <summary>The cores and games of a platform</summary>
     /// <exception cref="IOException">The card can't be read</exception>
@@ -334,9 +275,7 @@ public sealed partial class PlatformsViewModel : PageViewModel
 
     partial void OnCorelessCountChanged(int value) => OnPropertyChanged(nameof(IsCorelessVisible));
 
-    partial void OnIsLoadingChanged(bool value) => IsEmpty = _rows.Count == 0 && !value;
-
-    private void Rebuild()
+    protected override void Rebuild()
     {
         _rows = Platforms.Select(p =>
         {
@@ -374,8 +313,7 @@ public sealed partial class PlatformsViewModel : PageViewModel
         }
 
         Items = items;
-        IsSearchEmpty = sorted.Count == 0 && _rows.Count > 0;
-        IsEmpty = _rows.Count == 0 && !IsLoading;
+        UpdateEmpty(sorted.Count);
     }
 
     /// <summary>Loads game counts and file sizes</summary>

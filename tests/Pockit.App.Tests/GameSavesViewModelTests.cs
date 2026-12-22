@@ -70,7 +70,7 @@ public sealed class GameSavesViewModelTests : IDisposable
         var vm = await LoadAsync();
 
         Assert.True(vm.IsEmpty);
-        Assert.False(vm.HasSaves);
+        Assert.False(vm.HasItems);
         Assert.Empty(vm.Items);
         Assert.False(vm.BackUpNowCommand.CanExecute(null));
     }

@@ -54,7 +54,7 @@
             <StackPanel>
 
                 <!-- Backup -->
-                <Border Classes="card" Margin="0,4,0,16" IsVisible="{Binding HasSaves}">
+                <Border Classes="card" Margin="0,4,0,16" IsVisible="{Binding HasItems}">
                     <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
                         <Panel VerticalAlignment="Center" Margin="0,0,4,0">
                             <ic:SymbolIcon Symbol="Warning" IconVariant="Filled" FontSize="24" IsVisible="{Binding IsBackupNeeded}"
@@ -92,7 +92,7 @@
 
                 <!-- Search and filters -->
                 <Grid Classes="filters" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
-                      ColumnSpacing="12" Margin="0,0,0,16" IsVisible="{Binding HasSaves}">
+                      ColumnSpacing="12" Margin="0,0,0,16" IsVisible="{Binding HasItems}">
                     <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search by game or platform"
                              AutomationProperties.Name="Search saves">
                         <TextBox.InnerRightContent>

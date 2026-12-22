@@ -23,18 +23,17 @@ namespace Pockit.App.ViewModels;
 /// <param name="PasteText">Reads text from the clipboard, <see langword="null"/> when there is none</param>
 public sealed record PaletteServices(PaletteCatalogClient Catalog, IPaletteDialogs Dialogs, Func<string, Task> OpenFolder, Func<Uri, Task> OpenUri, Func<string, Task> CopyText, Func<Task<string?>> PasteText);
 
-public sealed partial class PalettesViewModel : PageViewModel
+public sealed partial class PalettesViewModel : ListPageViewModel
 {
     public const string AllFolders = "All folders";
 
     private readonly SettingsViewModel _settings;
     private List<PaletteItemViewModel> _items = [];
     private IReadOnlyList<string> _emptyFolders = [];
-    private Task? _firstLoad;
 
     public PalettesViewModel() : this(new PocketPaths(@"E:\"), DesignServices(), new SettingsViewModel())
     {
-        _firstLoad = Task.CompletedTask;
+        SkipLoading();
         _items =
         [
             Item(new PaletteFile("Classic/DMG Classic.pal", GbPalette.Classic, DateTimeOffset.Now)),
@@ -101,18 +100,6 @@ public sealed partial class PalettesViewModel : PageViewModel
     [ObservableProperty]
     public partial string? SearchText { get; set; }
 
-    [ObservableProperty]
-    public partial bool IsLoading { get; private set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasPalettes))]
-    public partial bool IsEmpty { get; private set; }
-
-    public bool HasPalettes => !IsEmpty;
-
-    [ObservableProperty]
-    public partial bool IsSearchEmpty { get; private set; }
-
     /// <summary>The folders that have palettes or are empty</summary>
     public IReadOnlyList<string> Folders => _items
         .Select(i => i.Folder)
@@ -127,40 +114,19 @@ public sealed partial class PalettesViewModel : PageViewModel
     [ObservableProperty]
     public partial bool IsInfoOpen { get; set; } = true;
 
-    public Task EnsureLoadedAsync() => _firstLoad ??= LoadAsync();
+    protected override int ItemCount => _items.Count;
 
-    /// <summary>Reads the palettes from the card</summary>
-    [RelayCommand]
-    public async Task LoadAsync()
+    protected override string FolderPath => Library.FolderPath;
+
+    protected override async Task ReadAsync()
     {
-        if (IsLoading)
-        {
-            return;
-        }
-
-        IsLoading = true;
-        try
-        {
-            try
-            {
-                var files = await Task.Run(() => Library.LoadAllAsync());
-                _emptyFolders = await Task.Run(Library.LoadFolders);
-                _items = files.Select(Item).ToList();
-                IsErrorOpen = false;
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                _items = [];
-                ShowError(ReadErrorTitle, $"Pockit couldn't read {Library.FolderPath}. Check that the card is inserted.");
-            }
-
-            Rebuild();
-        }
-        finally
-        {
-            IsLoading = false;
-        }
+        var files = await Task.Run(() => Library.LoadAllAsync());
+        _emptyFolders = await Task.Run(Library.LoadFolders);
+        _items = files.Select(Item).ToList();
+        IsErrorOpen = false;
     }
+
+    protected override void Clear() => _items = [];
 
     public void OpenEditor(PaletteFile file)
     {
@@ -404,8 +370,6 @@ public sealed partial class PalettesViewModel : PageViewModel
         SelectedGroup = GroupOptions[0];
     }
 
-    partial void OnIsLoadingChanged(bool value) => IsEmpty = _items.Count == 0 && !value;
-
     partial void OnSearchTextChanged(string? value) => ApplyFilter();
 
     partial void OnSelectedFolderChanged(string value) => ApplyFilter();
@@ -421,7 +385,7 @@ public sealed partial class PalettesViewModel : PageViewModel
     private PaletteItemViewModel? Find(string relativePath) =>
         _items.FirstOrDefault(i => i.RelativePath.Equals(relativePath, StringComparison.OrdinalIgnoreCase));
 
-    private void Rebuild()
+    protected override void Rebuild()
     {
         var folders = FilterChoices.ByName(_items.Select(i => i.Folder).Where(f => f.Length > 0));
         if (_items.Any(i => i.Folder.Length == 0))
@@ -445,8 +409,7 @@ public sealed partial class PalettesViewModel : PageViewModel
         var sorted = SelectedSort.Apply(shown).ToList();
 
         Items = PaletteRows.Build(sorted, Columns, SelectedGroup.IsNone ? null : (folder, cards) => new PaletteGroupViewModel(folder.Length == 0 ? PaletteFolderOption.NoFolderTitle : folder, cards.Count));
-        IsSearchEmpty = sorted.Count == 0 && _items.Count > 0;
-        IsEmpty = _items.Count == 0 && !IsLoading;
+        UpdateEmpty(sorted.Count);
     }
 
     private static PaletteServices DesignServices()

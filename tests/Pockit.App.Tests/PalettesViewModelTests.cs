@@ -106,7 +106,7 @@ public sealed class PalettesViewModelTests : IDisposable
         await vm.LoadAsync();
 
         Assert.True(vm.IsEmpty);
-        Assert.False(vm.HasPalettes);
+        Assert.False(vm.HasItems);
     }
 
     [AvaloniaFact]

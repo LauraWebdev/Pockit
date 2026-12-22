@@ -19,19 +19,17 @@ namespace Pockit.App.ViewModels;
 /// <param name="Time">Current time</param>
 public sealed record SaveServices(ISaveDialogs Dialogs, Func<string, Task> OpenFolder, TimeProvider Time);
 
-public sealed partial class GameSavesViewModel : PageViewModel
+public sealed partial class GameSavesViewModel : ListPageViewModel
 {
     public const string AllPlatforms = "All platforms";
 
     private readonly SettingsViewModel _settings;
     private List<SaveRowViewModel> _rows = [];
     private DateTimeOffset? _lastBackup;
-    private Task? _firstLoad;
-    private bool _reloadPending;
 
     public GameSavesViewModel() : this(new PocketPaths(@"E:\"), DesignServices(), new SettingsViewModel())
     {
-        _firstLoad = Task.CompletedTask;
+        SkipLoading();
         var now = DateTimeOffset.Now;
         var emerald = new SaveFile(@"E:\Saves\gba\common\Pokemon - Emerald Version.sav", "gba/common/Pokemon - Emerald Version.sav", now.AddHours(-2), 131072);
         var crystal = new SaveFile(@"E:\Saves\gbc\common\Pokemon - Crystal Version.sav", "gbc/common/Pokemon - Crystal Version.sav", now.AddDays(-3), 32768);
@@ -115,20 +113,7 @@ public sealed partial class GameSavesViewModel : PageViewModel
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(BackUpNowCommand))]
-    public partial bool IsLoading { get; private set; }
-
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(BackUpNowCommand))]
     public partial bool IsBusy { get; private set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSaves))]
-    public partial bool IsEmpty { get; private set; }
-
-    public bool HasSaves => !IsEmpty;
-
-    [ObservableProperty]
-    public partial bool IsSearchEmpty { get; private set; }
 
     // Backup
 
@@ -149,73 +134,44 @@ public sealed partial class GameSavesViewModel : PageViewModel
     [ObservableProperty]
     public partial string BackupCaption { get; private set; } = string.Empty;
 
-    // Message bars
+    protected override int ItemCount => _rows.Count;
 
-    public Task EnsureLoadedAsync() => _firstLoad ??= LoadAsync();
+    protected override string FolderPath => Library.FolderPath;
 
-    [RelayCommand]
-    public async Task LoadAsync()
+    protected override async Task ReadAsync()
     {
-        if (IsLoading)
+        var store = Store;
+        var (statuses, platforms, backupFailed) = await Task.Run(async () =>
         {
-            _reloadPending = true;
-            return;
-        }
-
-        IsLoading = true;
-        try
-        {
-            try
+            var saves = Library.LoadAll();
+            var names = (await PlatformInfo.LoadAllAsync(Paths)).ToDictionary(p => p.Id, p => p.DisplayName, StringComparer.OrdinalIgnoreCase);
+            var list = new List<SaveBackupStatus>(saves.Count);
+            var failed = false;
+            foreach (var save in saves)
             {
-                var store = Store;
-                var (statuses, platforms, backupFailed) = await Task.Run(async () =>
+                try
                 {
-                    var saves = Library.LoadAll();
-                    var names = (await PlatformInfo.LoadAllAsync(Paths)).ToDictionary(p => p.Id, p => p.DisplayName, StringComparer.OrdinalIgnoreCase);
-                    var list = new List<SaveBackupStatus>(saves.Count);
-                    var failed = false;
-                    foreach (var save in saves)
-                    {
-                        try
-                        {
-                            list.Add(await store.StatusAsync(save));
-                        }
-                        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
-                        {
-                            list.Add(new SaveBackupStatus(save, [], null));
-                            failed = true;
-                        }
-                    }
-
-                    return (list, names, failed);
-                });
-
-                _rows = statuses.Select(s => new SaveRowViewModel(s, PlatformLabel.Of(platforms.GetValueOrDefault(s.Save.PlatformId), s.Save.PlatformId))).ToList();
-                IsErrorOpen = false;
-                if (backupFailed)
+                    list.Add(await store.StatusAsync(save));
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
                 {
-                    ShowError("Can't check the backups", $"Pockit couldn't compare the saves with {store.Folder}. Check that the folder can be read.");
+                    list.Add(new SaveBackupStatus(save, [], null));
+                    failed = true;
                 }
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                _rows = [];
-                ShowError(ReadErrorTitle, $"Pockit couldn't read {Library.FolderPath}. Check that the card is inserted.");
-            }
 
-            Rebuild();
-        }
-        finally
-        {
-            IsLoading = false;
-        }
+            return (list, names, failed);
+        });
 
-        if (_reloadPending)
+        _rows = statuses.Select(s => new SaveRowViewModel(s, PlatformLabel.Of(platforms.GetValueOrDefault(s.Save.PlatformId), s.Save.PlatformId))).ToList();
+        IsErrorOpen = false;
+        if (backupFailed)
         {
-            _reloadPending = false;
-            await LoadAsync();
+            ShowError("Can't check the backups", $"Pockit couldn't compare the saves with {store.Folder}. Check that the folder can be read.");
         }
     }
+
+    protected override void Clear() => _rows = [];
 
     public async Task<bool> BackUpAsync(IReadOnlyList<SaveRowViewModel> rows)
     {
@@ -393,10 +349,7 @@ public sealed partial class GameSavesViewModel : PageViewModel
     private void OnBackupFolderChanged()
     {
         OnPropertyChanged(nameof(BackupFolder));
-        if (_firstLoad is not null)
-        {
-            _ = LoadAsync();
-        }
+        ReloadIfLoaded();
     }
 
     [RelayCommand]
@@ -412,7 +365,7 @@ public sealed partial class GameSavesViewModel : PageViewModel
         SelectedGroup = GroupOptions[0];
     }
 
-    partial void OnIsLoadingChanged(bool value) => IsEmpty = _rows.Count == 0 && !value;
+    protected override void OnLoadingChanged() => BackUpNowCommand.NotifyCanExecuteChanged();
 
     partial void OnSearchTextChanged(string? value) => ApplyFilter();
 
@@ -445,7 +398,7 @@ public sealed partial class GameSavesViewModel : PageViewModel
         }
     }
 
-    private void Rebuild()
+    protected override void Rebuild()
     {
         SelectedPlatform = FilterChoices.Refill(PlatformFilters, AllPlatforms, PlatformLabel.Order(_rows.Select(r => r.Platform)), SelectedPlatform);
         Refresh();
@@ -485,8 +438,7 @@ public sealed partial class GameSavesViewModel : PageViewModel
         }
 
         Items = items;
-        IsSearchEmpty = sorted.Count == 0 && _rows.Count > 0;
-        IsEmpty = _rows.Count == 0 && !IsLoading;
+        UpdateEmpty(sorted.Count);
     }
 
     internal static SaveServices DesignServices() => new(new NoDialogs(), _ => Task.CompletedTask, TimeProvider.System);

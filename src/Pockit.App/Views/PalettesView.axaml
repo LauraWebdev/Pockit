@@ -112,7 +112,7 @@
 
                 <!-- Search and filters -->
                 <Grid Classes="filters" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
-                      ColumnSpacing="12" Margin="0,4,0,16" IsVisible="{Binding HasPalettes}">
+                      ColumnSpacing="12" Margin="0,4,0,16" IsVisible="{Binding HasItems}">
                     <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search palettes"
                              AutomationProperties.Name="Search palettes">
                         <TextBox.InnerRightContent>
@@ -145,7 +145,7 @@
                     <c:StackedInfoBar Severity="Success" Heading="{Binding Notice.Title}" Text="{Binding Notice.Message}"
                                       IsOpen="{Binding Notice.IsOpen, Mode=TwoWay}" IsClosable="True"
                                       AutomationProperties.LiveSetting="Polite" />
-                    <Panel IsVisible="{Binding HasPalettes}">
+                    <Panel IsVisible="{Binding HasItems}">
                         <c:StackedInfoBar Severity="Informational" Heading="Palettes recolor original Game Boy games."
                                           Text="To use them, open the Load Custom menu on your Analogue Pocket. This only works for Game Boy games (and not with Game Boy Color games)."
                                           IsOpen="{Binding IsInfoOpen, Mode=TwoWay}" IsClosable="True" />
