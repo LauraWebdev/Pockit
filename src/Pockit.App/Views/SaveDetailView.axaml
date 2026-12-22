@@ -47,8 +47,12 @@
                                 <TextBlock Text="Replace from file" />
                             </StackPanel>
                         </Button>
-                        <DropDownButton Content="More" AutomationProperties.Name="More actions">
-                            <DropDownButton.Flyout>
+                        <Button AutomationProperties.Name="More options">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ic:SymbolIcon Symbol="MoreHorizontal" FontSize="16" />
+                                <TextBlock Text="More" />
+                            </StackPanel>
+                            <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedRight">
                                     <MenuItem Header="Show in folder" Command="{Binding ShowInFolderCommand}">
                                         <MenuItem.Icon>
@@ -62,8 +66,8 @@
                                         </MenuItem.Icon>
                                     </MenuItem>
                                 </MenuFlyout>
-                            </DropDownButton.Flyout>
-                        </DropDownButton>
+                            </Button.Flyout>
+                        </Button>
                     </StackPanel>
                 </Grid>
 

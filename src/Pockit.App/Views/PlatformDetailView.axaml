@@ -67,15 +67,27 @@
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <Button Classes="accent" Content="Open games folder" Command="{Binding OpenGamesFolderCommand}" />
-                            <DropDownButton Content="More" AutomationProperties.Name="More actions">
-                                <DropDownButton.Flyout>
+                            <Button AutomationProperties.Name="More options">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ic:SymbolIcon Symbol="MoreHorizontal" FontSize="16" />
+                                    <TextBlock Text="More" />
+                                </StackPanel>
+                                <Button.Flyout>
                                     <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                        <MenuItem Header="Open Platforms folder" Command="{Binding OpenPlatformsFolderCommand}" />
+                                        <MenuItem Header="Open Platforms folder" Command="{Binding OpenPlatformsFolderCommand}">
+                                            <MenuItem.Icon>
+                                                <ic:SymbolIcon Symbol="FolderOpen" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
                                         <Separator IsVisible="{Binding CanRemove}" />
-                                        <MenuItem Header="Remove platform" Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}" />
+                                        <MenuItem Header="Remove platform" Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}">
+                                            <MenuItem.Icon>
+                                                <ic:SymbolIcon Symbol="Delete" />
+                                            </MenuItem.Icon>
+                                        </MenuItem>
                                     </MenuFlyout>
-                                </DropDownButton.Flyout>
-                            </DropDownButton>
+                                </Button.Flyout>
+                            </Button>
                         </StackPanel>
                     </Grid>
 

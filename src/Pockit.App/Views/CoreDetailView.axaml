@@ -93,17 +93,37 @@
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                         <Button Classes="accent" Content="{Binding PrimaryActionText}" Command="{Binding PrimaryActionCommand}"
                                 IsVisible="{Binding HasPrimaryAction}" IsEnabled="{Binding !Operation.IsActive}" />
-                        <DropDownButton Content="More" AutomationProperties.Name="More actions">
-                            <DropDownButton.Flyout>
+                        <Button AutomationProperties.Name="More options">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ic:SymbolIcon Symbol="MoreHorizontal" FontSize="16" />
+                                <TextBlock Text="More" />
+                            </StackPanel>
+                            <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                    <MenuItem Header="Install older version" Command="{Binding ShowOlderVersionsCommand}" IsVisible="{Binding HasReleases}" />
-                                    <MenuItem Header="Open core folder" Command="{Binding OpenFolderCommand}" IsVisible="{Binding IsInstalled}" />
-                                    <MenuItem Header="Hide core" Command="{Binding HideCommand}" IsVisible="{Binding CanHide}" />
+                                    <MenuItem Header="Install older version" Command="{Binding ShowOlderVersionsCommand}" IsVisible="{Binding HasReleases}">
+                                        <MenuItem.Icon>
+                                            <ic:SymbolIcon Symbol="History" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Open core folder" Command="{Binding OpenFolderCommand}" IsVisible="{Binding IsInstalled}">
+                                        <MenuItem.Icon>
+                                            <ic:SymbolIcon Symbol="FolderOpen" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Hide core" Command="{Binding HideCommand}" IsVisible="{Binding CanHide}">
+                                        <MenuItem.Icon>
+                                            <ic:SymbolIcon Symbol="EyeOff" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <Separator IsVisible="{Binding IsInstalled}" />
-                                    <MenuItem Header="Uninstall" Command="{Binding UninstallCommand}" IsVisible="{Binding IsInstalled}" />
+                                    <MenuItem Header="Uninstall" Command="{Binding UninstallCommand}" IsVisible="{Binding IsInstalled}">
+                                        <MenuItem.Icon>
+                                            <ic:SymbolIcon Symbol="Delete" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                 </MenuFlyout>
-                            </DropDownButton.Flyout>
-                        </DropDownButton>
+                            </Button.Flyout>
+                        </Button>
                     </StackPanel>
                 </Grid>
 

@@ -10,6 +10,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FluentAvalonia.UI.Controls;
+using FluentIcons.Avalonia;
 using Pockit.App.Controls;
 using Pockit.App.ViewModels;
 using Pockit.Core.Cores;
@@ -413,10 +414,14 @@ public sealed class CoresViewTests : IDisposable
         await detail.LoadAsync();
 
         var window = Show(new CoreDetailView { DataContext = detail });
-        var more = window.GetVisualDescendants().OfType<DropDownButton>().Single();
-        var items = ((MenuFlyout)more.Flyout!).Items.OfType<MenuItem>().Where(i => i.IsVisible).Select(i => i.Header).ToList();
+        var more = window.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == "More options");
+        more.Flyout!.ShowAt(more);
+        Dispatcher.UIThread.RunJobs();
+        Screenshot(window, "core-detail-more");
+        var items = ((MenuFlyout)more.Flyout).Items.OfType<MenuItem>().ToList();
 
-        Assert.Contains("Hide core", items);
+        Assert.Contains("Hide core", items.Where(i => i.IsVisible).Select(i => i.Header));
+        Assert.All(items, i => Assert.IsType<SymbolIcon>(i.Icon));
         Assert.Equal("No signs of AI", detail.Ai.Verdict);
     }
 
