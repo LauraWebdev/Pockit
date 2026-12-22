@@ -26,7 +26,7 @@ namespace Pockit.App.ViewModels;
 public sealed record CoreServices(CoreCatalogClient Catalog, AiCheckClient Ai, GitHubClient GitHub, CoreReleaseInstaller Releases, CoreImages Images, ICoreDialogs Dialogs,
     Func<Uri, Task> OpenUri, Func<string, Task> OpenFolder);
 
-public sealed partial class CoresViewModel : PageViewModel
+public sealed partial class CoresViewModel : ListPageViewModel
 {
     public const string AllCategories = "All";
 
@@ -36,7 +36,7 @@ public sealed partial class CoresViewModel : PageViewModel
     private List<CoreRowViewModel> _installedRows = [];
     private List<CoreRowViewModel> _availableRows = [];
     private CancellationTokenSource? _filesCancel;
-    private Task? _firstLoad;
+    private bool _refresh;
     private readonly GroupOption<CoreRowViewModel> _byStatus = new("Status", r => r.HasUpdate ? UpdatesTitle : "Up to date", t => t == UpdatesTitle ? 0 : 1);
     private readonly IReadOnlyList<GroupOption<CoreRowViewModel>> _installedGroupOptions;
     private readonly IReadOnlyList<GroupOption<CoreRowViewModel>> _availableGroupOptions;
@@ -46,7 +46,7 @@ public sealed partial class CoresViewModel : PageViewModel
     public CoresViewModel() : this(new PocketPaths(@"E:\"), new DeviceInfo("Analogue Pocket", "2.5", new FirmwareVersion(2, 5), null),
         DesignServices(), new SettingsViewModel())
     {
-        _firstLoad = Task.CompletedTask;
+        SkipLoading();
         _installedRows =
         [
             new CoreRowViewModel("agg23.SNES", true, "Super Nintendo", "agg23", new PlatformInfo("snes", "Super Nintendo", "Console", "Nintendo", 1990), "1.3.2", null,
@@ -200,77 +200,71 @@ public sealed partial class CoresViewModel : PageViewModel
     [ObservableProperty]
     public partial bool IsUpdateBarOpen { get; set; } = true;
 
-    [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(CheckAgainCommand))]
-    public partial bool IsLoading { get; private set; }
-
-    [ObservableProperty]
-    public partial bool IsEmpty { get; private set; }
-
     public string EmptyTitle => IsInstalledTab ? "No cores on this card yet" : "No cores to show";
 
     public string EmptyText => IsInstalledTab ? "Choose one under Available and install it." : "Check your internet connection and choose \"Check again\".";
-
-    [ObservableProperty]
-    public partial bool IsSearchEmpty { get; private set; }
-
-    // Message bars
 
     public StaleListViewModel Stale { get; }
 
     public bool IsBusy => Operation.IsActive;
 
-    public Task EnsureLoadedAsync() => _firstLoad ??= LoadAsync(refresh: false);
+    protected override int ItemCount => (IsInstalledTab ? _installedRows : _availableRows).Count;
+
+    protected override string FolderPath => Paths.Cores;
+
+    protected override string ReadErrorMessage => $"Pockit couldn't read {FolderPath}. Check that the card is inserted and choose \"Check again\".";
 
     /// <summary>Reads the card and the core library</summary>
     /// <param name="refresh">Force refresh without cache</param>
-    public async Task LoadAsync(bool refresh)
+    public Task LoadAsync(bool refresh)
     {
         if (IsLoading)
         {
-            return;
+            return Task.CompletedTask;
         }
 
-        IsLoading = true;
+        _refresh = refresh;
+        return LoadAsync();
+    }
+
+    protected override async Task ReadPageAsync()
+    {
+        await ReadInstalledAsync();
+
         try
         {
-            await ReadCardAsync();
+            var cores = await Task.Run(() => Services.Catalog.GetCoresAsync(_refresh));
+            Catalog = cores.Value;
+            Stale.Update(cores.IsStale, cores.FetchedAt);
 
-            try
-            {
-                var cores = await Task.Run(() => Services.Catalog.GetCoresAsync(refresh));
-                Catalog = cores.Value;
-                Stale.Update(cores.IsStale, cores.FetchedAt);
-
-                Platforms = MergePlatforms((await Task.Run(() => Services.Catalog.GetPlatformsAsync(refresh))).Value);
-                IsErrorOpen = false;
-            }
-            catch (ApiException)
-            {
-                Stale.Close();
-                ShowError("Can't reach the core library", "Pockit couldn't load the openFPGA core library, so updates and available cores aren't shown. Check your internet connection and choose \"Check again\".");
-            }
-
-            try
-            {
-                AiReports = (await Task.Run(() => Services.Ai.GetReportsAsync())).Value;
-            }
-            catch (Exception e) when (e is not OperationCanceledException)
-            {
-                AiReports = new Dictionary<string, CoreAiReport>();
-            }
-
-            Rebuild();
+            Platforms = MergePlatforms((await Task.Run(() => Services.Catalog.GetPlatformsAsync(_refresh))).Value);
+            IsErrorOpen = false;
         }
-        finally
+        catch (ApiException)
         {
-            IsLoading = false;
+            Stale.Close();
+            ShowError("Can't reach the core library", "Pockit couldn't load the openFPGA core library, so updates and available cores aren't shown. Check your internet connection and choose \"Check again\".");
+        }
+
+        try
+        {
+            AiReports = (await Task.Run(() => Services.Ai.GetReportsAsync())).Value;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            AiReports = new Dictionary<string, CoreAiReport>();
         }
     }
 
+    protected override async Task ReadAsync() => Installed = await InstalledCore.LoadAllAsync(Paths);
+
+    protected override void Clear() => Installed = [];
+
+    protected override void OnLoadingChanged() => CheckAgainCommand.NotifyCanExecuteChanged();
+
     public async Task ReloadCardAsync()
     {
-        await ReadCardAsync();
+        await ReadInstalledAsync();
         Rebuild();
         InstalledChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -546,8 +540,6 @@ public sealed partial class CoresViewModel : PageViewModel
 
     partial void OnAvailableCountChanged(int value) => OnPropertyChanged(nameof(AvailableTabText));
 
-    partial void OnIsLoadingChanged(bool value) => IsEmpty = (IsInstalledTab ? _installedRows : _availableRows).Count == 0 && !value;
-
     private async Task OfferReplacementsAsync(IReadOnlyList<CoreReplacement> replacements, Action<string, string>? showError = null)
     {
         showError ??= ShowError;
@@ -570,17 +562,9 @@ public sealed partial class CoresViewModel : PageViewModel
         }
     }
 
-    private async Task ReadCardAsync()
+    private async Task ReadInstalledAsync()
     {
-        try
-        {
-            Installed = await InstalledCore.LoadAllAsync(Paths);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            Installed = [];
-            ShowError(ReadErrorTitle, $"Pockit couldn't read {Paths.Cores}. Check that the card is inserted and choose \"Check again\".");
-        }
+        await ReadCardAsync();
 
         // Prefer Platforms on the card over the library
         var platforms = new Dictionary<string, PlatformInfo>(Platforms, StringComparer.OrdinalIgnoreCase);
@@ -609,7 +593,7 @@ public sealed partial class CoresViewModel : PageViewModel
         return merged;
     }
 
-    private void Rebuild()
+    protected override void Rebuild()
     {
         var device = Device.FirmwareVersion;
         InstalledStatus = CoreStatus.ForInstalled(Installed, Catalog, device);
@@ -672,8 +656,7 @@ public sealed partial class CoresViewModel : PageViewModel
 
         Items = items;
 
-        IsSearchEmpty = sorted.Count == 0 && rows.Count > 0;
-        IsEmpty = rows.Count == 0 && !IsLoading;
+        UpdateEmpty(sorted.Count);
     }
 
     private static void AddGroup(List<object> items, string title, IReadOnlyList<CoreRowViewModel> rows)

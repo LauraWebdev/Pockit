@@ -51,7 +51,7 @@ public sealed record ScreenshotSortOption(string Name, ScreenshotSort Value)
     public override string ToString() => Name;
 }
 
-public sealed partial class ScreenshotsViewModel : PageViewModel, IStepBack
+public sealed partial class ScreenshotsViewModel : ListPageViewModel, IStepBack
 {
     public const string AllPlatforms = "All platforms";
 
@@ -72,12 +72,11 @@ public sealed partial class ScreenshotsViewModel : PageViewModel, IStepBack
 
     private List<ScreenshotItemViewModel> _items = [];
     private List<ScreenshotGroupViewModel> _groups = [];
-    private Task? _firstLoad;
     private bool _isSelecting;
 
     public ScreenshotsViewModel() : this(new PocketPaths(@"E:\"), DesignServices())
     {
-        _firstLoad = Task.CompletedTask;
+        SkipLoading();
         var now = DateTimeOffset.Now;
         _items =
         [
@@ -145,19 +144,7 @@ public sealed partial class ScreenshotsViewModel : PageViewModel, IStepBack
     public string SortTooltip => "Sort by: " + SelectedSort.Name;
 
     [ObservableProperty]
-    public partial bool IsLoading { get; private set; }
-
-    [ObservableProperty]
     public partial bool IsExporting { get; private set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasScreenshots))]
-    public partial bool IsEmpty { get; private set; }
-
-    public bool HasScreenshots => !IsEmpty;
-
-    [ObservableProperty]
-    public partial bool IsSearchEmpty { get; private set; }
 
     // Selection
 
@@ -168,7 +155,7 @@ public sealed partial class ScreenshotsViewModel : PageViewModel, IStepBack
 
     public bool IsSelecting => SelectedCount > 0;
 
-    public bool ShowsFilters => HasScreenshots && !IsSelecting;
+    public bool ShowsFilters => HasItems && !IsSelecting;
 
     public string SelectionText => string.Create(CultureInfo.CurrentCulture, $"{SelectedCount} selected");
 
@@ -190,44 +177,26 @@ public sealed partial class ScreenshotsViewModel : PageViewModel, IStepBack
 
     public bool IsViewing => Viewer is not null;
 
-    // Message bars
-
     public static string CountText(int count) => count == 1 ? "1 screenshot" : string.Create(CultureInfo.CurrentCulture, $"{count} screenshots");
 
-    public Task EnsureLoadedAsync() => _firstLoad ??= LoadAsync();
+    protected override int ItemCount => _items.Count;
 
-    /// <summary>Reads the screenshots</summary>
-    [RelayCommand]
-    public async Task LoadAsync()
+    protected override string FolderPath => Library.FolderPath;
+
+    protected override async Task ReadPageAsync()
     {
-        if (IsLoading)
-        {
-            return;
-        }
-
-        IsLoading = true;
-        try
-        {
-            try
-            {
-                var screenshots = await Task.Run(() => Library.LoadAllAsync());
-                _items = screenshots.Select(Item).ToList();
-                IsErrorOpen = false;
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                _items = [];
-                ShowError(ReadErrorTitle, $"Pockit couldn't read {Library.FolderPath}. Check that the card is inserted.");
-            }
-
-            Viewer = null;
-            Rebuild();
-        }
-        finally
-        {
-            IsLoading = false;
-        }
+        await base.ReadPageAsync();
+        CloseViewer();
     }
+
+    protected override async Task ReadAsync()
+    {
+        var screenshots = await Task.Run(() => Library.LoadAllAsync());
+        _items = screenshots.Select(Item).ToList();
+        IsErrorOpen = false;
+    }
+
+    protected override void Clear() => _items = [];
 
     /// <summary>Opens the viewer, or selects when selecting</summary>
     [RelayCommand]
@@ -424,9 +393,7 @@ public sealed partial class ScreenshotsViewModel : PageViewModel, IStepBack
     [RelayCommand(CanExecute = nameof(IsSelecting))]
     private Task DeleteSelectedAsync() => DeleteAsync(Selected);
 
-    partial void OnIsLoadingChanged(bool value) => IsEmpty = _items.Count == 0 && !value;
-
-    partial void OnIsEmptyChanged(bool value) => OnPropertyChanged(nameof(ShowsFilters));
+    protected override void OnEmptyChanged() => OnPropertyChanged(nameof(ShowsFilters));
 
     partial void OnSearchTextChanged(string? value) => ApplyFilter();
 
@@ -458,7 +425,7 @@ public sealed partial class ScreenshotsViewModel : PageViewModel, IStepBack
         OnSelectionChanged();
     }
 
-    private void Rebuild()
+    protected override void Rebuild()
     {
         SelectedPlatform = FilterChoices.Refill(PlatformFilters, AllPlatforms, PlatformLabel.Order(_items.Select(i => i.Platform)), SelectedPlatform);
         ApplyFilter();
@@ -510,8 +477,7 @@ public sealed partial class ScreenshotsViewModel : PageViewModel, IStepBack
         };
 
         Shown = _groups.SelectMany(g => g.Items).ToList();
-        IsSearchEmpty = Shown.Count == 0 && _items.Count > 0;
-        IsEmpty = _items.Count == 0 && !IsLoading;
+        UpdateEmpty(Shown.Count);
         ExportAll = Choices(ExportAllHeading, _items);
         OnSelectionChanged();
         Layout();

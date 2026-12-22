@@ -12,19 +12,17 @@ using Pockit.Core.Storage;
 
 namespace Pockit.App.ViewModels;
 
-public sealed partial class MemoriesViewModel : PageViewModel, IStepBack
+public sealed partial class MemoriesViewModel : ListPageViewModel, IStepBack
 {
     public const string AllPlatforms = "All platforms";
     public const string CartridgeSubtitle = "Games played from a cartridge";
 
     private List<MemoryItemViewModel> _items = [];
-    private Task? _firstLoad;
-    private bool _reloadPending;
     private bool _isSelecting;
 
     public MemoriesViewModel() : this(new PocketPaths(@"E:\"), GameSavesViewModel.DesignServices())
     {
-        _firstLoad = Task.CompletedTask;
+        SkipLoading();
         var now = DateTimeOffset.Now;
         _items =
         [
@@ -101,19 +99,7 @@ public sealed partial class MemoriesViewModel : PageViewModel, IStepBack
     public partial GroupOption<MemoryItemViewModel> SelectedGroup { get; set; }
 
     [ObservableProperty]
-    public partial bool IsLoading { get; private set; }
-
-    [ObservableProperty]
     public partial bool IsBusy { get; private set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasMemories))]
-    public partial bool IsEmpty { get; private set; }
-
-    public bool HasMemories => !IsEmpty;
-
-    [ObservableProperty]
-    public partial bool IsSearchEmpty { get; private set; }
 
     // Selection
 
@@ -124,7 +110,7 @@ public sealed partial class MemoriesViewModel : PageViewModel, IStepBack
 
     public bool IsSelecting => SelectedCount > 0;
 
-    public bool ShowsFilters => HasMemories && !IsSelecting;
+    public bool ShowsFilters => HasItems && !IsSelecting;
 
     public string SelectionText => string.Create(CultureInfo.CurrentCulture, $"{SelectedCount} selected");
 
@@ -138,52 +124,20 @@ public sealed partial class MemoriesViewModel : PageViewModel, IStepBack
 
     public bool IsDetailsOpen => Details is not null;
 
-    // Message bars
-
     public static string CountText(int count) => count == 1 ? "1 memory" : string.Create(CultureInfo.CurrentCulture, $"{count} memories");
 
-    public Task EnsureLoadedAsync() => _firstLoad ??= LoadAsync();
+    protected override int ItemCount => _items.Count;
 
-    /// <summary>Reads the memories</summary>
-    [RelayCommand]
-    public async Task LoadAsync()
+    protected override string FolderPath => Library.FolderPath;
+
+    protected override async Task ReadAsync()
     {
-        if (IsLoading)
-        {
-            _reloadPending = true;
-            return;
-        }
-
-        IsLoading = true;
-        try
-        {
-            var shown = Details?.State.Path;
-            try
-            {
-                var states = await Task.Run(() => Library.LoadAllAsync());
-                _items = states.Select(Item).ToList();
-                IsErrorOpen = false;
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                _items = [];
-                ShowError(ReadErrorTitle, $"Pockit couldn't read {Library.FolderPath}. Check that the card is inserted.");
-            }
-
-            Rebuild();
-            Details = Shown.FirstOrDefault(i => i.State.Path == shown);
-        }
-        finally
-        {
-            IsLoading = false;
-        }
-
-        if (_reloadPending)
-        {
-            _reloadPending = false;
-            await LoadAsync();
-        }
+        var states = await Task.Run(() => Library.LoadAllAsync());
+        _items = states.Select(Item).ToList();
+        IsErrorOpen = false;
     }
+
+    protected override void Clear() => _items = [];
 
     [RelayCommand]
     public void Open(MemoryItemViewModel? item)
@@ -445,9 +399,7 @@ public sealed partial class MemoriesViewModel : PageViewModel, IStepBack
         }
     }
 
-    partial void OnIsLoadingChanged(bool value) => IsEmpty = _items.Count == 0 && !value;
-
-    partial void OnIsEmptyChanged(bool value) => OnPropertyChanged(nameof(ShowsFilters));
+    protected override void OnEmptyChanged() => OnPropertyChanged(nameof(ShowsFilters));
 
     partial void OnSearchTextChanged(string? value) => ApplyFilter();
 
@@ -498,7 +450,7 @@ public sealed partial class MemoriesViewModel : PageViewModel, IStepBack
         OnSelectionChanged();
     }
 
-    private void Rebuild()
+    protected override void Rebuild()
     {
         SelectedPlatform = FilterChoices.Refill(PlatformFilters, AllPlatforms, PlatformLabel.Order(_items.Select(i => i.Platform)), SelectedPlatform);
         Count = _items.Count;
@@ -522,10 +474,7 @@ public sealed partial class MemoriesViewModel : PageViewModel, IStepBack
         }
 
         _isSelecting = false;
-        if (Details is { } details && !sorted.Contains(details))
-        {
-            Details = null;
-        }
+        Details = Details is { } details ? sorted.Find(i => i.State.Path == details.State.Path) : null;
 
         var today = Services.Time.GetLocalNow().Date;
         foreach (var item in sorted)
@@ -543,8 +492,7 @@ public sealed partial class MemoriesViewModel : PageViewModel, IStepBack
             byCore ? _items.Count(i => i.Core.Equals(g.Title, StringComparison.OrdinalIgnoreCase)) : null)).ToList();
 
         Shown = Groups.SelectMany(g => g.Items).ToList();
-        IsSearchEmpty = Shown.Count == 0 && _items.Count > 0;
-        IsEmpty = _items.Count == 0 && !IsLoading;
+        UpdateEmpty(Shown.Count);
         OnSelectionChanged();
     }
 }
