@@ -133,7 +133,7 @@ public sealed class MemoriesViewModelTests : IDisposable
         vm.SelectedGroup = vm.GroupOptions[1];
         Assert.Equal(["Game Boy", "Game Boy Advance", "Game Boy Color", PlatformLabel.Unknown], Groups(vm));
         Assert.False(vm.Groups[0].HasSlots);
-        Assert.Equal("1 memory", vm.Groups[0].CountText);
+        Assert.Single(vm.Groups[0].Items);
         Assert.Equal("Group by: Platform", vm.GroupingTooltip);
 
         vm.SelectedGroup = vm.GroupOptions[3];

@@ -43,6 +43,12 @@
                 <TextBlock Text="{Binding Text}" />
             </Border>
         </DataTemplate>
+        <DataTemplate DataType="vm:CoreGroupViewModel">
+            <StackPanel Classes="group" Orientation="Horizontal" Spacing="6">
+                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" />
+                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Count}" VerticalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
         <local:ViewLocator />
     </Application.DataTemplates>
 
@@ -138,6 +144,9 @@
         </Style>
 
         <!-- Search and filters -->
+        <Style Selector="Grid.filters">
+            <Setter Property="c:Adaptive.NarrowBelow" Value="900" />
+        </Style>
         <Style Selector="Grid.filters > TextBox.search">
             <Setter Property="Width" Value="280" />
             <Setter Property="HorizontalAlignment" Value="Left" />
@@ -159,6 +168,11 @@
             <Setter Property="Grid.ColumnSpan" Value="2" />
             <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="Margin" Value="0,12,0,0" />
+        </Style>
+
+        <!-- Headings -->
+        <Style Selector="StackPanel.group, Grid.group">
+            <Setter Property="Margin" Value="1,20,0,8" />
         </Style>
 
         <!-- Button rows -->

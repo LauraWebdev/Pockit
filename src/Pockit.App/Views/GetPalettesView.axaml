@@ -14,19 +14,6 @@
         <vm:GetPalettesViewModel />
     </Design.DataContext>
 
-    <UserControl.Styles>
-        <Style Selector="Grid.group">
-            <Setter Property="Margin" Value="1,20,0,8" />
-        </Style>
-        <Style Selector="Border.card">
-            <Setter Property="Padding" Value="16" />
-            <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-        </Style>
-    </UserControl.Styles>
-
     <UserControl.DataTemplates>
         <DataTemplate DataType="vm:PaletteGroupViewModel">
             <Grid Classes="group" ColumnDefinitions="*,Auto">
@@ -130,7 +117,7 @@
                 </StackPanel>
 
                 <!-- Search and filters -->
-                <Grid Classes="filters" c:Adaptive.NarrowBelow="760" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                <Grid Classes="filters" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
                       ColumnSpacing="12" Margin="0,8,0,0" IsVisible="{Binding IsReady}">
                     <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search palettes"
                              AutomationProperties.Name="Search palettes">
@@ -155,8 +142,8 @@
                 </ItemsControl>
 
                 <StackPanel Spacing="12" Margin="0,48" HorizontalAlignment="Center" IsVisible="{Binding IsSearchEmpty}">
-                    <TextBlock Classes="secondary" Text="No palettes match the search and folder." HorizontalAlignment="Center" />
-                    <Button Content="Clear search and folder" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
+                    <TextBlock Classes="secondary" Text="No palettes match the search and filter." HorizontalAlignment="Center" />
+                    <Button Content="Clear search and filter" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
                 </StackPanel>
             </StackPanel>
         </Grid>

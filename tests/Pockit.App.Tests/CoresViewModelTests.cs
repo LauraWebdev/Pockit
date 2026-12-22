@@ -13,7 +13,7 @@ public sealed class CoresViewModelTests : IDisposable
 
     private static IReadOnlyList<CoreRowViewModel> Rows(CoresViewModel vm) => vm.Items.OfType<CoreRowViewModel>().ToArray();
 
-    private static IReadOnlyList<string> Groups(CoresViewModel vm) => vm.Items.OfType<CoreGroupViewModel>().Select(g => g.Text).ToArray();
+    private static IReadOnlyList<string> Groups(CoresViewModel vm) => vm.Items.OfType<CoreGroupViewModel>().Select(g => $"{g.Title} · {g.Count}").ToArray();
 
     [Fact]
     public async Task Load_ShowsInstalledCoresWithUpdatesFirst()

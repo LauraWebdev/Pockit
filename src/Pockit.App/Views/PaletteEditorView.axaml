@@ -17,13 +17,6 @@
     </Design.DataContext>
 
     <UserControl.Styles>
-        <Style Selector="Border.card">
-            <Setter Property="Padding" Value="16" />
-            <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-        </Style>
         <Style Selector="Border.bezel">
             <Setter Property="Padding" Value="16" />
             <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />

@@ -13,23 +13,7 @@
         <vm:CoresViewModel />
     </Design.DataContext>
 
-    <UserControl.Styles>
-        <Style Selector="Button.row">
-            <Setter Property="Padding" Value="16,10" />
-        </Style>
-        <Style Selector="StackPanel.group">
-            <Setter Property="Margin" Value="1,20,0,6" />
-        </Style>
-    </UserControl.Styles>
-
     <UserControl.DataTemplates>
-        <DataTemplate DataType="vm:CoreGroupViewModel">
-            <StackPanel Classes="group" Orientation="Horizontal" Spacing="4">
-                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" />
-                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding CountText}" VerticalAlignment="Center" />
-            </StackPanel>
-        </DataTemplate>
-
         <DataTemplate DataType="vm:CoreRowViewModel">
             <Button Classes="row" Margin="0,0,0,4"
                     Command="{Binding $parent[UserControl].((vm:CoresViewModel)DataContext).OpenCoreCommand}"
@@ -102,7 +86,7 @@
                 <StackPanel>
 
                     <!-- Search and filters -->
-                    <Grid Classes="filters" c:Adaptive.NarrowBelow="900" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                    <Grid Classes="filters" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
                           ColumnSpacing="12" Margin="0,0,0,16">
                         <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search cores"
                                  AutomationProperties.Name="Search cores">

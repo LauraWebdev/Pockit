@@ -57,7 +57,7 @@ public sealed class ScreenshotsViewModelTests : IDisposable
         Assert.Equal(["Pokémon Gold", "Super Metroid", "Tetris", ScreenshotItemViewModel.UnknownGame], Games(vm));
         Assert.Equal("Game Boy · " + new DateTime(2026, 12, 15, 17, 45, 0).ToString("t"), Shot(vm, "Pokémon Gold").Caption);
         Assert.Equal("Game Boy · " + new DateTime(2026, 11, 3).ToString("d"), Shot(vm, "Tetris").Caption);
-        Assert.Equal("1 screenshot", vm.Items.OfType<ScreenshotGroupViewModel>().First().CountText);
+        Assert.Single(vm.Items.OfType<ScreenshotGroupViewModel>().First().Items);
         Assert.True(Shot(vm, ScreenshotItemViewModel.UnknownGame).IsBroken);
         Assert.Equal([ScreenshotsViewModel.AllPlatforms, "Game Boy", "Super Nintendo", PlatformLabel.Unknown], vm.PlatformFilters);
         Assert.False(vm.IsEmpty);

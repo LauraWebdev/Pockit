@@ -101,6 +101,18 @@ public sealed class PalettesViewTests : IDisposable
         Assert.Single(window.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, "Get palettes") && b.IsEffectivelyVisible);
     }
 
+    [AvaloniaTheory]
+    [InlineData(1000, false)]
+    [InlineData(900, true)]
+    public async Task List_FiltersMoveBelowTheSearchBoxAtTheSharedWidth(int width, bool narrow)
+    {
+        var window = Show(new PalettesView { DataContext = await LoadAsync() }, width);
+        await SettleAsync();
+
+        var filters = window.GetVisualDescendants().OfType<Grid>().Single(g => g.Classes.Contains("filters"));
+        Assert.Equal(narrow, filters.Classes.Contains("narrow"));
+    }
+
     [AvaloniaFact]
     public async Task List_NarrowWindowsGetFewerColumns()
     {

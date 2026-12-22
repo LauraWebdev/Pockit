@@ -13,12 +13,6 @@
         <vm:PalettesViewModel />
     </Design.DataContext>
 
-    <UserControl.Styles>
-        <Style Selector="StackPanel.group">
-            <Setter Property="Margin" Value="1,20,0,8" />
-        </Style>
-    </UserControl.Styles>
-
     <UserControl.DataTemplates>
         <DataTemplate DataType="vm:PaletteGroupViewModel">
             <StackPanel Classes="group" Orientation="Horizontal" Spacing="6">
@@ -117,7 +111,7 @@
             <StackPanel x:Name="Body">
 
                 <!-- Search and filters -->
-                <Grid Classes="filters" c:Adaptive.NarrowBelow="760" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                <Grid Classes="filters" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
                       ColumnSpacing="12" Margin="0,4,0,16" IsVisible="{Binding HasPalettes}">
                     <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search palettes"
                              AutomationProperties.Name="Search palettes">
@@ -168,8 +162,8 @@
 
                 <!-- Empty states -->
                 <StackPanel Spacing="12" Margin="0,48" HorizontalAlignment="Center" IsVisible="{Binding IsSearchEmpty}">
-                    <TextBlock Classes="secondary" Text="No palettes match the search and filters." HorizontalAlignment="Center" />
-                    <Button Content="Clear search and filters" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
+                    <TextBlock Classes="secondary" Text="No palettes match the search and filter." HorizontalAlignment="Center" />
+                    <Button Content="Clear search and filter" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
                 </StackPanel>
                 <StackPanel Spacing="12" Margin="0,64" MaxWidth="420" HorizontalAlignment="Center" IsVisible="{Binding IsEmpty}">
                     <ic:SymbolIcon Symbol="Color" FontSize="40" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />

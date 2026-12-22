@@ -66,12 +66,7 @@ public sealed record CoreTagViewModel(string Text, TagKind Kind)
 
 public readonly record struct FirmwareText(string? Required);
 
-public sealed record CoreGroupViewModel(string Title, int Count)
-{
-    public string Text => $"{Title} · {Count}";
-
-    public string CountText => $"· {Count}";
-}
+public sealed record CoreGroupViewModel(string Title, int Count);
 
 /// <summary>One core in the list</summary>
 public sealed partial class CoreRowViewModel : ViewModelBase

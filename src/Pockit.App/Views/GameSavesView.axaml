@@ -13,20 +13,7 @@
         <vm:GameSavesViewModel />
     </Design.DataContext>
 
-    <UserControl.Styles>
-        <Style Selector="StackPanel.group">
-            <Setter Property="Margin" Value="1,20,0,6" />
-        </Style>
-    </UserControl.Styles>
-
     <UserControl.DataTemplates>
-        <DataTemplate DataType="vm:CoreGroupViewModel">
-            <StackPanel Classes="group" Orientation="Horizontal" Spacing="6">
-                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" />
-                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Count}" VerticalAlignment="Center" />
-            </StackPanel>
-        </DataTemplate>
-
         <DataTemplate DataType="vm:SaveRowViewModel">
             <Button Classes="row" Margin="0,0,0,4"
                     Command="{Binding $parent[UserControl].((vm:GameSavesViewModel)DataContext).OpenSaveCommand}"
@@ -104,7 +91,7 @@
                 </Border>
 
                 <!-- Search and filters -->
-                <Grid Classes="filters" c:Adaptive.NarrowBelow="760" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                <Grid Classes="filters" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
                       ColumnSpacing="12" Margin="0,0,0,16" IsVisible="{Binding HasSaves}">
                     <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search by game or platform"
                              AutomationProperties.Name="Search saves">

@@ -89,8 +89,6 @@ public sealed partial class ScreenshotGroupViewModel(string title, IReadOnlyList
 
     public IReadOnlyList<ScreenshotItemViewModel> Items { get; } = items;
 
-    public string CountText => ScreenshotsViewModel.CountText(Items.Count);
-
     /// <summary><see langword="null"/> when some are selected</summary>
     public bool? IsChecked
     {

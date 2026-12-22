@@ -116,8 +116,6 @@ public sealed partial class MemoryGroupViewModel(string title, string? subtitle,
 
     public IReadOnlyList<MemoryItemViewModel> Items { get; } = items;
 
-    public string CountText => MemoriesViewModel.CountText(Items.Count);
-
     public bool HasSlots => used is not null;
 
     public bool HasNoSlots => used is null;

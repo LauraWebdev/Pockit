@@ -57,7 +57,8 @@ public sealed class ScreenshotsViewTests : IDisposable
 
         var texts = VisibleTexts(window);
         Assert.Contains("Today", texts);
-        Assert.Contains("2 screenshots", texts);
+        Assert.Contains("2", texts);
+        Assert.DoesNotContain("2 screenshots", texts);
         Assert.Contains("Yesterday", texts);
         Assert.Contains("November 2026", texts);
         Assert.Contains("Pokémon Gold", texts);

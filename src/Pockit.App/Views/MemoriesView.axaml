@@ -17,9 +17,6 @@
         <Style Selector="Border.pick">
             <Setter Property="Margin" Value="18" />
         </Style>
-        <Style Selector="Grid.group">
-            <Setter Property="Margin" Value="0,20,0,8" />
-        </Style>
         <Style Selector="ProgressBar.slots">
             <Setter Property="Width" Value="96" />
             <Setter Property="MinWidth" Value="0" />
@@ -52,7 +49,7 @@
                         <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" VerticalAlignment="Center" />
                         <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Subtitle}"
                                    VerticalAlignment="Center" IsVisible="{Binding HasSubtitle}" />
-                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding CountText}"
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Items.Count}"
                                    VerticalAlignment="Center" IsVisible="{Binding HasNoSlots}" />
                     </WrapPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" IsVisible="{Binding HasSlots}"
@@ -109,7 +106,7 @@
                 <StackPanel>
 
                     <!-- Search and filters -->
-                    <Grid Classes="filters" c:Adaptive.NarrowBelow="760" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                    <Grid Classes="filters" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
                           ColumnSpacing="12" Margin="0,4,0,16" IsVisible="{Binding ShowsFilters}">
                         <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search by game, platform or core"
                                  AutomationProperties.Name="Search memories">

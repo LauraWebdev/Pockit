@@ -15,10 +15,6 @@
     </Design.DataContext>
 
     <UserControl.Styles>
-        <Style Selector="Grid.group">
-            <Setter Property="Margin" Value="0,20,0,8" />
-        </Style>
-
         <Style Selector="Button.shot">
             <Setter Property="Padding" Value="0" />
             <Setter Property="Background" Value="Transparent" />
@@ -51,7 +47,7 @@
                           AutomationProperties.Name="{Binding Title, StringFormat='Select {0}'}" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
                     <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" VerticalAlignment="Center" />
-                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding CountText}" VerticalAlignment="Center" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Items.Count}" VerticalAlignment="Center" />
                 </StackPanel>
             </Grid>
         </DataTemplate>
@@ -104,7 +100,7 @@
                 <StackPanel x:Name="Body">
 
                     <!-- Search and filters -->
-                    <Grid Classes="filters" c:Adaptive.NarrowBelow="760" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                    <Grid Classes="filters" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
                           ColumnSpacing="12" Margin="0,4,0,16" IsVisible="{Binding ShowsFilters}">
                         <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search by game, platform or core"
                                  AutomationProperties.Name="Search screenshots">
