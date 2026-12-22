@@ -15,9 +15,6 @@
     </Design.DataContext>
 
     <UserControl.Styles>
-        <Style Selector="TextBlock.group">
-            <Setter Property="Margin" Value="1,30,0,6" />
-        </Style>
         <Style Selector="TextBlock.group.first">
             <Setter Property="Margin" Value="1,0,0,6" />
         </Style>

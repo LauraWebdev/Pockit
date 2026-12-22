@@ -16,24 +16,8 @@
     </Design.DataContext>
 
     <UserControl.Styles>
-        <Style Selector="TextBlock.group">
-            <Setter Property="Margin" Value="1,30,0,6" />
-        </Style>
-        <Style Selector="TextBlock.heading">
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-        <Style Selector="Border.card">
-            <Setter Property="Padding" Value="16" />
-            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-        </Style>
         <Style Selector="StackPanel.feature.off TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
-        <Style Selector="StackPanel.bars > ui|FAInfoBar">
-            <Setter Property="Margin" Value="0,12,0,0" />
         </Style>
 
         <Style Selector="Grid.about > Border.banner">
@@ -65,11 +49,6 @@
         </Style>
         <Style Selector="TextBlock.aiScore.none">
             <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-        </Style>
-
-        <Style Selector="Border.divider">
-            <Setter Property="BorderThickness" Value="0,1,0,0" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
         </Style>
     </UserControl.Styles>
 

@@ -1,7 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Pockit.App.ViewModels"
-             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:ic="using:FluentIcons.Avalonia"
              xmlns:c="using:Pockit.App.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -13,34 +12,6 @@
     <Design.DataContext>
         <vm:SaveDetailViewModel />
     </Design.DataContext>
-
-    <UserControl.Styles>
-        <Style Selector="TextBlock.group">
-            <Setter Property="Margin" Value="1,30,0,6" />
-        </Style>
-        <Style Selector="Border.card">
-            <Setter Property="Padding" Value="16" />
-            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-        </Style>
-        <Style Selector="Border.divider">
-            <Setter Property="BorderThickness" Value="0,1,0,0" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
-        </Style>
-        <Style Selector="StackPanel.bars > ui|FAInfoBar">
-            <Setter Property="Margin" Value="0,12,0,0" />
-        </Style>
-        <Style Selector="StackPanel.detail > TextBlock:nth-child(1)">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="LineHeight" Value="16" />
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
-        <Style Selector="StackPanel.detail > TextBlock">
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-    </UserControl.Styles>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <Grid Margin="36,0,36,36">

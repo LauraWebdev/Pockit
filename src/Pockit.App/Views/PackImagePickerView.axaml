@@ -21,7 +21,7 @@
                 Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
             <StackPanel Spacing="8" HorizontalAlignment="Center">
-                <Border Width="521" Height="165" CornerRadius="{DynamicResource ControlCornerRadius}" ClipToBounds="True" Background="#EFEFEF">
+                <Border Width="521" Height="165" CornerRadius="{DynamicResource ControlCornerRadius}" ClipToBounds="True" Background="{StaticResource BannerBackgroundBrush}">
                     <Image Source="{Binding Preview}" Stretch="Uniform"
                            AutomationProperties.Name="{Binding Selected.Title, StringFormat='Preview: {0}'}" />
                 </Border>
@@ -44,7 +44,7 @@
                 <DataTemplate x:DataType="vm:PackImageOptionViewModel">
                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                         <Border Classes="pill" Grid.Column="0" />
-                        <Border Grid.Column="0" Width="76" Height="24" CornerRadius="2" ClipToBounds="True" Background="#EFEFEF" VerticalAlignment="Center">
+                        <Border Grid.Column="0" Width="76" Height="24" CornerRadius="2" ClipToBounds="True" Background="{StaticResource BannerBackgroundBrush}" VerticalAlignment="Center">
                             <Image Source="{Binding Image}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">

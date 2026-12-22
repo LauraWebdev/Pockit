@@ -14,28 +14,6 @@
     </Design.DataContext>
 
     <UserControl.Styles>
-        <Style Selector="Grid.filters > TextBox.search">
-            <Setter Property="Width" Value="280" />
-            <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Grid.filters > WrapPanel.filterBar">
-            <Setter Property="Grid.Column" Value="1" />
-            <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Grid.filters.narrow > TextBox.search">
-            <Setter Property="Width" Value="NaN" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="Grid.ColumnSpan" Value="2" />
-        </Style>
-        <Style Selector="Grid.filters.narrow > WrapPanel.filterBar">
-            <Setter Property="Grid.Column" Value="0" />
-            <Setter Property="Grid.Row" Value="1" />
-            <Setter Property="Grid.ColumnSpan" Value="2" />
-            <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="Margin" Value="0,12,0,0" />
-        </Style>
         <Style Selector="StackPanel.group">
             <Setter Property="Margin" Value="1,20,0,8" />
         </Style>

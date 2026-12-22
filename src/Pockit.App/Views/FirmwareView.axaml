@@ -14,15 +14,6 @@
         <vm:FirmwareViewModel />
     </Design.DataContext>
 
-    <UserControl.Styles>
-        <Style Selector="TextBlock.group">
-            <Setter Property="Margin" Value="1,30,0,6" />
-        </Style>
-        <Style Selector="TextBlock.heading">
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-    </UserControl.Styles>
-
     <UserControl.DataTemplates>
         <DataTemplate DataType="vm:ReleaseNoteViewModel">
             <Grid ColumnDefinitions="Auto,*" Margin="{Binding Margin}">
