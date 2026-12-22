@@ -235,12 +235,8 @@
                         <TextBlock Classes="secondary" Text="No screenshots match the search and filter." HorizontalAlignment="Center" />
                         <Button Content="Clear search and filter" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
                     </StackPanel>
-                    <StackPanel Spacing="12" Margin="0,64" MaxWidth="420" HorizontalAlignment="Center" IsVisible="{Binding IsEmpty}">
-                        <ic:SymbolIcon Symbol="Screenshot" FontSize="40" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="No screenshots on this card yet" HorizontalAlignment="Center" />
-                        <TextBlock Classes="secondary" TextAlignment="Center" TextWrapping="Wrap"
-                                   Text="Screenshots you take on your Pocket show up here. They're saved in Memories/Screenshots on the card." />
-                    </StackPanel>
+                    <c:EmptyState Symbol="Screenshot" Title="No screenshots on this card yet" IsVisible="{Binding IsEmpty}"
+                                  Text="Screenshots you take on your Pocket show up here. They're saved in Memories/Screenshots on the card." />
                 </StackPanel>
             </Grid>
         </ScrollViewer>

@@ -182,12 +182,8 @@
                         <TextBlock Classes="secondary" Text="No memories match the search and filter." HorizontalAlignment="Center" />
                         <Button Content="Clear search and filter" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
                     </StackPanel>
-                    <StackPanel Spacing="12" Margin="0,64" MaxWidth="420" HorizontalAlignment="Center" IsVisible="{Binding IsEmpty}">
-                        <ic:SymbolIcon Symbol="History" FontSize="40" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="No memories on this card yet" HorizontalAlignment="Center" />
-                        <TextBlock Classes="secondary" TextAlignment="Center" TextWrapping="Wrap"
-                                   Text="A memory keeps a game exactly where you paused it. Make one on your Pocket and it shows up here. They're saved in Memories/Save States on the card." />
-                    </StackPanel>
+                    <c:EmptyState Symbol="History" Title="No memories on this card yet" IsVisible="{Binding IsEmpty}"
+                                  Text="A memory keeps a game exactly where you paused it. Make one on your Pocket and it shows up here. They're saved in Memories/Save States on the card." />
                 </StackPanel>
             </Grid>
         </ScrollViewer>

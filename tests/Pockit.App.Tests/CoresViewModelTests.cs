@@ -145,7 +145,7 @@ public sealed class CoresViewModelTests : IDisposable
         await vm.LoadAsync(refresh: false);
 
         Assert.True(vm.IsEmpty);
-        Assert.Equal("No cores on the card yet. Install one from Available.", vm.EmptyText);
+        Assert.Equal("No cores on this card yet", vm.EmptyTitle);
         vm.SelectedTab = 1;
         Assert.False(vm.IsEmpty);
     }

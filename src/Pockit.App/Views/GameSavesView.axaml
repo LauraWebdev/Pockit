@@ -144,12 +144,8 @@
                     <TextBlock Classes="secondary" Text="No saves match the search and filter." HorizontalAlignment="Center" />
                     <Button Content="Clear search and filter" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
                 </StackPanel>
-                <StackPanel Spacing="12" Margin="0,64" MaxWidth="420" HorizontalAlignment="Center" IsVisible="{Binding IsEmpty}">
-                    <ic:SymbolIcon Symbol="Save" FontSize="40" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="No saves on this card yet" HorizontalAlignment="Center" />
-                    <TextBlock Classes="secondary" TextAlignment="Center" TextWrapping="Wrap"
-                               Text="When you save in a game on your Pocket, the save shows up here. Saves are kept in the Saves folder on the card." />
-                </StackPanel>
+                <c:EmptyState Symbol="Save" Title="No saves on this card yet" IsVisible="{Binding IsEmpty}"
+                              Text="When you save in a game on your Pocket, the save shows up here. Saves are kept in the Saves folder on the card." />
             </StackPanel>
         </Grid>
     </ScrollViewer>

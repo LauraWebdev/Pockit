@@ -138,8 +138,7 @@
                     <TextBlock Classes="secondary" Text="No platforms match the search and filters." HorizontalAlignment="Center" />
                     <Button Content="Clear search and filters" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Classes="secondary" Text="There are no platforms on this card yet. Install a core to add one." Margin="0,48"
-                           HorizontalAlignment="Center" IsVisible="{Binding IsEmpty}" />
+                <c:EmptyState Symbol="Library" Title="No platforms on this card yet" Text="Install a core to add its platform." IsVisible="{Binding IsEmpty}" />
             </StackPanel>
         </Grid>
     </ScrollViewer>

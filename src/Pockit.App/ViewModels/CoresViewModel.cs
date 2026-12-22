@@ -166,7 +166,7 @@ public sealed partial class CoresViewModel : ViewModelBase
     public partial AiFilterOption SelectedAiFilter { get; set; } = AiFilterOption.All[0];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsInstalledTab), nameof(IsAvailableTab), nameof(GroupOptions), nameof(SelectedGroup), nameof(GroupingTooltip))]
+    [NotifyPropertyChangedFor(nameof(IsInstalledTab), nameof(IsAvailableTab), nameof(EmptyTitle), nameof(EmptyText), nameof(GroupOptions), nameof(SelectedGroup), nameof(GroupingTooltip))]
     public partial int SelectedTab { get; set; }
 
     public bool IsInstalledTab => SelectedTab == 0;
@@ -212,8 +212,9 @@ public sealed partial class CoresViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool IsEmpty { get; private set; }
 
-    [ObservableProperty]
-    public partial string? EmptyText { get; private set; }
+    public string EmptyTitle => IsInstalledTab ? "No cores on this card yet" : "No cores to show";
+
+    public string EmptyText => IsInstalledTab ? "Choose one under Available and install it." : "Check your internet connection and choose \"Check again\".";
 
     [ObservableProperty]
     public partial bool IsSearchEmpty { get; private set; }
@@ -697,7 +698,6 @@ public sealed partial class CoresViewModel : ViewModelBase
 
         IsSearchEmpty = sorted.Count == 0 && rows.Count > 0;
         IsEmpty = rows.Count == 0 && !IsLoading;
-        EmptyText = IsInstalledTab ? "No cores on the card yet. Install one from Available." : "No cores to show. Check your internet connection and choose \"Check again\".";
     }
 
     private static void AddGroup(List<object> items, string title, IReadOnlyList<CoreRowViewModel> rows)

@@ -176,8 +176,7 @@
                         <TextBlock Classes="secondary" Text="No cores match the search and filters." HorizontalAlignment="Center" />
                         <Button Content="Clear search and filters" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
                     </StackPanel>
-                    <TextBlock Classes="secondary" Text="{Binding EmptyText}" Margin="0,48" HorizontalAlignment="Center"
-                               IsVisible="{Binding IsEmpty}" />
+                    <c:EmptyState Symbol="DeveloperBoard" Title="{Binding EmptyTitle}" Text="{Binding EmptyText}" IsVisible="{Binding IsEmpty}" />
                 </StackPanel>
             </Grid>
         </ScrollViewer>

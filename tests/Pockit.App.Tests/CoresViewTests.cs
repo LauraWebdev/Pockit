@@ -298,6 +298,21 @@ public sealed class CoresViewTests : IDisposable
         Assert.Equal("Sort by: Author", ToolTip.GetTip(sort));
     }
 
+    [AvaloniaFact]
+    public async Task List_EmptyCardShowsWhatToDo()
+    {
+        Directory.Delete(_env.Paths.Cores, recursive: true);
+        Directory.CreateDirectory(_env.Paths.Cores);
+
+        var window = Show(new CoresView { DataContext = await LoadCoresAsync() });
+        await SettleAsync();
+        Screenshot(window, "cores-empty");
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("No cores on this card yet", texts);
+        Assert.Contains("Choose one under Available and install it.", texts);
+    }
+
     [AvaloniaTheory]
     [InlineData(1300, false)]
     [InlineData(700, true)]

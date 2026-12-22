@@ -165,16 +165,13 @@
                     <TextBlock Classes="secondary" Text="No palettes match the search and filter." HorizontalAlignment="Center" />
                     <Button Content="Clear search and filter" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
                 </StackPanel>
-                <StackPanel Spacing="12" Margin="0,64" MaxWidth="420" HorizontalAlignment="Center" IsVisible="{Binding IsEmpty}">
-                    <ic:SymbolIcon Symbol="Color" FontSize="40" HorizontalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                    <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="No palettes on this card yet" HorizontalAlignment="Center" />
-                    <TextBlock Classes="secondary" TextAlignment="Center" TextWrapping="Wrap"
-                               Text="Palettes change the four shades of original Game Boy games on your Pocket. Get some made by the community, or make your own." />
+                <c:EmptyState Symbol="Color" Title="No palettes on this card yet" IsVisible="{Binding IsEmpty}"
+                              Text="Palettes change the colors of original Game Boy games on your Pocket. Get some made by the community, or make your own.">
                     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,8,0,0">
                         <Button Content="Get palettes" Command="{Binding GetPalettesCommand}" />
                         <Button Content="New palette" Command="{Binding NewPaletteCommand}" />
                     </StackPanel>
-                </StackPanel>
+                </c:EmptyState>
             </StackPanel>
         </Grid>
     </ScrollViewer>

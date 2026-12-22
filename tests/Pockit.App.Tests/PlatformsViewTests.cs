@@ -48,6 +48,23 @@ public sealed class PlatformsViewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task List_EmptyCardShowsWhatToDo()
+    {
+        Directory.Delete(_env.Paths.Platforms, recursive: true);
+        Directory.CreateDirectory(_env.Paths.Platforms);
+        var vm = _env.CreatePlatforms();
+        await vm.LoadAsync();
+
+        var window = Show(new PlatformsView { DataContext = vm });
+        await SettleAsync();
+        Screenshot(window, "platforms-empty");
+
+        var texts = VisibleTexts(window);
+        Assert.Contains("No platforms on this card yet", texts);
+        Assert.Contains("Install a core to add its platform.", texts);
+    }
+
+    [AvaloniaFact]
     public async Task Detail_ShowsGamesMenuImageDetailsAndCores()
     {
         var list = _env.CreatePlatforms();
