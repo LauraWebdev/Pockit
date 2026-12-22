@@ -5,15 +5,13 @@ using Avalonia.Platform.Storage;
 
 namespace Pockit.App.Services;
 
-public interface ISaveDialogs
+public interface ISaveDialogs : IConfirmDialog
 {
     Task<string?> PickSaveFolderAsync(string title);
 
     Task<string?> PickSaveFileAsync(string title);
     
     Task<IReadOnlyList<string>> PickSaveStatesAsync();
-
-    Task<bool> ConfirmAsync(string title, string message, string action);
 }
 
 public sealed partial class ContentDialogs : ISaveDialogs

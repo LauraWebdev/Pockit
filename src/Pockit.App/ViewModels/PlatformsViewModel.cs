@@ -432,17 +432,4 @@ public sealed partial class PlatformsViewModel : ViewModelBase
         var api = new CachedApiClient(http, new ApiCache(Path.GetTempPath()), TimeProvider.System);
         return new PlatformServices(new PlatformPackClient(api, new FileDownloader(http), Path.GetTempPath(), TimeProvider.System), new CoreImages(null), new NoDialogs(), _ => Task.CompletedTask);
     }
-
-    private sealed class NoDialogs : IPlatformDialogs
-    {
-        public Task<string?> PickPictureAsync() => Task.FromResult<string?>(null);
-
-        public Task<bool> CropAsync(ImageCropViewModel crop) => Task.FromResult(false);
-
-        public Task<bool> ChooseImageAsync(PackImagePickerViewModel picker) => Task.FromResult(false);
-
-        public Task<bool> ChooseDataAsync(PackDataPickerViewModel picker) => Task.FromResult(false);
-
-        public Task<bool> ConfirmAsync(string title, string message, string action) => Task.FromResult(false);
-    }
 }

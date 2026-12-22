@@ -4,13 +4,11 @@ using Pockit.App.Views;
 
 namespace Pockit.App.Services;
 
-public interface IPaletteDialogs
+public interface IPaletteDialogs : IConfirmDialog
 {
     /// <summary>New palette, Add from share code, and Rename or move</summary>
     /// <returns><see langword="true"/> if applied</returns>
     Task<bool> ShowFormAsync(PaletteFormViewModel form);
-
-    Task<bool> ConfirmAsync(string title, string message, string action);
 }
 
 public sealed partial class ContentDialogs : IPaletteDialogs

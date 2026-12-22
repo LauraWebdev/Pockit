@@ -8,13 +8,11 @@ using Pockit.App.Views;
 
 namespace Pockit.App.Services;
 
-public interface ICoreDialogs
+public interface ICoreDialogs : IConfirmDialog
 {
     Task<string?> PickZipAsync();
 
     Task<bool> ConfirmPackageAsync(InstallPackageViewModel package);
-
-    Task<bool> ConfirmAsync(string title, string message, string action);
 }
 
 public sealed partial class ContentDialogs(TopLevel topLevel) : ICoreDialogs, IPlatformDialogs

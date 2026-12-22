@@ -568,11 +568,4 @@ public sealed partial class ScreenshotsViewModel : ViewModelBase, IStepBack
     private static string ExportSelectionHeading(int count) => $"Export {CountText(count)} at";
 
     private static ScreenshotServices DesignServices() => new(new NoDialogs(), _ => Task.CompletedTask, _ => Task.CompletedTask, _ => Task.CompletedTask, TimeProvider.System);
-
-    private sealed class NoDialogs : IScreenshotDialogs
-    {
-        public Task<string?> PickExportFolderAsync() => Task.FromResult<string?>(null);
-
-        public Task<bool> ConfirmAsync(string title, string message, string action) => Task.FromResult(false);
-    }
 }

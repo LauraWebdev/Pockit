@@ -771,15 +771,6 @@ public sealed partial class CoresViewModel : ViewModelBase
         var catalog = new CoreCatalogClient(api);
         return new CoreServices(catalog, new AiCheckClient(api), new GitHubClient(api, () => null), new CoreReleaseInstaller(new FileDownloader(http), Path.GetTempPath()), new CoreImages(null), new NoDialogs(), _ => Task.CompletedTask, _ => Task.CompletedTask);
     }
-
-    private sealed class NoDialogs : ICoreDialogs
-    {
-        public Task<string?> PickZipAsync() => Task.FromResult<string?>(null);
-
-        public Task<bool> ConfirmPackageAsync(InstallPackageViewModel package) => Task.FromResult(false);
-
-        public Task<bool> ConfirmAsync(string title, string message, string action) => Task.FromResult(false);
-    }
 }
 
 /// <summary>Shows sub pages and sections</summary>

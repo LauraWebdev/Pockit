@@ -9,7 +9,7 @@ using Pockit.App.Views;
 
 namespace Pockit.App.Services;
 
-public interface IPlatformDialogs
+public interface IPlatformDialogs : IConfirmDialog
 {
     /// <returns>The local path, or <see langword="null"/> when the user cancels</returns>
     Task<string?> PickPictureAsync();
@@ -19,8 +19,6 @@ public interface IPlatformDialogs
     Task<bool> ChooseImageAsync(PackImagePickerViewModel picker);
 
     Task<bool> ChooseDataAsync(PackDataPickerViewModel picker);
-
-    Task<bool> ConfirmAsync(string title, string message, string action);
 }
 
 public sealed partial class ContentDialogs

@@ -476,11 +476,4 @@ public sealed partial class PalettesViewModel : ViewModelBase
         return new PaletteServices(new PaletteCatalogClient(new GitHubClient(api, () => null), new FileDownloader(http), Path.GetTempPath()), new NoDialogs(),
             _ => Task.CompletedTask, _ => Task.CompletedTask, _ => Task.CompletedTask, () => Task.FromResult<string?>(null));
     }
-
-    private sealed class NoDialogs : IPaletteDialogs
-    {
-        public Task<bool> ShowFormAsync(PaletteFormViewModel form) => Task.FromResult(false);
-
-        public Task<bool> ConfirmAsync(string title, string message, string action) => Task.FromResult(false);
-    }
 }

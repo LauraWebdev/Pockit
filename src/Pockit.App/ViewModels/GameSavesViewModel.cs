@@ -510,15 +510,4 @@ public sealed partial class GameSavesViewModel : ViewModelBase
     }
 
     internal static SaveServices DesignServices() => new(new NoDialogs(), _ => Task.CompletedTask, TimeProvider.System);
-
-    private sealed class NoDialogs : ISaveDialogs
-    {
-        public Task<string?> PickSaveFolderAsync(string title) => Task.FromResult<string?>(null);
-
-        public Task<string?> PickSaveFileAsync(string title) => Task.FromResult<string?>(null);
-
-        public Task<IReadOnlyList<string>> PickSaveStatesAsync() => Task.FromResult<IReadOnlyList<string>>([]);
-
-        public Task<bool> ConfirmAsync(string title, string message, string action) => Task.FromResult(false);
-    }
 }
