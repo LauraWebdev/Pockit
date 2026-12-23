@@ -12,24 +12,22 @@ using Pockit.Core.Storage;
 
 namespace Pockit.App.ViewModels;
 
-public sealed partial class MemoriesViewModel : ListPageViewModel, IStepBack
+public sealed partial class MemoriesViewModel : SelectionPageViewModel<MemoryItemViewModel>, IStepBack
 {
     public const string AllPlatforms = "All platforms";
     public const string CartridgeSubtitle = "Games played from a cartridge";
 
-    private List<MemoryItemViewModel> _items = [];
-    private bool _isSelecting;
 
     public MemoriesViewModel() : this(new PocketPaths(@"E:\"), GameSavesViewModel.DesignServices())
     {
         SkipLoading();
         var now = DateTimeOffset.Now;
-        _items =
+        SetItems(
         [
             Item(new SaveState(@"E:\Memories\Save States\1.sta", now.AddHours(-1), 136412, "Pokemon: Kristall-Edition", null, null, "Game Boy Color", 10, 9, false)),
             Item(new SaveState(@"E:\Memories\Save States\2.sta", now.AddDays(-1), 78924, "Wario Land II", null, null, "Game Boy", 10, 9, false)),
             Item(new SaveState(@"E:\Memories\Save States\BitBird.GBA\3.sta", now.AddDays(-9), 588888, "Donkey Kong Country", "BitBird.GBA", "1.4.0", "Game Boy Advance", 3, 2, false)),
-        ];
+        ]);
         Rebuild();
     }
 
@@ -62,10 +60,6 @@ public sealed partial class MemoriesViewModel : ListPageViewModel, IStepBack
     public SaveStateLibrary Library { get; }
 
     public SaveServices Services { get; }
-
-    public IReadOnlyList<MemoryItemViewModel> All => _items;
-
-    public IReadOnlyList<MemoryItemViewModel> Shown { get; private set; } = [];
 
     [ObservableProperty]
     public partial IReadOnlyList<MemoryGroupViewModel> Groups { get; private set; } = [];
@@ -101,21 +95,6 @@ public sealed partial class MemoriesViewModel : ListPageViewModel, IStepBack
     [ObservableProperty]
     public partial bool IsBusy { get; private set; }
 
-    // Selection
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSelecting), nameof(ShowsFilters), nameof(SelectionText))]
-    [NotifyCanExecuteChangedFor(nameof(ExportSelectedCommand), nameof(DeleteSelectedCommand))]
-    public partial int SelectedCount { get; private set; }
-
-    public bool IsSelecting => SelectedCount > 0;
-
-    public bool ShowsFilters => HasItems && !IsSelecting;
-
-    public string SelectionText => string.Create(CultureInfo.CurrentCulture, $"{SelectedCount} selected");
-
-    public IReadOnlyList<MemoryItemViewModel> Selected => Shown.Where(i => i.IsSelected).ToList();
-
     // Details
 
     [ObservableProperty]
@@ -126,18 +105,14 @@ public sealed partial class MemoriesViewModel : ListPageViewModel, IStepBack
 
     public static string CountText(int count) => count == 1 ? "1 memory" : string.Create(CultureInfo.CurrentCulture, $"{count} memories");
 
-    protected override int ItemCount => _items.Count;
-
     protected override string FolderPath => Library.FolderPath;
 
     protected override async Task ReadAsync()
     {
         var states = await Task.Run(() => Library.LoadAllAsync());
-        _items = states.Select(Item).ToList();
+        SetItems(states.Select(Item));
         IsErrorOpen = false;
     }
-
-    protected override void Clear() => _items = [];
 
     [RelayCommand]
     public void Open(MemoryItemViewModel? item)
@@ -216,12 +191,7 @@ public sealed partial class MemoriesViewModel : ListPageViewModel, IStepBack
             ShowCardError();
         }
 
-        _items.RemoveAll(deleted.Contains);
-        foreach (var item in deleted)
-        {
-            item.IsSelected = false;
-        }
-
+        RemoveItems(deleted);
         if (Details is { } shown && deleted.Contains(shown))
         {
             Details = null;
@@ -236,18 +206,12 @@ public sealed partial class MemoriesViewModel : ListPageViewModel, IStepBack
         return deleted.Count == items.Count;
     }
 
-    internal void OnSelectionChanged()
-    {
-        if (_isSelecting)
-        {
-            return;
-        }
+    protected override IReadOnlyList<MemoryGroupViewModel> SelectionGroups => Groups;
 
-        SelectedCount = Selected.Count;
-        foreach (var group in Groups)
-        {
-            group.Refresh();
-        }
+    protected override void OnSelected()
+    {
+        ExportSelectedCommand.NotifyCanExecuteChanged();
+        DeleteSelectedCommand.NotifyCanExecuteChanged();
 
         // The details are about one memory
         if (IsSelecting)
@@ -307,7 +271,7 @@ public sealed partial class MemoriesViewModel : ListPageViewModel, IStepBack
     }
 
     [RelayCommand(CanExecute = nameof(HasAny))]
-    private Task ExportAllAsync() => ExportAsync(_items);
+    private Task ExportAllAsync() => ExportAsync(All);
 
     private bool HasAny() => Count > 0;
 
@@ -316,12 +280,6 @@ public sealed partial class MemoriesViewModel : ListPageViewModel, IStepBack
 
     [RelayCommand(CanExecute = nameof(IsSelecting))]
     private Task DeleteSelectedAsync() => DeleteAsync(Selected);
-
-    [RelayCommand]
-    private void SelectAll() => SetSelected(Shown, true);
-
-    [RelayCommand]
-    private void ClearSelection() => SetSelected(_items, false);
 
     [RelayCommand]
     private void CloseDetails() => Details = null;
@@ -399,8 +357,6 @@ public sealed partial class MemoriesViewModel : ListPageViewModel, IStepBack
         }
     }
 
-    protected override void OnFiltersChanged() => OnPropertyChanged(nameof(ShowsFilters));
-
     partial void OnSearchTextChanged(string? value) => ApplyFilter();
 
     partial void OnSelectedPlatformChanged(string value) => ApplyFilter();
@@ -432,48 +388,24 @@ public sealed partial class MemoriesViewModel : ListPageViewModel, IStepBack
         return parts.Count > 0 ? "Skipped: " + string.Join(", ", parts) + "." : string.Empty;
     }
 
-    private void SetSelected(IEnumerable<MemoryItemViewModel> items, bool selected)
-    {
-        _isSelecting = true;
-        try
-        {
-            foreach (var item in items)
-            {
-                item.IsSelected = selected;
-            }
-        }
-        finally
-        {
-            _isSelecting = false;
-        }
-
-        OnSelectionChanged();
-    }
-
     protected override void Rebuild()
     {
-        SelectedPlatform = FilterChoices.Refill(PlatformFilters, AllPlatforms, PlatformLabel.Order(_items.Select(i => i.Platform)), SelectedPlatform);
-        Count = _items.Count;
+        SelectedPlatform = FilterChoices.Refill(PlatformFilters, AllPlatforms, PlatformLabel.Order(All.Select(i => i.Platform)), SelectedPlatform);
+        Count = All.Count;
         ApplyFilter();
     }
 
     private void ApplyFilter()
     {
         var search = SearchText?.Trim();
-        var shown = _items.Where(i =>
+        var shown = All.Where(i =>
             (string.IsNullOrEmpty(search) || i.Game.Contains(search, StringComparison.CurrentCultureIgnoreCase)
                                           || i.Platform.Contains(search, StringComparison.CurrentCultureIgnoreCase)
                                           || i.Core.Contains(search, StringComparison.CurrentCultureIgnoreCase))
             && (SelectedPlatform == AllPlatforms || i.Platform.Equals(SelectedPlatform, StringComparison.OrdinalIgnoreCase)));
         var sorted = (SelectedSort?.Apply(shown) ?? shown).ToList();
 
-        _isSelecting = true;
-        foreach (var item in _items.Except(sorted))
-        {
-            item.IsSelected = false;
-        }
-
-        _isSelecting = false;
+        DeselectHidden(sorted);
         Details = Details is { } details ? sorted.Find(i => i.State.Path == details.State.Path) : null;
 
         var today = Services.Time.GetLocalNow().Date;
@@ -489,10 +421,8 @@ public sealed partial class MemoriesViewModel : ListPageViewModel, IStepBack
             !byCore ? null : g.Title == MemoryItemViewModel.Cartridge ? CartridgeSubtitle : g.Rows[0].State.Platform,
             g.Rows,
             // Hidden memories are counted too
-            byCore ? _items.Count(i => i.Core.Equals(g.Title, StringComparison.OrdinalIgnoreCase)) : null)).ToList();
+            byCore ? All.Count(i => i.Core.Equals(g.Title, StringComparison.OrdinalIgnoreCase)) : null)).ToList();
 
-        Shown = Groups.SelectMany(g => g.Items).ToList();
-        UpdateEmpty(Shown.Count);
-        OnSelectionChanged();
+        UpdateShown();
     }
 }

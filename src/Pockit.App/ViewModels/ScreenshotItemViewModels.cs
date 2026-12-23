@@ -12,7 +12,7 @@ using Pockit.Core.Screenshots;
 
 namespace Pockit.App.ViewModels;
 
-public sealed partial class ScreenshotItemViewModel(Screenshot screenshot) : ViewModelBase
+public sealed partial class ScreenshotItemViewModel(Screenshot screenshot) : ViewModelBase, ISelectable
 {
     public const string UnknownGame = "Unknown game";
 
@@ -83,30 +83,10 @@ public sealed partial class ScreenshotItemViewModel(Screenshot screenshot) : Vie
     }
 }
 
-public sealed partial class ScreenshotGroupViewModel(string title, IReadOnlyList<ScreenshotItemViewModel> items) : ViewModelBase
+public sealed class ScreenshotGroupViewModel(string title, IReadOnlyList<ScreenshotItemViewModel> items)
+    : SelectionGroupViewModel<ScreenshotItemViewModel>(items)
 {
     public string Title { get; } = title;
-
-    public IReadOnlyList<ScreenshotItemViewModel> Items { get; } = items;
-
-    /// <summary><see langword="null"/> when some are selected</summary>
-    public bool? IsChecked
-    {
-        get => Items.All(i => i.IsSelected) ? true : Items.Any(i => i.IsSelected) ? null : false;
-        set
-        {
-            // Partly selected groups get selected in full
-            var select = Items.Any(i => !i.IsSelected);
-            foreach (var item in Items)
-            {
-                item.IsSelected = select;
-            }
-
-            OnPropertyChanged();
-        }
-    }
-
-    public void Refresh() => OnPropertyChanged(nameof(IsChecked));
 }
 
 public sealed record ScreenshotTileViewModel(ScreenshotItemViewModel Item, double Width, double Height);

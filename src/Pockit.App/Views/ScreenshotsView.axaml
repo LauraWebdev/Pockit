@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:v="using:Pockit.App.Views"
              xmlns:ic="using:FluentIcons.Avalonia"
              xmlns:c="using:Pockit.App.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -128,17 +129,7 @@
                     <!-- Selection commands -->
                     <Border Classes="selectionBar" IsVisible="{Binding IsSelecting}">
                         <WrapPanel ItemSpacing="4" LineSpacing="4">
-                            <Button Classes="subtle" Command="{Binding ClearSelectionCommand}" ToolTip.Tip="Cancel selection (Esc)"
-                                    AutomationProperties.Name="Cancel selection">
-                                <ic:SymbolIcon Symbol="Dismiss" FontSize="16" />
-                            </Button>
-                            <TextBlock Text="{Binding SelectionText}" VerticalAlignment="Center" Margin="8,0,16,0" MinWidth="80" />
-                            <Button Classes="subtle" Command="{Binding SelectAllCommand}" ToolTip.Tip="Select all (Ctrl+A)">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <ic:SymbolIcon Symbol="SelectAllOn" FontSize="16" />
-                                    <TextBlock Text="Select all" />
-                                </StackPanel>
-                            </Button>
+                            <v:SelectionHeaderView />
                             <Button Classes="subtle" Command="{Binding CopySelectedCommand}" ToolTip.Tip="Copy (Ctrl+C)">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <ic:SymbolIcon Symbol="Copy" FontSize="16" />

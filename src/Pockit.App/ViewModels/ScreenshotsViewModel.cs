@@ -51,7 +51,7 @@ public sealed record ScreenshotSortOption(string Name, ScreenshotSort Value)
     public override string ToString() => Name;
 }
 
-public sealed partial class ScreenshotsViewModel : ListPageViewModel, IStepBack
+public sealed partial class ScreenshotsViewModel : SelectionPageViewModel<ScreenshotItemViewModel>, IStepBack
 {
     public const string AllPlatforms = "All platforms";
 
@@ -70,15 +70,13 @@ public sealed partial class ScreenshotsViewModel : ListPageViewModel, IStepBack
         new("Game name", ScreenshotSort.Game),
     ];
 
-    private List<ScreenshotItemViewModel> _items = [];
     private List<ScreenshotGroupViewModel> _groups = [];
-    private bool _isSelecting;
 
     public ScreenshotsViewModel() : this(new PocketPaths(@"E:\"), DesignServices())
     {
         SkipLoading();
         var now = DateTimeOffset.Now;
-        _items =
+        SetItems(
         [
             Item(new Screenshot(@"E:\Memories\Screenshots\1.png", now.AddHours(-1), 4096, 160, 144, 1600, 1440,
                 new ScreenshotMetadata("Spiritualized", "GB", "Pokémon Gold.gbc", "Game Boy"))),
@@ -86,7 +84,7 @@ public sealed partial class ScreenshotsViewModel : ListPageViewModel, IStepBack
                 new ScreenshotMetadata("agg23", "SNES", "Super Metroid.sfc", "Super Nintendo"))),
             Item(new Screenshot(@"E:\Memories\Screenshots\3.png", now.AddDays(-40), 8192, 240, 160, 1600, 1067,
                 new ScreenshotMetadata("Spiritualized", "GBA", "Metroid Fusion.gba", "Game Boy Advance"))),
-        ];
+        ]);
         Rebuild();
     }
 
@@ -104,10 +102,6 @@ public sealed partial class ScreenshotsViewModel : ListPageViewModel, IStepBack
     public ScreenshotLibrary Library { get; }
 
     public ScreenshotServices Services { get; }
-
-    public IReadOnlyList<ScreenshotItemViewModel> All => _items;
-
-    public IReadOnlyList<ScreenshotItemViewModel> Shown { get; private set; } = [];
 
     [ObservableProperty]
     public partial IReadOnlyList<object> Items { get; private set; } = [];
@@ -146,21 +140,6 @@ public sealed partial class ScreenshotsViewModel : ListPageViewModel, IStepBack
     [ObservableProperty]
     public partial bool IsExporting { get; private set; }
 
-    // Selection
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSelecting), nameof(ShowsFilters), nameof(SelectionText))]
-    [NotifyCanExecuteChangedFor(nameof(CopySelectedCommand), nameof(DeleteSelectedCommand))]
-    public partial int SelectedCount { get; private set; }
-
-    public bool IsSelecting => SelectedCount > 0;
-
-    public bool ShowsFilters => HasItems && !IsSelecting;
-
-    public string SelectionText => string.Create(CultureInfo.CurrentCulture, $"{SelectedCount} selected");
-
-    public IReadOnlyList<ScreenshotItemViewModel> Selected => Shown.Where(i => i.IsSelected).ToList();
-
     // Export menus
 
     [ObservableProperty]
@@ -179,8 +158,6 @@ public sealed partial class ScreenshotsViewModel : ListPageViewModel, IStepBack
 
     public static string CountText(int count) => count == 1 ? "1 screenshot" : string.Create(CultureInfo.CurrentCulture, $"{count} screenshots");
 
-    protected override int ItemCount => _items.Count;
-
     protected override string FolderPath => Library.FolderPath;
 
     protected override async Task ReadPageAsync()
@@ -192,11 +169,9 @@ public sealed partial class ScreenshotsViewModel : ListPageViewModel, IStepBack
     protected override async Task ReadAsync()
     {
         var screenshots = await Task.Run(() => Library.LoadAllAsync());
-        _items = screenshots.Select(Item).ToList();
+        SetItems(screenshots.Select(Item));
         IsErrorOpen = false;
     }
-
-    protected override void Clear() => _items = [];
 
     /// <summary>Opens the viewer, or selects when selecting</summary>
     [RelayCommand]
@@ -306,12 +281,7 @@ public sealed partial class ScreenshotsViewModel : ListPageViewModel, IStepBack
             ShowCardError();
         }
 
-        _items.RemoveAll(deleted.Contains);
-        foreach (var item in deleted)
-        {
-            item.IsSelected = false;
-        }
-
+        RemoveItems(deleted);
         Viewer?.Remove(deleted);
         Rebuild();
         if (deleted.Count > 0)
@@ -322,21 +292,13 @@ public sealed partial class ScreenshotsViewModel : ListPageViewModel, IStepBack
         return deleted.Count == items.Count;
     }
 
-    internal void OnSelectionChanged()
+    protected override IReadOnlyList<ScreenshotGroupViewModel> SelectionGroups => _groups;
+
+    protected override void OnSelected()
     {
-        if (_isSelecting)
-        {
-            return;
-        }
-
-        var selected = Selected;
-        SelectedCount = selected.Count;
-        foreach (var group in _groups)
-        {
-            group.Refresh();
-        }
-
-        ExportSelection = Choices(ExportSelectionHeading, selected);
+        CopySelectedCommand.NotifyCanExecuteChanged();
+        DeleteSelectedCommand.NotifyCanExecuteChanged();
+        ExportSelection = Choices(ExportSelectionHeading, Selected);
     }
 
     internal ScreenshotExportChoices Choices(Func<int, string> heading, IReadOnlyList<ScreenshotItemViewModel> items)
@@ -381,19 +343,11 @@ public sealed partial class ScreenshotsViewModel : ListPageViewModel, IStepBack
         SelectedGroup = GroupOptions[0];
     }
 
-    [RelayCommand]
-    private void SelectAll() => SetSelected(Shown, true);
-
-    [RelayCommand]
-    private void ClearSelection() => SetSelected(_items, false);
-
     [RelayCommand(CanExecute = nameof(IsSelecting))]
     private Task CopySelectedAsync() => CopyAsync(Selected);
 
     [RelayCommand(CanExecute = nameof(IsSelecting))]
     private Task DeleteSelectedAsync() => DeleteAsync(Selected);
-
-    protected override void OnFiltersChanged() => OnPropertyChanged(nameof(ShowsFilters));
 
     partial void OnSearchTextChanged(string? value) => ApplyFilter();
 
@@ -407,34 +361,16 @@ public sealed partial class ScreenshotsViewModel : ListPageViewModel, IStepBack
 
     private ScreenshotItemViewModel Item(Screenshot screenshot) => new(screenshot) { Owner = this };
 
-    private void SetSelected(IEnumerable<ScreenshotItemViewModel> items, bool selected)
-    {
-        _isSelecting = true;
-        try
-        {
-            foreach (var item in items)
-            {
-                item.IsSelected = selected;
-            }
-        }
-        finally
-        {
-            _isSelecting = false;
-        }
-
-        OnSelectionChanged();
-    }
-
     protected override void Rebuild()
     {
-        SelectedPlatform = FilterChoices.Refill(PlatformFilters, AllPlatforms, PlatformLabel.Order(_items.Select(i => i.Platform)), SelectedPlatform);
+        SelectedPlatform = FilterChoices.Refill(PlatformFilters, AllPlatforms, PlatformLabel.Order(All.Select(i => i.Platform)), SelectedPlatform);
         ApplyFilter();
     }
 
     private void ApplyFilter()
     {
         var search = SearchText?.Trim();
-        var shown = _items.Where(i =>
+        var shown = All.Where(i =>
             (string.IsNullOrEmpty(search) || i.Game.Contains(search, StringComparison.CurrentCultureIgnoreCase)
                                           || i.Platform.Contains(search, StringComparison.CurrentCultureIgnoreCase)
                                           || i.Core.Contains(search, StringComparison.CurrentCultureIgnoreCase))
@@ -450,13 +386,7 @@ public sealed partial class ScreenshotsViewModel : ListPageViewModel, IStepBack
 
         // Hidden screenshots don't stay selected
         var list = sorted.ToList();
-        _isSelecting = true;
-        foreach (var item in _items.Except(list))
-        {
-            item.IsSelected = false;
-        }
-
-        _isSelecting = false;
+        DeselectHidden(list);
 
         var today = Services.Time.GetLocalNow().Date;
         foreach (var item in list)
@@ -476,10 +406,8 @@ public sealed partial class ScreenshotsViewModel : ListPageViewModel, IStepBack
             _ => DateGroups(list, today).Select(g => new ScreenshotGroupViewModel(g.Key, g.ToList())).ToList(),
         };
 
-        Shown = _groups.SelectMany(g => g.Items).ToList();
-        UpdateEmpty(Shown.Count);
-        ExportAll = Choices(ExportAllHeading, _items);
-        OnSelectionChanged();
+        ExportAll = Choices(ExportAllHeading, All);
+        UpdateShown();
         Layout();
     }
 

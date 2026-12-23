@@ -11,7 +11,7 @@ using Pockit.Core.SaveStates;
 
 namespace Pockit.App.ViewModels;
 
-public sealed partial class MemoryItemViewModel(SaveState state) : ViewModelBase
+public sealed partial class MemoryItemViewModel(SaveState state) : ViewModelBase, ISelectable
 {
     public const string Cartridge = "Cartridge";
 
@@ -104,7 +104,8 @@ public sealed partial class MemoryItemViewModel(SaveState state) : ViewModelBase
 /// <summary>Memories group</summary>
 /// <param name="title">Empty when not grouped</param>
 /// <param name="used">Used count per group</param>
-public sealed partial class MemoryGroupViewModel(string title, string? subtitle, IReadOnlyList<MemoryItemViewModel> items, int? used = null) : ViewModelBase
+public sealed class MemoryGroupViewModel(string title, string? subtitle, IReadOnlyList<MemoryItemViewModel> items, int? used = null)
+    : SelectionGroupViewModel<MemoryItemViewModel>(items)
 {
     public string Title { get; } = title;
 
@@ -113,8 +114,6 @@ public sealed partial class MemoryGroupViewModel(string title, string? subtitle,
     public string? Subtitle { get; } = subtitle;
 
     public bool HasSubtitle => !string.IsNullOrEmpty(Subtitle);
-
-    public IReadOnlyList<MemoryItemViewModel> Items { get; } = items;
 
     public bool HasSlots => used is not null;
 
@@ -125,21 +124,4 @@ public sealed partial class MemoryGroupViewModel(string title, string? subtitle,
     public string SlotText => string.Create(CultureInfo.CurrentCulture, $"{UsedSlots} of {SaveState.SlotLimit} slots");
 
     public bool IsFull => UsedSlots >= SaveState.SlotLimit;
-
-    public bool? IsChecked
-    {
-        get => Items.All(i => i.IsSelected) ? true : Items.Any(i => i.IsSelected) ? null : false;
-        set
-        {
-            var select = Items.Any(i => !i.IsSelected);
-            foreach (var item in Items)
-            {
-                item.IsSelected = select;
-            }
-
-            OnPropertyChanged();
-        }
-    }
-
-    public void Refresh() => OnPropertyChanged(nameof(IsChecked));
 }
