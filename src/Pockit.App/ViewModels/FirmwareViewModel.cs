@@ -12,7 +12,6 @@ using CommunityToolkit.Mvvm.Input;
 using Pockit.Core.Api;
 using Pockit.Core.Firmware;
 using Pockit.Core.Net;
-using Pockit.Core.Text;
 using Pockit.Core.Storage;
 
 namespace Pockit.App.ViewModels;
@@ -116,14 +115,7 @@ public sealed partial class FirmwareViewModel : PageViewModel, ISection
     [ObservableProperty]
     public partial string? DownloadStatus { get; private set; }
 
-    [ObservableProperty]
-    public partial string? DownloadSizeText { get; private set; }
-
-    [ObservableProperty]
-    public partial double DownloadProgress { get; private set; }
-
-    [ObservableProperty]
-    public partial bool IsProgressIndeterminate { get; private set; }
+    public DownloadViewModel Download { get; } = new();
 
     // Message bars
 
@@ -250,9 +242,7 @@ public sealed partial class FirmwareViewModel : PageViewModel, ISection
         DownloadTitle = $"Firmware {release.Name}";
         DownloadStatus = $"Downloading to {RootPath}";
         _isWritingSlowly = false;
-        DownloadSizeText = null;
-        DownloadProgress = 0;
-        IsProgressIndeterminate = false;
+        Download.Reset();
         IsDownloading = true;
         UpdateStatus();
 
@@ -384,11 +374,7 @@ public sealed partial class FirmwareViewModel : PageViewModel, ISection
 
     private void ShowLatestNotes(FirmwareDetails details)
     {
-        LatestNotes.Clear();
-        foreach (var block in MarkdownBlocks.Parse(details.ReleaseNotes))
-        {
-            LatestNotes.Add(new ReleaseNoteViewModel(block));
-        }
+        ReleaseNoteViewModel.Show(LatestNotes, details.ReleaseNotes);
 
         var size = string.IsNullOrWhiteSpace(details.FileSize) ? string.Empty : $" · {details.FileSize}";
         LatestDescription = Latest is null ? null : $"Released {Latest.DateText}{size}";
@@ -401,12 +387,7 @@ public sealed partial class FirmwareViewModel : PageViewModel, ISection
         try
         {
             var details = await GetDetailsAsync(release.Name, CancellationToken.None);
-            release.Notes.Clear();
-            foreach (var block in MarkdownBlocks.Parse(details.ReleaseNotes))
-            {
-                release.Notes.Add(new ReleaseNoteViewModel(block));
-            }
-
+            ReleaseNoteViewModel.Show(release.Notes, details.ReleaseNotes);
             release.NotesStatus = release.Notes.Count == 0 ? "Analogue published no notes for this release." : null;
         }
         catch (ApiException)
@@ -435,17 +416,7 @@ public sealed partial class FirmwareViewModel : PageViewModel, ISection
             DownloadStatus = $"{RootPath} has a slow write speed. A common reason is a bad USB cable, try another cable or USB port.";
         }
 
-        if (progress.TotalBytes is > 0 and var total)
-        {
-            IsProgressIndeterminate = false;
-            DownloadProgress = 100.0 * progress.BytesReceived / total;
-            DownloadSizeText = $"{MainViewModel.FormatBytes(progress.BytesReceived)} of {MainViewModel.FormatBytes(total)}";
-        }
-        else
-        {
-            IsProgressIndeterminate = true;
-            DownloadSizeText = MainViewModel.FormatBytes(progress.BytesReceived);
-        }
+        Download.Report(progress);
     }
 
     private void RefreshFiles()

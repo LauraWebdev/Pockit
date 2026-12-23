@@ -12,7 +12,6 @@ using Pockit.Core.Api;
 using Pockit.Core.Cores;
 using Pockit.Core.GitHub;
 using Pockit.Core.Platforms;
-using Pockit.Core.Text;
 
 namespace Pockit.App.ViewModels;
 
@@ -540,11 +539,7 @@ public sealed partial class CoreDetailViewModel : PageViewModel
         try
         {
             var readme = (await _owner.Services.GitHub.GetReadmeAsync(repository.Owner!, repository.Name!)).Value;
-            Readme.Clear();
-            foreach (var block in MarkdownBlocks.Parse(readme.Markdown))
-            {
-                Readme.Add(new ReleaseNoteViewModel(block));
-            }
+            ReleaseNoteViewModel.Show(Readme, readme.Markdown);
 
             ReadmeUrl = readme.PageUrl ?? repository.Url;
             ReadmeSource = $"From github.com/{repository.Owner}/{repository.Name}";

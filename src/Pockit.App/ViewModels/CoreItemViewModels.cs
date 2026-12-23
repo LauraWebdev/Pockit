@@ -237,10 +237,7 @@ public sealed partial class CoreReleaseViewModel : ViewModelBase
         InstallCommand = install;
         DateText = release.Metadata.ReleaseDate?.ToString("d", CultureInfo.CurrentCulture) ?? "Unknown date";
         ActionText = hasInstalledCore ? (isLatest ? "Update" : "Install") : "Install";
-        foreach (var block in Pockit.Core.Text.MarkdownBlocks.Parse(notes))
-        {
-            Notes.Add(new ReleaseNoteViewModel(block));
-        }
+        ReleaseNoteViewModel.Show(Notes, notes);
     }
 
     public CoreRelease Release { get; }
@@ -311,10 +308,8 @@ public sealed partial class CoreOperationViewModel : ViewModelBase
         if (progress.Download is { } download)
         {
             IsIndeterminate = download.TotalBytes is not > 0;
-            Progress = download.TotalBytes is > 0 and var total ? 100.0 * download.BytesReceived / total : 0;
-            Status = download.TotalBytes is > 0 and var size
-                ? $"Downloading · {MainViewModel.FormatBytes(download.BytesReceived)} of {MainViewModel.FormatBytes(size)}"
-                : $"Downloading · {MainViewModel.FormatBytes(download.BytesReceived)}";
+            Progress = DownloadViewModel.PercentOf(download);
+            Status = $"Downloading · {DownloadViewModel.Describe(download)}";
         }
         else if (progress.Install is { } install)
         {

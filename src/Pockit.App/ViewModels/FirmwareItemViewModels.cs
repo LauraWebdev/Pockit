@@ -37,6 +37,15 @@ public sealed class ReleaseNoteViewModel(MarkdownBlock block) : ViewModelBase
     public bool IsBullet { get; } = block.Kind == MarkdownBlockKind.Bullet;
 
     public Thickness Margin { get; } = new(block.Level * IndentPerLevel, block.Kind == MarkdownBlockKind.Heading ? 8 : 0, 0, 0);
+
+    public static void Show(ObservableCollection<ReleaseNoteViewModel> notes, string? markdown)
+    {
+        notes.Clear();
+        foreach (var block in MarkdownBlocks.Parse(markdown))
+        {
+            notes.Add(new ReleaseNoteViewModel(block));
+        }
+    }
 }
 
 /// <summary>One row of the release history</summary>

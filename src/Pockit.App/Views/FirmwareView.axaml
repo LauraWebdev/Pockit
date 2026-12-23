@@ -77,9 +77,9 @@
                         <StackPanel Orientation="Horizontal" Spacing="16">
                             <StackPanel Width="240" Spacing="6" VerticalAlignment="Center">
                                 <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary"
-                                           Text="{Binding DownloadSizeText}" HorizontalAlignment="Right" />
-                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding DownloadProgress}"
-                                             IsIndeterminate="{Binding IsProgressIndeterminate}"
+                                           Text="{Binding Download.SizeText}" HorizontalAlignment="Right" />
+                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding Download.Percent}"
+                                             IsIndeterminate="{Binding Download.IsIndeterminate}"
                                              AutomationProperties.Name="Download progress" />
                             </StackPanel>
                             <Button Content="Cancel" Command="{Binding CancelDownloadCommand}" VerticalAlignment="Center" />
