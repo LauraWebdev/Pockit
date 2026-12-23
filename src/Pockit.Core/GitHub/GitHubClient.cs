@@ -20,7 +20,8 @@ public sealed record GitHubRelease(string? Name, string? TagName, DateTimeOffset
 }
 
 /// <param name="DownloadUrl">Matches the core library's <c>download_url</c></param>
-public sealed record GitHubAsset(string? Name, Uri? DownloadUrl, long DownloadCount);
+/// <param name="Digest">The checksum as <c>sha256:hex</c>, or <see langword="null"/> for old files</param>
+public sealed record GitHubAsset(string? Name, Uri? DownloadUrl, long DownloadCount, long Size = 0, string? Digest = null);
 
 /// <summary>Reads READMEs, optionally uses the GitHub token</summary>
 /// <param name="token">A GitHub PAT, or <see langword="null"/></param>
@@ -55,11 +56,12 @@ public sealed class GitHubClient(CachedApiClient api, Func<string?> token)
     }
 
     /// <summary>The newest release that isn't a draft or prerelease</summary>
+    /// <param name="maxAge">maxAge for caching</param>
     /// <exception cref="ApiException">GitHub can't be reached or the repo has no release</exception>
-    public async Task<ApiResult<GitHubRelease>> GetLatestReleaseAsync(string owner, string repository, CancellationToken cancellationToken = default)
+    public async Task<ApiResult<GitHubRelease>> GetLatestReleaseAsync(string owner, string repository, TimeSpan? maxAge = null, CancellationToken cancellationToken = default)
     {
         var url = $"{ApiUrl}/repos/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repository)}/releases/latest";
-        var result = await GetAsync<ReleaseItem>(url, ReleasesMaxAge, cancellationToken).ConfigureAwait(false);
+        var result = await GetAsync<ReleaseItem>(url, maxAge ?? ReleasesMaxAge, cancellationToken).ConfigureAwait(false);
         return result.Map(ToRelease);
     }
 
@@ -105,7 +107,7 @@ public sealed class GitHubClient(CachedApiClient api, Func<string?> token)
     }
 
     private static GitHubRelease ToRelease(ReleaseItem item) =>
-        new(item.Name, item.TagName, item.PublishedAt, item.Body, ParseHttpsUrl(item.HtmlUrl), (item.Assets ?? []).OfType<AssetItem>().Select(a => new GitHubAsset(a.Name, ParseHttpsUrl(a.BrowserDownloadUrl), a.DownloadCount)).ToArray());
+        new(item.Name, item.TagName, item.PublishedAt, item.Body, ParseHttpsUrl(item.HtmlUrl), (item.Assets ?? []).OfType<AssetItem>().Select(a => new GitHubAsset(a.Name, ParseHttpsUrl(a.BrowserDownloadUrl), a.DownloadCount, a.Size, a.Digest)).ToArray());
 
     private static Uri? ParseHttpsUrl(string? text)
     {
@@ -116,5 +118,5 @@ public sealed class GitHubClient(CachedApiClient api, Func<string?> token)
 
     private sealed record ReleaseItem(string? Name, string? TagName, DateTimeOffset? PublishedAt, string? Body, string? HtmlUrl, IReadOnlyList<AssetItem?>? Assets);
 
-    private sealed record AssetItem(string? Name, string? BrowserDownloadUrl, long DownloadCount);
+    private sealed record AssetItem(string? Name, string? BrowserDownloadUrl, long DownloadCount, long Size, string? Digest);
 }

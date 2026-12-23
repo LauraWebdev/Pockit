@@ -29,7 +29,7 @@ public sealed class PaletteCatalogClient(GitHubClient gitHub, FileDownloader dow
     /// <exception cref="OperationCanceledException">Cancelled</exception>
     public async Task<PaletteCatalog> GetAsync(CancellationToken cancellationToken = default)
     {
-        var release = await gitHub.GetLatestReleaseAsync(Owner, Repository, cancellationToken).ConfigureAwait(false);
+        var release = await gitHub.GetLatestReleaseAsync(Owner, Repository, cancellationToken: cancellationToken).ConfigureAwait(false);
         var zipUrl = release.Value.Assets.FirstOrDefault(a => a.Name?.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) == true)?.DownloadUrl
                      ?? throw new ApiException($"The release {release.Value.TagName} of {Owner}/{Repository} has no ZIP file.");
 
