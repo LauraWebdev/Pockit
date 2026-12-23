@@ -336,7 +336,7 @@ public sealed partial class MemoriesViewModel : SelectionPageViewModel<MemoryIte
         SelectedPlatform = AllPlatforms;
     }
     
-    public void ResetView()
+    public override void ResetView()
     {
         ClearSearch();
         ClearSelection();

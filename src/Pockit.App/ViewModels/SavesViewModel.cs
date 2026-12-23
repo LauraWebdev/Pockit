@@ -6,7 +6,7 @@ using Pockit.Core.Storage;
 
 namespace Pockit.App.ViewModels;
 
-public sealed partial class SavesViewModel : ViewModelBase, IStepBack
+public sealed partial class SavesViewModel : ViewModelBase, ISection, IHostedPage, IStepBack
 {
     public SavesViewModel() : this(new GameSavesViewModel(), new MemoriesViewModel())
     {

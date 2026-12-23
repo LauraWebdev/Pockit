@@ -18,7 +18,7 @@ using Pockit.Core.Storage;
 namespace Pockit.App.ViewModels;
 
 /// <summary>The firmware page</summary>
-public sealed partial class FirmwareViewModel : PageViewModel
+public sealed partial class FirmwareViewModel : PageViewModel, ISection
 {
     private readonly AnalogueFirmwareClient _client;
     private readonly FirmwareDownloader _downloader;

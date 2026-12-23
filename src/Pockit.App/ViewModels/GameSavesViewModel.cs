@@ -359,7 +359,7 @@ public sealed partial class GameSavesViewModel : ListPageViewModel
         SelectedPlatform = AllPlatforms;
     }
 
-    public void ResetView()
+    public override void ResetView()
     {
         ClearSearch();
         SelectedGroup = GroupOptions[0];

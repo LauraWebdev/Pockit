@@ -26,7 +26,7 @@ namespace Pockit.App.ViewModels;
 public sealed record CoreServices(CoreCatalogClient Catalog, AiCheckClient Ai, GitHubClient GitHub, CoreReleaseInstaller Releases, CoreImages Images, ICoreDialogs Dialogs,
     Func<Uri, Task> OpenUri, Func<string, Task> OpenFolder);
 
-public sealed partial class CoresViewModel : ListPageViewModel
+public sealed partial class CoresViewModel : ListPageViewModel, IHostedPage
 {
     public const string AllCategories = "All";
 
@@ -394,7 +394,7 @@ public sealed partial class CoresViewModel : ListPageViewModel
         SelectedAiFilter = AiFilterOptions[0];
     }
 
-    public void ResetView()
+    public override void ResetView()
     {
         ClearSearch();
         _installedGroup = _byStatus;
@@ -740,16 +740,4 @@ public sealed partial class CoresViewModel : ListPageViewModel
         var catalog = new CoreCatalogClient(api);
         return new CoreServices(catalog, new AiCheckClient(api), new GitHubClient(api, () => null), new CoreReleaseInstaller(new FileDownloader(http), Path.GetTempPath()), new CoreImages(null), new NoDialogs(), _ => Task.CompletedTask, _ => Task.CompletedTask);
     }
-}
-
-/// <summary>Shows sub pages and sections</summary>
-public interface IPageHost
-{
-    void Navigate(string section);
-
-    void OpenSubPage(string title, ViewModelBase page);
-
-    void CloseSubPage(ViewModelBase page);
-
-    void RenameSubPage(ViewModelBase page, string title);
 }

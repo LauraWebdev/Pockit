@@ -335,7 +335,7 @@ public sealed partial class ScreenshotsViewModel : SelectionPageViewModel<Screen
         return false;
     }
 
-    public void ResetView()
+    public override void ResetView()
     {
         ClearSearch();
         ClearSelection();

@@ -9,7 +9,7 @@ namespace Pockit.App.ViewModels;
 /// <summary>A page with a list of what's on the card</summary>
 /// <param name="root">The card, for the error message</param>
 /// <param name="notice">The notice bar of the page</param>
-public abstract partial class ListPageViewModel(string root, NoticeViewModel notice) : PageViewModel(root, notice)
+public abstract partial class ListPageViewModel(string root, NoticeViewModel notice) : PageViewModel(root, notice), ISection
 {
     private Task? _firstLoad;
     private bool _reloadPending;
@@ -37,6 +37,8 @@ public abstract partial class ListPageViewModel(string root, NoticeViewModel not
     protected virtual string ReadErrorMessage => $"Pockit couldn't read {FolderPath}. Check that the card is inserted.";
 
     public Task EnsureLoadedAsync() => _firstLoad ??= LoadAsync();
+
+    public abstract void ResetView();
 
     [RelayCommand]
     public async Task LoadAsync()

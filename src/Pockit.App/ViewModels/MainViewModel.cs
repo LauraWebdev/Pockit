@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -14,6 +15,7 @@ namespace Pockit.App.ViewModels;
 /// <summary>The main window</summary>
 public sealed partial class MainViewModel : ViewModelBase, IPageHost
 {
+    private readonly Dictionary<string, ViewModelBase> _sections;
     private readonly List<ViewModelBase> _pages = [];
 
     public MainViewModel() : this(new PocketFolderCheck(@"E:\", PocketFolderProblem.None,
@@ -31,11 +33,8 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         Settings = settings;
         Firmware = firmware;
         Cores = cores;
-        Cores.Host = this;
         Platforms = platforms;
-        Platforms.Host = this;
         Palettes = palettes;
-        Palettes.Host = this;
         Screenshots = screenshots;
         Screenshots.PropertyChanged += (_, e) =>
         {
@@ -45,7 +44,21 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
             }
         };
         Saves = saves;
-        Saves.Host = this;
+        _sections = new Dictionary<string, ViewModelBase>
+        {
+            ["Settings"] = Settings,
+            ["Firmware"] = Firmware,
+            ["Cores"] = Cores,
+            ["Platforms"] = Platforms,
+            ["Palettes"] = Palettes,
+            ["Screenshots"] = Screenshots,
+            ["Saves"] = Saves,
+        };
+        foreach (var page in _sections.Values.OfType<IHostedPage>())
+        {
+            page.Host = this;
+        }
+
         RootPath = folder.Path;
         Device = folder.Device!;
 
@@ -123,22 +136,15 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     /// <exception cref="ArgumentOutOfRangeException">There is no such section</exception>
     public void Navigate(string section)
     {
-        ViewModelBase page = section switch
+        if (!_sections.TryGetValue(section, out var page))
         {
-            "Settings" => Settings,
-            "Firmware" => Firmware,
-            "Cores" => Cores,
-            "Platforms" => Platforms,
-            "Palettes" => Palettes,
-            "Screenshots" => Screenshots,
-            "Saves" => Saves,
-            _ => throw new ArgumentOutOfRangeException(nameof(section), section, "There is no such section."),
-        };
+            throw new ArgumentOutOfRangeException(nameof(section), section, "There is no such section.");
+        }
 
         Header = section;
         if (_pages.Count == 0 || _pages[0] != page)
         {
-            ResetView(page);
+            (page as ISection)?.ResetView();
         }
 
         _pages.Clear();
@@ -149,30 +155,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         CurrentPage = page;
 
         // Lazily load page data
-        if (CurrentPage == Firmware)
-        {
-            _ = Firmware.EnsureLoadedAsync();
-        }
-        else if (CurrentPage == Cores)
-        {
-            _ = Cores.EnsureLoadedAsync();
-        }
-        else if (CurrentPage == Platforms)
-        {
-            _ = Platforms.EnsureLoadedAsync();
-        }
-        else if (CurrentPage == Palettes)
-        {
-            _ = Palettes.EnsureLoadedAsync();
-        }
-        else if (CurrentPage == Screenshots)
-        {
-            _ = Screenshots.EnsureLoadedAsync();
-        }
-        else if (CurrentPage == Saves)
-        {
-            _ = Saves.EnsureLoadedAsync();
-        }
+        _ = (page as ISection)?.EnsureLoadedAsync();
     }
 
     public async Task<bool> NavigateAsync(string section)
@@ -279,30 +262,6 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
 
         LastNavigation = PageNavigation.Back;
         CurrentPage = _pages[index];
-    }
-
-    private void ResetView(ViewModelBase page)
-    {
-        if (page == Cores)
-        {
-            Cores.ResetView();
-        }
-        else if (page == Platforms)
-        {
-            Platforms.ResetView();
-        }
-        else if (page == Palettes)
-        {
-            Palettes.ResetView();
-        }
-        else if (page == Screenshots)
-        {
-            Screenshots.ResetView();
-        }
-        else if (page == Saves)
-        {
-            Saves.ResetView();
-        }
     }
 
     [RelayCommand]

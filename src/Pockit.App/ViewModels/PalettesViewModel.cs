@@ -23,7 +23,7 @@ namespace Pockit.App.ViewModels;
 /// <param name="PasteText">Reads text from the clipboard, <see langword="null"/> when there is none</param>
 public sealed record PaletteServices(PaletteCatalogClient Catalog, IPaletteDialogs Dialogs, Func<string, Task> OpenFolder, Func<Uri, Task> OpenUri, Func<string, Task> CopyText, Func<Task<string?>> PasteText);
 
-public sealed partial class PalettesViewModel : ListPageViewModel
+public sealed partial class PalettesViewModel : ListPageViewModel, IHostedPage
 {
     public const string AllFolders = "All folders";
 
@@ -364,7 +364,7 @@ public sealed partial class PalettesViewModel : ListPageViewModel
         SelectedFolder = AllFolders;
     }
 
-    public void ResetView()
+    public override void ResetView()
     {
         ClearSearch();
         SelectedGroup = GroupOptions[0];

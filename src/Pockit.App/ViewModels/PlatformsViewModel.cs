@@ -24,7 +24,7 @@ public sealed record PlatformServices(PlatformPackClient Packs, CoreImages Image
 public sealed record PlatformShowOption(string Name, Func<PlatformRowViewModel, bool> Matches);
 
 /// <summary>The platforms in <c>Platforms</c> and <c>Platforms/_archive</c></summary>
-public sealed partial class PlatformsViewModel : ListPageViewModel
+public sealed partial class PlatformsViewModel : ListPageViewModel, IHostedPage
 {
     public const string AllCategories = "All";
     public const string Uncategorised = "Uncategorised";
@@ -224,7 +224,7 @@ public sealed partial class PlatformsViewModel : ListPageViewModel
         SelectedShow = ShowOptions[0];
     }
 
-    public void ResetView()
+    public override void ResetView()
     {
         ClearSearch();
         SelectedGroup = GroupOptions[0];
