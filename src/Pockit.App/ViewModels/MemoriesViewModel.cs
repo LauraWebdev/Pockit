@@ -399,7 +399,7 @@ public sealed partial class MemoriesViewModel : ListPageViewModel, IStepBack
         }
     }
 
-    protected override void OnEmptyChanged() => OnPropertyChanged(nameof(ShowsFilters));
+    protected override void OnFiltersChanged() => OnPropertyChanged(nameof(ShowsFilters));
 
     partial void OnSearchTextChanged(string? value) => ApplyFilter();
 

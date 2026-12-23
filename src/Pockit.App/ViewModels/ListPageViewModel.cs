@@ -17,15 +17,18 @@ public abstract partial class ListPageViewModel(string root, NoticeViewModel not
     [ObservableProperty]
     public partial bool IsLoading { get; private set; }
 
-    /// <summary>There is nothing on the card, for the empty state</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasItems))]
     public partial bool IsEmpty { get; private set; }
 
-    public bool HasItems => !IsEmpty;
+    [ObservableProperty]
+    public partial bool HasItems { get; private set; } = true;
 
     [ObservableProperty]
     public partial bool IsSearchEmpty { get; private set; }
+
+    protected bool ReadFailed { get; private set; }
+
+    protected virtual bool ItemsFailed => ReadFailed;
 
     protected abstract int ItemCount { get; }
 
@@ -76,7 +79,14 @@ public abstract partial class ListPageViewModel(string root, NoticeViewModel not
     {
         try
         {
+            // Missing folders are empty, a missing card isn't
+            if (!await Task.Run(() => Directory.Exists(Root)))
+            {
+                throw new DirectoryNotFoundException();
+            }
+
             await ReadAsync();
+            ReadFailed = false;
             if (ErrorTitle == ReadErrorTitle)
             {
                 IsErrorOpen = false;
@@ -85,6 +95,7 @@ public abstract partial class ListPageViewModel(string root, NoticeViewModel not
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             Clear();
+            ReadFailed = true;
             ShowError(ReadErrorTitle, ReadErrorMessage);
         }
     }
@@ -110,7 +121,7 @@ public abstract partial class ListPageViewModel(string root, NoticeViewModel not
     {
     }
 
-    protected virtual void OnEmptyChanged()
+    protected virtual void OnFiltersChanged()
     {
     }
 
@@ -120,7 +131,11 @@ public abstract partial class ListPageViewModel(string root, NoticeViewModel not
         OnLoadingChanged();
     }
 
-    partial void OnIsEmptyChanged(bool value) => OnEmptyChanged();
+    partial void OnHasItemsChanged(bool value) => OnFiltersChanged();
 
-    private void UpdateEmpty() => IsEmpty = ItemCount == 0 && !IsLoading;
+    private void UpdateEmpty()
+    {
+        IsEmpty = ItemCount == 0 && !IsLoading && !ItemsFailed;
+        HasItems = !IsEmpty && !ItemsFailed;
+    }
 }

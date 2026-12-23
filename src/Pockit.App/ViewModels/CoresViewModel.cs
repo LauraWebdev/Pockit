@@ -210,6 +210,8 @@ public sealed partial class CoresViewModel : ListPageViewModel
 
     protected override int ItemCount => (IsInstalledTab ? _installedRows : _availableRows).Count;
 
+    protected override bool ItemsFailed => ReadFailed && IsInstalledTab;
+
     protected override string FolderPath => Paths.Cores;
 
     protected override string ReadErrorMessage => $"Pockit couldn't read {FolderPath}. Check that the card is inserted and choose \"Check again\".";
@@ -238,12 +240,18 @@ public sealed partial class CoresViewModel : ListPageViewModel
             Stale.Update(cores.IsStale, cores.FetchedAt);
 
             Platforms = MergePlatforms((await Task.Run(() => Services.Catalog.GetPlatformsAsync(_refresh))).Value);
-            IsErrorOpen = false;
+            if (!ReadFailed)
+            {
+                IsErrorOpen = false;
+            }
         }
         catch (ApiException)
         {
             Stale.Close();
-            ShowError("Can't reach the core library", "Pockit couldn't load the openFPGA core library, so updates and available cores aren't shown. Check your internet connection and choose \"Check again\".");
+            if (!ReadFailed)
+            {
+                ShowError("Can't reach the core library", "Pockit couldn't load the openFPGA core library, so updates and available cores aren't shown. Check your internet connection and choose \"Check again\".");
+            }
         }
 
         try

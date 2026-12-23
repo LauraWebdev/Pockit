@@ -10,6 +10,8 @@ public abstract partial class PageViewModel(string root, NoticeViewModel notice)
     protected const string ReadErrorTitle = "Can't read the card";
     protected const string CardErrorTitle = "Can't write to the card";
 
+    protected string Root { get; } = root;
+
     [ObservableProperty]
     public partial bool IsErrorOpen { get; set; }
 
@@ -21,7 +23,7 @@ public abstract partial class PageViewModel(string root, NoticeViewModel notice)
 
     public NoticeViewModel Notice { get; } = notice;
 
-    protected virtual string CardErrorMessage => $"Pockit couldn't change files on {root}. Check that the card is inserted and isn't write-protected.";
+    protected virtual string CardErrorMessage => $"Pockit couldn't change files on {Root}. Check that the card is inserted and isn't write-protected.";
 
     internal void ShowError(string title, string message)
     {

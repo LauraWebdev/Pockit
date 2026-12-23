@@ -393,7 +393,7 @@ public sealed partial class ScreenshotsViewModel : ListPageViewModel, IStepBack
     [RelayCommand(CanExecute = nameof(IsSelecting))]
     private Task DeleteSelectedAsync() => DeleteAsync(Selected);
 
-    protected override void OnEmptyChanged() => OnPropertyChanged(nameof(ShowsFilters));
+    protected override void OnFiltersChanged() => OnPropertyChanged(nameof(ShowsFilters));
 
     partial void OnSearchTextChanged(string? value) => ApplyFilter();
 
