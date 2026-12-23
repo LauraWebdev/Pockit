@@ -80,6 +80,11 @@ public partial class App : Application
             _settings = new SettingsViewModel(settingsStore, settings, ApplyTheme, AppPaths.DataFolder, AppPaths.SaveBackupsFolder, OpenFolderAsync, updates);
 
             desktop.MainWindow = CreateStartWindow();
+            if (_settings.RememberVersion(version))
+            {
+                updates.ShowUpdated();
+            }
+
             if (_settings.CheckForUpdates)
             {
                 _ = updates.CheckInBackgroundAsync();
@@ -111,8 +116,9 @@ public partial class App : Application
 
     private StartWindow CreateStartWindow()
     {
-        var start = new StartViewModel(_store!, TimeProvider.System);
+        var start = new StartViewModel(_store!, TimeProvider.System) { Updates = _settings!.Updates };
         var startWindow = new StartWindow { DataContext = start };
+        start.Updates.Attach(new ContentDialogs(startWindow).ConfirmAsync);
 
         start.FolderOpened += (_, folder) => SwitchTo(startWindow, CreateMainWindow(folder));
         startWindow.Opened += async (_, _) => await start.LoadAsync();

@@ -45,6 +45,8 @@ public sealed partial class StartViewModel : ViewModelBase
 
     public string Version { get; }
 
+    public UpdateViewModel Updates { get; init; } = new();
+
     public ObservableCollection<RecentFolderItemViewModel> Items { get; } = [];
 
     public ObservableCollection<ConnectedDeviceViewModel> ConnectedDevices { get; } = [];

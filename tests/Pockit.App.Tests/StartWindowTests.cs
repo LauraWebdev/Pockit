@@ -82,9 +82,26 @@ public sealed class StartWindowTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         Headless.Screenshot(window, "start-error");
 
-        var bar = window.GetVisualDescendants().OfType<StackedInfoBar>().Single();
-        Assert.True(bar.IsOpen);
+        var bar = window.GetVisualDescendants().OfType<StackedInfoBar>().Single(b => b.IsOpen);
         Assert.Contains("Folder not found", bar.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+    }
+
+    [AvaloniaFact]
+    public async Task UpdateCard_IsOnlyShownForANewVersion()
+    {
+        using var env = new UpdateTestEnvironment();
+        var store = new RecentFolderStore(Path.Combine(_temp.Path, "recent-folders.json"));
+        var window = new StartWindow { DataContext = new StartViewModel(store, TimeProvider.System) { Updates = env.Updates } };
+        window.Show();
+        await Headless.SettleAsync();
+        var card = window.FindControl<Border>("UpdateCard")!;
+        Assert.False(card.IsVisible);
+
+        await env.Updates.CheckInBackgroundAsync();
+        await Headless.SettleAsync();
+        Headless.Screenshot(window, "start-update");
+
+        Assert.True(card.IsVisible);
     }
 
     [AvaloniaFact]
