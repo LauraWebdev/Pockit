@@ -27,6 +27,10 @@ public sealed record AppSettings
     public bool WritePaletteGbp { get; init; }
 
     public string? SaveBackupFolder { get; init; }
+
+    public bool CheckForUpdates { get; init; } = true;
+
+    public string? LastVersion { get; init; }
 }
 
 /// <summary>Encrypts secrets in the settings file</summary>

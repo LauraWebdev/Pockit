@@ -36,7 +36,7 @@ public sealed partial class StartViewModel : ViewModelBase
     {
         _store = store;
         _time = time;
-        Version = ReadVersion();
+        Version = "Version " + ReadVersion();
     }
 
     public event EventHandler<PocketFolderCheck>? FolderOpened;
@@ -264,11 +264,11 @@ public sealed partial class StartViewModel : ViewModelBase
         OnPropertyChanged(nameof(NoResultsText));
     }
 
-    private static string ReadVersion()
+    internal static string ReadVersion()
     {
         var assembly = Assembly.GetEntryAssembly() ?? typeof(StartViewModel).Assembly;
         var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? assembly.GetName().Version?.ToString(3) ?? "0.0.0";
         var plus = version.IndexOf('+');
-        return "Version " + (plus >= 0 ? version[..plus] : version);
+        return plus >= 0 ? version[..plus] : version;
     }
 }

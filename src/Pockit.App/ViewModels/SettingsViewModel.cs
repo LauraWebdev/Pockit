@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using Pockit.App.Services;
 using Pockit.Core.Platforms;
 using Pockit.Core.Settings;
+using Pockit.Core.Updates;
 
 namespace Pockit.App.ViewModels;
 
@@ -65,9 +66,11 @@ public sealed partial class SettingsViewModel : ViewModelBase
     /// <param name="dataFolder">The data folder</param>
     /// <param name="defaultBackupFolder">The saves backup folder</param>
     /// <param name="openFolder">Shows a folder in the system's file manager</param>
+    /// <param name="updates">Updates Pockit</param>
     public SettingsViewModel(AppSettingsStore store, AppSettings settings, Action<AppTheme> applyTheme, string dataFolder, string defaultBackupFolder,
-        Func<string, Task> openFolder)
+        Func<string, Task> openFolder, UpdateViewModel? updates = null)
     {
+        Updates = updates ?? new UpdateViewModel();
         _store = store;
         _settings = settings;
         _applyTheme = applyTheme;
@@ -78,6 +81,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         SelectedTheme = ThemeOptions.First(o => o.Value == settings.Theme);
         HasGitHubToken = SecretProtector.Unprotect(settings.GitHubToken) is not null;
         WritePaletteGbp = settings.WritePaletteGbp;
+        CheckForUpdates = settings.CheckForUpdates;
         foreach (var id in settings.HiddenCores.Order(StringComparer.OrdinalIgnoreCase))
         {
             HiddenCoreList.Add(id);
@@ -101,6 +105,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public IFolderPicker? FolderPicker { get; set; }
 
     public NoticeViewModel Notice { get; }
+
+    public UpdateViewModel Updates { get; }
 
     public IReadOnlyList<ThemeOption> ThemeOptions { get; } =
     [
@@ -166,6 +172,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial bool WritePaletteGbp { get; set; }
+
+    [ObservableProperty]
+    public partial bool CheckForUpdates { get; set; }
 
     public string? GetGitHubToken() => SecretProtector.Unprotect(_settings.GitHubToken);
 
@@ -282,6 +291,29 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
         _settings = _settings with { WritePaletteGbp = value };
         LastSave = SaveAsync();
+    }
+
+    partial void OnCheckForUpdatesChanged(bool value)
+    {
+        if (!_ready || value == _settings.CheckForUpdates)
+        {
+            return;
+        }
+
+        _settings = _settings with { CheckForUpdates = value };
+        LastSave = SaveAsync();
+    }
+
+    public bool RememberVersion(AppVersion current)
+    {
+        var isUpdated = AppVersion.TryParse(_settings.LastVersion, out var last) && current.CompareTo(last) > 0;
+        if (_settings.LastVersion != current.ToString())
+        {
+            _settings = _settings with { LastVersion = current.ToString() };
+            LastSave = SaveAsync();
+        }
+
+        return isUpdated;
     }
 
     partial void OnSelectedThemeChanged(ThemeOption value)

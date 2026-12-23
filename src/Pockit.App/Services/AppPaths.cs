@@ -15,5 +15,7 @@ public static class AppPaths
 
     public static string DownloadsFolder => Path.Combine(DataFolder, "downloads");
 
+    public static string UpdatesFolder => Path.Combine(DataFolder, "updates");
+
     public static string SaveBackupsFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Pockit", "Save backups");
 }

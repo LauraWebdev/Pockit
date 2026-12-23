@@ -70,7 +70,11 @@
 
         <!-- Settings and Back -->
         <ui:FANavigationView.FooterMenuItems>
-            <ui:FANavigationViewItem Content="Settings" Tag="Settings" IconSource="{icf:SymbolIconSource Symbol=Settings}" />
+            <ui:FANavigationViewItem Content="Settings" Tag="Settings" IconSource="{icf:SymbolIconSource Symbol=Settings}">
+                <ui:FANavigationViewItem.InfoBadge>
+                    <ui:FAInfoBadge IsVisible="{Binding Settings.Updates.HasUpdate}" AutomationProperties.Name="Update available" />
+                </ui:FANavigationViewItem.InfoBadge>
+            </ui:FANavigationViewItem>
             <ui:FANavigationViewItem Content="Back to start" Tag="BackToStart" SelectsOnInvoked="False"
                                      IconSource="{icf:SymbolIconSource Symbol=ArrowLeft}" />
         </ui:FANavigationView.FooterMenuItems>

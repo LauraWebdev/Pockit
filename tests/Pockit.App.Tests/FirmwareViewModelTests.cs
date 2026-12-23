@@ -279,4 +279,26 @@ public sealed class FirmwareViewModelTests : IDisposable
         Assert.Contains(older.Notes, n => n.Text == "New: Something for 2.7");
         Assert.Null(older.NotesStatus);
     }
+
+    [Fact]
+    public async Task Download_HoldsBackTheRestartForAnUpdate()
+    {
+        var vm = Create();
+        var main = new MainViewModel(new PocketFolderCheck(Root, PocketFolderProblem.None, new DeviceInfo(null, null, new FirmwareVersion(2, 5), null)),
+            new SettingsViewModel(), vm, new CoresViewModel(), new PlatformsViewModel(), new PalettesViewModel(), new ScreenshotsViewModel(), new SavesViewModel());
+        var updates = main.Settings.Updates;
+        List<bool> busy = [];
+        updates.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(UpdateViewModel.IsCardBusy))
+            {
+                busy.Add(updates.IsCardBusy);
+            }
+        };
+        await vm.EnsureLoadedAsync();
+
+        await vm.DownloadLatestCommand.ExecuteAsync(null);
+
+        Assert.Equal([true, false], busy);
+    }
 }

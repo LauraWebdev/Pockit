@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -59,6 +60,11 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
             page.Host = this;
         }
 
+        foreach (var page in (INotifyPropertyChanged[])[Cores, Firmware, Screenshots, Saves.GameSaves, Saves.Memories])
+        {
+            page.PropertyChanged += (_, _) => Settings.Updates.SetCardBusy(this, IsWriting);
+        }
+
         RootPath = folder.Path;
         Device = folder.Device!;
 
@@ -98,6 +104,8 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     public partial ViewModelBase CurrentPage { get; set; }
 
     public bool IsHeaderVisible => CurrentPage != Screenshots || !Screenshots.IsViewing;
+
+    private bool IsWriting => Cores.IsBusy || Firmware.IsDownloading || Screenshots.IsExporting || Saves.GameSaves.IsBusy || Saves.Memories.IsBusy;
 
     public PageNavigation LastNavigation { get; private set; }
 
@@ -191,6 +199,8 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         await GoBackToAsync(_pages.Count - 2);
     }
 
+    public Task<bool> CanCloseAsync() => CanLeaveAsync(0);
+
     private async Task<bool> CanLeaveAsync(int from)
     {
         for (var i = _pages.Count - 1; i >= from; i--)
@@ -267,7 +277,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     [RelayCommand]
     private async Task BackToStartAsync()
     {
-        if (await CanLeaveAsync(0))
+        if (await CanCloseAsync())
         {
             BackToStartRequested?.Invoke(this, EventArgs.Empty);
         }

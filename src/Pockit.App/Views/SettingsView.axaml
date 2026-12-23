@@ -27,7 +27,73 @@
             </Grid.ColumnDefinitions>
             <StackPanel Spacing="4">
 
-                <TextBlock Classes="group first" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Interface" />
+                <TextBlock Classes="group first" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Updates" />
+
+                <ui:FASettingsExpander Header="{Binding Updates.Title}" Description="{Binding Updates.Description}"
+                                       IconSource="{icf:SymbolIconSource Symbol=ArrowCircleDown}"
+                                       IsVisible="{Binding !Updates.HasUpdate}">
+                    <ui:FASettingsExpander.Footer>
+                        <Panel>
+                            <Button Content="Check now" Command="{Binding Updates.CheckCommand}" IsVisible="{Binding Updates.ShowCheck}" />
+                            <ui:FAProgressRing Width="24" Height="24" IsIndeterminate="True" IsVisible="{Binding !Updates.ShowCheck}"
+                                               AutomationProperties.Name="Checking for updates" />
+                        </Panel>
+                    </ui:FASettingsExpander.Footer>
+                </ui:FASettingsExpander>
+
+                <ui:FASettingsExpander Header="{Binding Updates.Title}" Description="{Binding Updates.Description}"
+                                       IconSource="{icf:SymbolIconSource Symbol=ArrowCircleDown}"
+                                       IsExpanded="True" IsVisible="{Binding Updates.HasUpdate}">
+                    <ui:FASettingsExpander.Footer>
+                        <Panel>
+                            <Button Classes="accent" Content="Update now" Command="{Binding Updates.UpdateCommand}" IsVisible="{Binding Updates.ShowUpdate}" />
+                            <Button Classes="accent" Content="Open download page" Command="{Binding Updates.OpenDownloadPageCommand}"
+                                    IsVisible="{Binding Updates.ShowDownloadPage}" />
+                            <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding Updates.IsDownloading}">
+                                <ProgressBar Width="160" MinWidth="0" VerticalAlignment="Center" Minimum="0" Maximum="100" Value="{Binding Updates.Download.Percent}"
+                                             IsIndeterminate="{Binding Updates.Download.IsIndeterminate}"
+                                             AutomationProperties.Name="Download progress" />
+                                <Button Content="Cancel" Command="{Binding Updates.CancelDownloadCommand}" />
+                            </StackPanel>
+                            <Button Classes="accent" Content="Restart now" Command="{Binding Updates.RestartCommand}" IsVisible="{Binding Updates.ShowRestart}" />
+                        </Panel>
+                    </ui:FASettingsExpander.Footer>
+                    <ui:FASettingsExpanderItem>
+                        <StackPanel Spacing="4">
+                            <TextBlock Classes="heading" Text="What's new" IsVisible="{Binding Updates.HasNotes}" />
+                            <ItemsControl ItemsSource="{Binding Updates.Notes}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="4" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                            <HyperlinkButton Content="View on GitHub" Command="{Binding Updates.OpenDownloadPageCommand}" Margin="-12,0,0,0" />
+                        </StackPanel>
+                    </ui:FASettingsExpanderItem>
+                </ui:FASettingsExpander>
+
+                <c:StackedInfoBar Severity="Error" Heading="{Binding Updates.ErrorTitle}" Text="{Binding Updates.ErrorMessage}"
+                                  IsOpen="{Binding Updates.IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                                  AutomationProperties.LiveSetting="Assertive">
+                    <c:StackedInfoBar.Actions>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="Try again" Command="{Binding Updates.RetryCommand}" />
+                            <Button Content="Open download page" Command="{Binding Updates.OpenDownloadPageCommand}" />
+                        </StackPanel>
+                    </c:StackedInfoBar.Actions>
+                </c:StackedInfoBar>
+
+                <ui:FASettingsExpander Header="Check for updates automatically"
+                                       Description="Once a day when Pockit starts"
+                                       IconSource="{icf:SymbolIconSource Symbol=Clock}">
+                    <ui:FASettingsExpander.Footer>
+                        <ToggleSwitch IsChecked="{Binding CheckForUpdates}" OnContent="On" OffContent="Off"
+                                      AutomationProperties.Name="Check for updates automatically" />
+                    </ui:FASettingsExpander.Footer>
+                </ui:FASettingsExpander>
+
+                <TextBlock Classes="group" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Interface" />
 
                 <ui:FASettingsExpander Header="App theme"
                                        Description="Choose whether Pockit looks light or dark"

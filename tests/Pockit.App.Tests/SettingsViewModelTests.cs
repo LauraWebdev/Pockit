@@ -2,6 +2,7 @@ using Pockit.App.ViewModels;
 using Pockit.Core.Platforms;
 using Pockit.Core.Settings;
 using Pockit.Core.Tests;
+using Pockit.Core.Updates;
 
 namespace Pockit.App.Tests;
 
@@ -185,5 +186,27 @@ public sealed class SettingsViewModelTests : IDisposable
         Assert.Null(Store.Load().SaveBackupFolder);
         Assert.Equal("Reset the backup folder", vm.Notice.Title);
         Assert.Contains(folder, vm.Notice.Message);
+    }
+
+    [Fact]
+    public async Task CheckForUpdates_IsOnUntilSwitchedOff()
+    {
+        var vm = Create();
+        Assert.True(vm.CheckForUpdates);
+
+        vm.CheckForUpdates = false;
+        await vm.LastSave;
+
+        Assert.False(Store.Load().CheckForUpdates);
+    }
+
+    [Fact]
+    public void RememberVersion_NoticesAnUpdateOnce()
+    {
+        var vm = Create();
+
+        Assert.False(vm.RememberVersion(new AppVersion(1, 0, 0)));
+        Assert.True(vm.RememberVersion(new AppVersion(1, 1, 0)));
+        Assert.False(vm.RememberVersion(new AppVersion(1, 1, 0)));
     }
 }

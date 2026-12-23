@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -25,6 +26,7 @@ using Pockit.Core.Recents;
 using Pockit.Core.Platforms;
 using Pockit.Core.Settings;
 using Pockit.Core.Storage;
+using Pockit.Core.Updates;
 
 namespace Pockit.App;
 
@@ -58,7 +60,6 @@ public partial class App : Application
             var settingsStore = new AppSettingsStore(AppPaths.SettingsFile);
             var settings = settingsStore.Load();
             ApplyTheme(settings.Theme);
-            _settings = new SettingsViewModel(settingsStore, settings, ApplyTheme, AppPaths.DataFolder, AppPaths.SaveBackupsFolder, OpenFolderAsync);
 
             // Reusable Http client for all APIs
             var http = CreateHttpClient();
@@ -68,16 +69,44 @@ public partial class App : Application
             _firmwareDownloader = new FirmwareDownloader(downloader);
             _catalog = new CoreCatalogClient(api);
             _aiCheck = new AiCheckClient(api);
-            _gitHub = new GitHubClient(api, _settings.GetGitHubToken);
+            _gitHub = new GitHubClient(api, () => _settings?.GetGitHubToken());
             _releaseInstaller = new CoreReleaseInstaller(downloader, AppPaths.DownloadsFolder);
             _coreImages = new CoreImages(_catalog);
             _packs = new PlatformPackClient(api, downloader, AppPaths.CacheFolder, TimeProvider.System);
             _paletteCatalog = new PaletteCatalogClient(_gitHub, downloader, AppPaths.CacheFolder);
 
+            var version = AppVersion.TryParse(StartViewModel.ReadVersion(), out var parsed) ? parsed : new AppVersion(0, 0, 0);
+            var updates = CreateUpdates(downloader, version);
+            _settings = new SettingsViewModel(settingsStore, settings, ApplyTheme, AppPaths.DataFolder, AppPaths.SaveBackupsFolder, OpenFolderAsync, updates);
+
             desktop.MainWindow = CreateStartWindow();
+            if (_settings.CheckForUpdates)
+            {
+                _ = updates.CheckInBackgroundAsync();
+            }
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private UpdateViewModel CreateUpdates(FileDownloader downloader, AppVersion version)
+    {
+        var installation = AppInstallation.Detect();
+        var updater = new AppUpdater(downloader, installation, AppPaths.UpdatesFolder);
+        _ = CleanUpUpdatesAsync(updater, version);
+        return new UpdateViewModel(new UpdateServices(new AppUpdateClient(_gitHub!, installation, version), updater, installation, version,
+            TimeProvider.System, OpenUriAsync, start =>
+            {
+                Process.Start(start);
+                _desktop!.Shutdown();
+            }));
+    }
+
+    private static async Task CleanUpUpdatesAsync(AppUpdater updater, AppVersion version)
+    {
+        // The old version and the installer may still be closing
+        await Task.Delay(TimeSpan.FromSeconds(10));
+        await Task.Run(() => updater.CleanUp(version));
     }
 
     private StartWindow CreateStartWindow()
@@ -115,6 +144,7 @@ public partial class App : Application
         var saves = new SavesViewModel(paths, new SaveServices(dialogs, OpenFolderAsync, TimeProvider.System), _settings!);
         var main = new MainViewModel(folder, _settings!, firmware, cores, platforms, palettes, screenshots, saves) { AskToLeave = dialogs.AskToLeaveAsync };
         mainWindow.DataContext = main;
+        _settings!.Updates.Attach(dialogs.ConfirmAsync, main.CanCloseAsync);
         main.BackToStartRequested += (_, _) => SwitchTo(mainWindow, CreateStartWindow());
         return mainWindow;
     }
@@ -135,7 +165,6 @@ public partial class App : Application
         }
     }
 
-    /// <summary>Puts files on the clipboard</summary>
     private static async Task CopyFilesAsync(TopLevel topLevel, IReadOnlyList<string> paths)
     {
         var files = new List<IStorageItem>();
