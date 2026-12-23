@@ -14,18 +14,30 @@ public readonly record struct DownloadProgress(long BytesReceived, long? TotalBy
 
 public sealed class ChecksumMismatchException(string message) : Exception(message);
 
+public enum ChecksumKind
+{
+    Md5,
+    Sha256,
+}
+
+/// <param name="Hex">The checksum</param>
+public sealed record FileChecksum(ChecksumKind Kind, string Hex)
+{
+    internal HashAlgorithm CreateAlgorithm() => Kind == ChecksumKind.Md5 ? MD5.Create() : SHA256.Create();
+}
+
 /// <summary>Downloads a file</summary>
 public sealed class FileDownloader(HttpClient http)
 {
     /// <param name="url">The file to download</param>
     /// <param name="targetPath">Target location. An existing file is replaced</param>
-    /// <param name="expectedMd5">The MD5 as hex, or <see langword="null"/> to skip the check</param>
+    /// <param name="checksum">The correct checksum or <see langword="null"/> to skip the check</param>
     /// <exception cref="HttpRequestException">The download failed</exception>
-    /// <exception cref="ChecksumMismatchException">The file doesn't match <paramref name="expectedMd5"/></exception>
+    /// <exception cref="ChecksumMismatchException">The file doesn't match <paramref name="checksum"/></exception>
     /// <exception cref="IOException">The file can't be written</exception>
     /// <exception cref="UnauthorizedAccessException">The folder can't be written</exception>
     /// <exception cref="OperationCanceledException">Canceled or timed out</exception>
-    public async Task DownloadAsync(Uri url, string targetPath, string? expectedMd5 = null, IProgress<DownloadProgress>? progress = null, CancellationToken cancellationToken = default)
+    public async Task DownloadAsync(Uri url, string targetPath, FileChecksum? checksum = null, IProgress<DownloadProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         // Download as temp first
         await SafeFile.WriteThroughTempAsync(targetPath, async tempPath =>
@@ -34,9 +46,9 @@ public sealed class FileDownloader(HttpClient http)
             response.EnsureSuccessStatusCode();
             var total = response.Content.Headers.ContentLength;
 
-            using var md5 = MD5.Create();
+            using var algorithm = (checksum ?? new FileChecksum(ChecksumKind.Sha256, string.Empty)).CreateAlgorithm();
             await using (var source = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
-            await using (var hashed = new CryptoStream(source, md5, CryptoStreamMode.Read))
+            await using (var hashed = new CryptoStream(source, algorithm, CryptoStreamMode.Read))
             {
                 var writer = new CardWriter();
                 progress?.Report(new DownloadProgress(0, total));
@@ -45,11 +57,10 @@ public sealed class FileDownloader(HttpClient http)
                     cancellationToken).ConfigureAwait(false);
             }
 
-            // Check MD5
-            var hash = Convert.ToHexStringLower(md5.Hash!);
-            if (expectedMd5 is not null && !string.Equals(hash, expectedMd5, StringComparison.OrdinalIgnoreCase))
+            var hash = Convert.ToHexStringLower(algorithm.Hash!);
+            if (checksum is not null && !string.Equals(hash, checksum.Hex, StringComparison.OrdinalIgnoreCase))
             {
-                throw new ChecksumMismatchException($"{Path.GetFileName(targetPath)} has the MD5 {hash}, expected {expectedMd5}.");
+                throw new ChecksumMismatchException($"{Path.GetFileName(targetPath)} has the {checksum.Kind} {hash}, expected {checksum.Hex}.");
             }
         }).ConfigureAwait(false);
     }

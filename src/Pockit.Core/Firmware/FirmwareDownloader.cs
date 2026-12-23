@@ -21,7 +21,7 @@ public sealed class FirmwareDownloader(FileDownloader downloader)
         }
 
         var finalPath = Path.Combine(rootPath, details.FileName!);
-        await downloader.DownloadAsync(details.DownloadUrl!, finalPath, details.Md5, progress, cancellationToken).ConfigureAwait(false);
+        await downloader.DownloadAsync(details.DownloadUrl!, finalPath, details.Md5 is { } md5 ? new FileChecksum(ChecksumKind.Md5, md5) : null, progress, cancellationToken).ConfigureAwait(false);
         return finalPath;
     }
 }
