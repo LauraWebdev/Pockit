@@ -86,15 +86,16 @@ public sealed class ScreenshotLibrary(PocketPaths paths)
 
     public static string ExportFileName(Screenshot screenshot)
     {
-        var game = string.Concat(screenshot.Metadata.GameName
+        var game = ExportName(screenshot.Metadata.GameName);
+        return game.Length > 0 ? game + "_" + screenshot.FileName : screenshot.FileName;
+    }
+
+    public static string ExportName(string game)
+    {
+        var name = string.Concat(game
             .Where(c => !char.IsControl(c) && Array.IndexOf(InvalidNameChars, c) < 0)
             .Select(c => c == ' ' ? '_' : char.ToLowerInvariant(c)));
-        if (game.Length > MaxExportGameLength)
-        {
-            game = game[..MaxExportGameLength];
-        }
-
-        return game.Length > 0 ? game + "_" + screenshot.FileName : screenshot.FileName;
+        return name.Length > MaxExportGameLength ? name[..MaxExportGameLength] : name;
     }
 
     /// <summary>Deletes a <paramref name="screenshot"/></summary>
