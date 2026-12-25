@@ -7,10 +7,10 @@ namespace Pockit.App.Controls;
 
 public sealed class ExportMenu : MenuFlyout
 {
-    public static readonly StyledProperty<ScreenshotExportChoices?> ChoicesProperty =
-        AvaloniaProperty.Register<ExportMenu, ScreenshotExportChoices?>(nameof(Choices));
+    public static readonly StyledProperty<IExportChoices?> ChoicesProperty =
+        AvaloniaProperty.Register<ExportMenu, IExportChoices?>(nameof(Choices));
 
-    public ScreenshotExportChoices? Choices
+    public IExportChoices? Choices
     {
         get => GetValue(ChoicesProperty);
         set => SetValue(ChoicesProperty, value);
@@ -21,11 +21,11 @@ public sealed class ExportMenu : MenuFlyout
         base.OnPropertyChanged(change);
         if (change.Property == ChoicesProperty)
         {
-            Fill(change.GetNewValue<ScreenshotExportChoices?>());
+            Fill(change.GetNewValue<IExportChoices?>());
         }
     }
 
-    private void Fill(ScreenshotExportChoices? choices)
+    private void Fill(IExportChoices? choices)
     {
         Items.Clear();
         if (choices is null)

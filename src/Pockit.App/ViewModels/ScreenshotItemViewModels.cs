@@ -128,7 +128,17 @@ public static class ScreenshotRows
         new(items.Select(i => new ScreenshotTileViewModel(i, Math.Floor(i.Aspect * height), Math.Floor(height))).ToList());
 }
 
-public sealed partial class ScreenshotExportChoices : ViewModelBase
+
+public interface IExportChoices
+{
+    string Heading { get; }
+
+    IAsyncRelayCommand<ScreenshotExportSize> ExportCommand { get; }
+
+    string Pixels(ScreenshotExportSize size);
+}
+
+public sealed partial class ScreenshotExportChoices : ViewModelBase, IExportChoices
 {
     public const string Varies = "Varies";
 
