@@ -3,6 +3,7 @@ using Avalonia.Media.Imaging;
 using Pockit.App.ViewModels;
 using Pockit.Core.Screenshots;
 using Pockit.Core.Tests;
+using Pockit.Core.Tests.Camera;
 
 namespace Pockit.App.Tests;
 
@@ -73,6 +74,28 @@ public sealed class ScreenshotsViewModelTests : IDisposable
         Assert.True(vm.IsEmpty);
         Assert.False(vm.ShowsFilters);
         Assert.Empty(vm.Items);
+    }
+
+    [AvaloniaFact]
+    public async Task CameraTab_ShowsOnlyWithACameraSave()
+    {
+        var save = _env.Paths.Resolve("Saves/gb/common/Game Boy Camera (USA, Europe).sav");
+        _env.WriteBytes("Saves/gb/common/Game Boy Camera (USA, Europe).sav", CameraFiles.Save(album: [0]));
+        var vm = await LoadAsync();
+        vm.SelectedTab = 1;
+        vm.Camera.OpenCommand.Execute(vm.Camera.Shown[0]);
+
+        Assert.Equal(ScreenshotsViewModel.CameraTitle, vm.Title);
+        Assert.True(vm.IsCameraTab);
+        Assert.Same(vm.Camera.Viewer, vm.OpenViewer);
+        Assert.True(vm.StepBack());
+        Assert.Null(vm.OpenViewer);
+
+        File.Delete(save);
+        await vm.LoadAsync();
+
+        Assert.Equal("Screenshots", vm.Title);
+        Assert.True(vm.IsScreenshotsTab);
     }
 
     [AvaloniaFact]
