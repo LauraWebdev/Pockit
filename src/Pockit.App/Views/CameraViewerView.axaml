@@ -1,0 +1,161 @@
+<v:PictureViewerView xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:v="using:Pockit.App.Views"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:c="using:Pockit.App.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="760"
+             x:Class="Pockit.App.Views.CameraViewerView"
+             x:DataType="vm:CameraViewerViewModel"
+             Focusable="True">
+
+    <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,Auto" Background="{DynamicResource SolidBackgroundFillColorBaseAltBrush}">
+
+        <!-- Top bar -->
+        <Grid Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto" Margin="12,8">
+            <Button Classes="subtle" Command="{Binding CloseCommand}" ToolTip.Tip="Back (Esc)" AutomationProperties.Name="Back">
+                <ic:SymbolIcon Symbol="ArrowLeft" FontSize="16" />
+            </Button>
+            <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Current.Title}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                <Button Classes="subtle" Command="{Binding CopyCommand}" ToolTip.Tip="Copy image (Ctrl+C)">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ic:SymbolIcon Symbol="Copy" FontSize="16" />
+                        <TextBlock Text="Copy image" />
+                    </StackPanel>
+                </Button>
+                <Button Classes="subtle">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ic:SymbolIcon Symbol="Share" FontSize="16" />
+                        <TextBlock Text="Export" />
+                        <ic:SymbolIcon Symbol="ChevronDown" FontSize="12" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <c:ExportMenu Placement="BottomEdgeAlignedRight" Choices="{Binding Export}" />
+                    </Button.Flyout>
+                </Button>
+                <Rectangle Width="1" Height="20" Margin="4,0" Fill="{DynamicResource DividerStrokeColorDefaultBrush}" />
+                <ToggleButton Classes="subtle" IsChecked="{Binding IsDetailsOpen}" ToolTip.Tip="Details (Alt+Enter)" AutomationProperties.Name="Details">
+                    <ic:SymbolIcon Symbol="Info" FontSize="16" />
+                </ToggleButton>
+            </StackPanel>
+        </Grid>
+
+        <!-- Viewport -->
+        <Panel Grid.Row="1" ClipToBounds="True">
+            <Viewbox Margin="72,16" IsVisible="{Binding IsFit}">
+                <Image Source="{Binding Current.Picture}" Width="{Binding FitWidth}" Height="{Binding FitHeight}" Stretch="Fill"
+                       RenderOptions.BitmapInterpolationMode="None" AutomationProperties.Name="{Binding Current.Title}" />
+            </Viewbox>
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsZoomed}">
+                <Image Source="{Binding Current.Picture}" Width="{Binding ImageWidth}" Height="{Binding ImageHeight}" Stretch="Fill" Margin="16"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="None" />
+            </ScrollViewer>
+
+            <Button Classes="step" HorizontalAlignment="Left" Command="{Binding PreviousCommand}" IsVisible="{Binding HasMany}"
+                    ToolTip.Tip="Previous (Left arrow)" AutomationProperties.Name="Previous">
+                <ic:SymbolIcon Symbol="ChevronLeft" FontSize="16" />
+            </Button>
+            <Button Classes="step" HorizontalAlignment="Right" Command="{Binding NextCommand}" IsVisible="{Binding HasMany}"
+                    ToolTip.Tip="Next (Right arrow)" AutomationProperties.Name="Next">
+                <ic:SymbolIcon Symbol="ChevronRight" FontSize="16" />
+            </Button>
+
+            <!-- Zoom -->
+            <Border Classes="zoomTool">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Button Classes="subtle" Command="{Binding ZoomOutCommand}" ToolTip.Tip="Zoom out" AutomationProperties.Name="Zoom out">
+                        <ic:SymbolIcon Symbol="ZoomOut" FontSize="16" />
+                    </Button>
+                    <ComboBox MinWidth="96" ItemsSource="{x:Static vm:ScreenshotZoom.Steps}" SelectedItem="{Binding Zoom}"
+                              AutomationProperties.Name="Zoom" />
+                    <Button Classes="subtle" Command="{Binding ZoomInCommand}" ToolTip.Tip="Zoom in" AutomationProperties.Name="Zoom in">
+                        <ic:SymbolIcon Symbol="ZoomIn" FontSize="16" />
+                    </Button>
+                </StackPanel>
+            </Border>
+
+            <!-- Message bars -->
+            <StackPanel Spacing="8" Margin="72,8" MaxWidth="560" VerticalAlignment="Top">
+                <c:StackedInfoBar Severity="Error" Heading="{Binding Owner.ErrorTitle}" Text="{Binding Owner.ErrorMessage}"
+                                  IsOpen="{Binding Owner.IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                                  AutomationProperties.LiveSetting="Assertive" />
+                <c:StackedInfoBar Severity="Success" Heading="{Binding Owner.Notice.Title}" Text="{Binding Owner.Notice.Message}"
+                                  IsOpen="{Binding Owner.Notice.IsOpen, Mode=TwoWay}" IsClosable="True"
+                                  AutomationProperties.LiveSetting="Polite">
+                    <c:StackedInfoBar.Actions>
+                        <Button Content="Open folder" Command="{Binding Owner.Notice.OpenFolderCommand}" IsVisible="{Binding Owner.Notice.HasFolder}" />
+                    </c:StackedInfoBar.Actions>
+                </c:StackedInfoBar>
+            </StackPanel>
+        </Panel>
+
+        <!-- Details -->
+        <Border x:Name="Details" Grid.Row="1" Grid.Column="1" Classes="details" Classes.closed="{Binding !IsDetailsOpen}">
+            <ScrollViewer x:Name="DetailsContent" Width="319" HorizontalAlignment="Left" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="16" Margin="20,16">
+                    <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Details" />
+                    <StackPanel Classes="detail">
+                        <TextBlock Text="Photo" />
+                        <TextBlock Text="{Binding Current.Position}" />
+                    </StackPanel>
+                    <StackPanel Classes="detail">
+                        <TextBlock Text="Game" />
+                        <TextBlock Text="{Binding Current.Game}" />
+                    </StackPanel>
+                    <StackPanel Classes="detail">
+                        <TextBlock Text="Platform" />
+                        <TextBlock Text="{Binding Current.Platform}" />
+                    </StackPanel>
+                    <StackPanel Spacing="4">
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Palette" />
+                        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Palette">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                <c:ShadeSwatch Shades="{Binding Owner.SelectedPalette.Shades}" />
+                                <TextBlock Grid.Column="1" Text="{Binding Owner.SelectedPalette.Name}" TextTrimming="CharacterEllipsis" />
+                                <ic:SymbolIcon Grid.Column="2" Symbol="ChevronDown" FontSize="12" />
+                            </Grid>
+                            <Button.Flyout>
+                                <c:PaletteMenu Placement="BottomEdgeAlignedLeft" Palettes="{Binding Owner.Palettes}" Selected="{Binding Owner.SelectedPalette}"
+                                               CustomCommand="{Binding Owner.CustomColorsCommand}" />
+                            </Button.Flyout>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel Classes="detail">
+                        <TextBlock Text="Size" />
+                        <TextBlock Text="{Binding PixelSize}" />
+                    </StackPanel>
+                    <StackPanel Classes="detail">
+                        <TextBlock Text="Save file" />
+                        <TextBlock Text="{Binding Current.Roll.Save.FileName}" />
+                        <TextBlock Classes="secondary" Text="{Binding SaveFolder}" />
+                        <TextBlock Classes="secondary" Text="{Binding FileSize}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- Photo bar -->
+        <ListBox Grid.Row="2" Grid.ColumnSpan="2" Classes="strip" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
+                 Background="Transparent" Padding="12,8" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                 AutomationProperties.Name="Photos">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <VirtualizingStackPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:CameraPhotoViewModel">
+                    <Border Classes="screen" Height="60" Width="69" ToolTip.Tip="{Binding Title}" AutomationProperties.Name="{Binding Title}">
+                        <Image Source="{Binding Picture}" Stretch="Fill" RenderOptions.BitmapInterpolationMode="None" />
+                    </Border>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </Grid>
+</v:PictureViewerView>

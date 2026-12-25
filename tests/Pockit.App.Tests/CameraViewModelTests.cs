@@ -114,4 +114,21 @@ public sealed class CameraViewModelTests : IDisposable
         Assert.Equal(CameraPaletteKind.Custom, camera.SelectedPalette.Kind);
         Assert.Equal(new RgbColor(255, 0, 0), FirstPixel(photo.Picture));
     }
+
+    [AvaloniaFact]
+    public async Task Viewer_StepsThroughThePhotosOfEverySave()
+    {
+        var camera = await LoadAsync();
+
+        camera.OpenCommand.Execute(camera.Shown[1]);
+
+        var viewer = camera.Viewer!;
+        Assert.Equal("Game Boy Camera (USA, Europe) · 2 of 2", viewer.Subtitle);
+        Assert.Equal("Saves/gb/common", viewer.SaveFolder);
+        viewer.NextCommand.Execute(null);
+        Assert.Equal("Pocket Camera (Japan)", viewer.Current.Game);
+
+        Assert.True(camera.StepBack());
+        Assert.Null(camera.Viewer);
+    }
 }

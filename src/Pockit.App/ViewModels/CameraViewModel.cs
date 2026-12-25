@@ -72,6 +72,12 @@ public sealed partial class CameraViewModel : SelectionPageViewModel<CameraPhoto
     [ObservableProperty]
     public partial CameraExportChoices ExportSelection { get; private set; }
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsViewing))]
+    public partial CameraViewerViewModel? Viewer { get; private set; }
+
+    public bool IsViewing => Viewer is not null;
+
     public static string CountText(int count) => count == 1 ? "1 photo" : string.Create(CultureInfo.CurrentCulture, $"{count} photos");
 
     protected override string FolderPath => Library.FolderPath;
@@ -99,6 +105,12 @@ public sealed partial class CameraViewModel : SelectionPageViewModel<CameraPhoto
         IsErrorOpen = false;
     }
 
+    protected override async Task ReadPageAsync()
+    {
+        await base.ReadPageAsync();
+        CloseViewer();
+    }
+
     protected override void Clear()
     {
         base.Clear();
@@ -108,11 +120,21 @@ public sealed partial class CameraViewModel : SelectionPageViewModel<CameraPhoto
     [RelayCommand]
     public void Open(CameraPhotoViewModel? item)
     {
-        if (item is not null && IsSelecting)
+        if (item is null)
+        {
+            return;
+        }
+
+        if (IsSelecting)
         {
             item.IsSelected = !item.IsSelected;
+            return;
         }
+
+        Viewer = new CameraViewerViewModel(this, Shown, item);
     }
+
+    public void CloseViewer() => Viewer = null;
 
     public async Task ExportAsync(IReadOnlyList<CameraPhotoViewModel> photos, ScreenshotExportSize size)
     {
@@ -162,6 +184,12 @@ public sealed partial class CameraViewModel : SelectionPageViewModel<CameraPhoto
 
     public bool StepBack()
     {
+        if (IsViewing)
+        {
+            CloseViewer();
+            return true;
+        }
+
         if (IsSelecting)
         {
             ClearSelection();
@@ -174,6 +202,7 @@ public sealed partial class CameraViewModel : SelectionPageViewModel<CameraPhoto
     public override void ResetView()
     {
         ClearSelection();
+        CloseViewer();
     }
 
     protected override void OnSelected()
@@ -202,7 +231,7 @@ public sealed partial class CameraViewModel : SelectionPageViewModel<CameraPhoto
     [RelayCommand]
     private async Task CustomColorsAsync()
     {
-        var colors = new CameraColorsViewModel(SelectedPalette.Shades, All.FirstOrDefault()?.Photo);
+        var colors = new CameraColorsViewModel(SelectedPalette.Shades, (Viewer?.Current ?? All.FirstOrDefault())?.Photo);
         if (await Services.Dialogs.EditColorsAsync(colors))
         {
             SelectedPalette = CameraPalette.Custom(colors.Shades);
