@@ -1,6 +1,7 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<v:PictureViewerView xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:v="using:Pockit.App.Views"
              xmlns:ic="using:FluentIcons.Avalonia"
              xmlns:c="using:Pockit.App.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -157,4 +158,4 @@
             </ListBox.ItemTemplate>
         </ListBox>
     </Grid>
-</UserControl>
+</v:PictureViewerView>
