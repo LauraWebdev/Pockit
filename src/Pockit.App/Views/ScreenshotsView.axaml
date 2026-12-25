@@ -14,31 +14,6 @@
         <vm:ScreenshotsViewModel />
     </Design.DataContext>
 
-    <UserControl.Styles>
-        <Style Selector="Button.shot">
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        </Style>
-        <Style Selector="Button.shot:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.shot:pressed /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.shot Border.screen">
-            <Setter Property="BorderThickness" Value="2" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-        </Style>
-        <Style Selector="Button.shot:pointerover Border.screen">
-            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorSecondaryBrush}" />
-        </Style>
-        <Style Selector="Button.shot.selected Border.screen">
-            <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-        </Style>
-    </UserControl.Styles>
-
     <UserControl.DataTemplates>
         <DataTemplate DataType="vm:ScreenshotGroupViewModel">
             <Grid Classes="group" Classes.selecting="{Binding $parent[UserControl].((vm:ScreenshotsViewModel)DataContext).IsSelecting}"
