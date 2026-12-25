@@ -24,7 +24,7 @@ public sealed record AppSettings
 
     public bool UseBuiltInPackSource { get; init; } = true;
 
-    public bool WritePaletteGbp { get; init; }
+    public bool WritePaletteGbp { get; init; } = true;
 
     public string? SaveBackupFolder { get; init; }
 

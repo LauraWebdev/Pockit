@@ -549,10 +549,10 @@ public sealed class PalettesViewModelTests : IDisposable
     [AvaloniaFact]
     public async Task Settings_GbpIsSaved()
     {
-        _env.Settings.WritePaletteGbp = true;
+        _env.Settings.WritePaletteGbp = false;
         await _env.Settings.LastSave;
 
-        Assert.Contains("\"writePaletteGbp\": true", File.ReadAllText(Path.Combine(Path.GetDirectoryName(_env.Paths.Root)!, "settings.json")));
+        Assert.Contains("\"writePaletteGbp\": false", File.ReadAllText(Path.Combine(Path.GetDirectoryName(_env.Paths.Root)!, "settings.json")));
     }
 
     private sealed class RecordingHost : IPageHost
