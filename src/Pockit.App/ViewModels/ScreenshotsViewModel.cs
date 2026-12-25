@@ -441,5 +441,5 @@ public sealed partial class ScreenshotsViewModel : SelectionPageViewModel<Screen
 
     private static string ExportSelectionHeading(int count) => $"Export {CountText(count)} at";
 
-    private static ScreenshotServices DesignServices() => new(new NoDialogs(), _ => Task.CompletedTask, _ => Task.CompletedTask, _ => Task.CompletedTask, TimeProvider.System);
+    internal static ScreenshotServices DesignServices() => new(new NoDialogs(), _ => Task.CompletedTask, _ => Task.CompletedTask, _ => Task.CompletedTask, TimeProvider.System);
 }

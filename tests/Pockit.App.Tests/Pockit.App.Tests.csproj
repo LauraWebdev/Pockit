@@ -27,6 +27,7 @@
     <Compile Include="..\Pockit.Core.Tests\StubHttpHandler.cs" Link="StubHttpHandler.cs" />
     <Compile Include="..\Pockit.Core.Tests\TestZip.cs" Link="TestZip.cs" />
     <Compile Include="..\Pockit.Core.Tests\SaveStates\SaveStateFiles.cs" Link="SaveStateFiles.cs" />
+    <Compile Include="..\Pockit.Core.Tests\Camera\CameraFiles.cs" Link="CameraFiles.cs" />
   </ItemGroup>
 
 </Project>

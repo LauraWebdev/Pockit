@@ -113,6 +113,8 @@ public sealed class CoresTestEnvironment : IDisposable
 
     public ScreenshotsViewModel CreateScreenshots() => new(Paths, ScreenshotServices);
 
+    public CameraViewModel CreateCamera() => new(Paths, ScreenshotServices);
+
     public string BackupFolder => Settings.BackupFolder;
 
     public SaveServices SaveServices => new(Dialogs, path => { OpenedFolders.Add(path); return Task.CompletedTask; }, Time);
