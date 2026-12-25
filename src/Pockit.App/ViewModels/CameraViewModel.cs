@@ -199,6 +199,16 @@ public sealed partial class CameraViewModel : SelectionPageViewModel<CameraPhoto
     [RelayCommand(CanExecute = nameof(IsSelecting))]
     private Task CopySelectedAsync() => CopyAsync(Selected);
 
+    [RelayCommand]
+    private async Task CustomColorsAsync()
+    {
+        var colors = new CameraColorsViewModel(SelectedPalette.Shades, All.FirstOrDefault()?.Photo);
+        if (await Services.Dialogs.EditColorsAsync(colors))
+        {
+            SelectedPalette = CameraPalette.Custom(colors.Shades);
+        }
+    }
+
     partial void OnSelectedPaletteChanged(CameraPalette value)
     {
         foreach (var item in All)

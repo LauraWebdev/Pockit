@@ -24,6 +24,8 @@ internal sealed class NoDialogs : ICoreDialogs, IPlatformDialogs, IPaletteDialog
 
     public Task<string?> PickExportFolderAsync() => Task.FromResult<string?>(null);
 
+    public Task<bool> EditColorsAsync(CameraColorsViewModel colors) => Task.FromResult(false);
+
     public Task<string?> PickSaveFolderAsync(string title) => Task.FromResult<string?>(null);
 
     public Task<string?> PickSaveFileAsync(string title) => Task.FromResult<string?>(null);

@@ -1,4 +1,5 @@
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Pockit.App.ViewModels;
 using Pockit.Core.Palettes;
@@ -94,5 +95,23 @@ public sealed class CameraViewModelTests : IDisposable
 
         Assert.Equal(3, _env.CopiedFiles!.Count);
         Assert.All(_env.CopiedFiles, path => Assert.True(File.Exists(path)));
+    }
+
+    [AvaloniaFact]
+    public async Task CustomColors_RepaintThePhotos()
+    {
+        var camera = await LoadAsync();
+        var photo = camera.Shown[1];
+        Assert.Equal(RgbColor.Black, FirstPixel(photo.Picture));
+        _env.Dialogs.OnColors = colors =>
+        {
+            colors.Darkest = Colors.Red;
+            return true;
+        };
+
+        await camera.CustomColorsCommand.ExecuteAsync(null);
+
+        Assert.Equal(CameraPaletteKind.Custom, camera.SelectedPalette.Kind);
+        Assert.Equal(new RgbColor(255, 0, 0), FirstPixel(photo.Picture));
     }
 }

@@ -332,6 +332,10 @@ public sealed class FakeDialogs : ICoreDialogs, IPlatformDialogs, IPaletteDialog
 
     public Task<string?> PickExportFolderAsync() => Task.FromResult(ExportFolder);
 
+    public Func<CameraColorsViewModel, bool>? OnColors { get; set; }
+
+    public Task<bool> EditColorsAsync(CameraColorsViewModel colors) => Task.FromResult(OnColors?.Invoke(colors) ?? false);
+
     public Func<PaletteFormViewModel, bool>? OnForm { get; set; }
 
     public List<PaletteFormViewModel> Forms { get; } = [];

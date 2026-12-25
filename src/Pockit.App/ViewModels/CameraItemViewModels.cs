@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -16,6 +17,7 @@ public enum CameraPaletteKind
 {
     BuiltIn,
     Card,
+    Custom,
 }
 
 public sealed record CameraPalette(string Name, PaletteShades Shades, CameraPaletteKind Kind = CameraPaletteKind.BuiltIn)
@@ -28,6 +30,8 @@ public sealed record CameraPalette(string Name, PaletteShades Shades, CameraPale
         new("Game Boy", new(new(155, 188, 15), new(139, 172, 15), new(48, 98, 48), new(15, 56, 15))),
         new("Game Boy Player", new(RgbColor.White, new(255, 192, 0), new(160, 96, 0), RgbColor.Black)),
     ];
+
+    public static CameraPalette Custom(PaletteShades shades) => new("Custom colors", shades, CameraPaletteKind.Custom);
 
     public override string ToString() => Name;
 }
@@ -93,4 +97,33 @@ public sealed class CameraExportChoices : ViewModelBase, IExportChoices
         var (width, height) = CameraLibrary.ExportSize(size);
         return ScreenshotExportChoices.PixelText(width, height);
     }
+}
+
+public sealed partial class CameraColorsViewModel(PaletteShades shades, CameraPhoto? sample) : ViewModelBase
+{
+    public CameraColorsViewModel() : this(CameraPalette.BlackAndWhite.Shades, null)
+    {
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Preview))]
+    public partial Color Lightest { get; set; } = shades.Lightest.ToColor();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Preview))]
+    public partial Color Light { get; set; } = shades.Light.ToColor();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Preview))]
+    public partial Color Dark { get; set; } = shades.Dark.ToColor();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Preview))]
+    public partial Color Darkest { get; set; } = shades.Darkest.ToColor();
+
+    public PaletteShades Shades => new(Lightest.ToRgb(), Light.ToRgb(), Dark.ToRgb(), Darkest.ToRgb());
+
+    public bool HasPreview => sample is not null;
+
+    public Bitmap? Preview => sample is null ? null : CameraPictures.Render(sample, Shades);
 }

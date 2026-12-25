@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Pockit.App.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="552" d:DesignHeight="260"
+             x:Class="Pockit.App.Views.CameraColorsView"
+             x:DataType="vm:CameraColorsViewModel"
+             Width="552">
+
+    <Design.DataContext>
+        <vm:CameraColorsViewModel />
+    </Design.DataContext>
+
+    <Grid ColumnDefinitions="Auto,*">
+        <!-- Preview -->
+        <Border Classes="screen" Width="256" Height="224" VerticalAlignment="Top" Margin="0,0,20,0" IsVisible="{Binding HasPreview}">
+            <Image Source="{Binding Preview}" Stretch="Fill" RenderOptions.BitmapInterpolationMode="None" AutomationProperties.Name="Preview" />
+        </Border>
+
+        <StackPanel Grid.Column="1" Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Lightest" />
+                <ColorPicker Color="{Binding Lightest}" IsAlphaEnabled="False" IsAlphaVisible="False" AutomationProperties.Name="Lightest" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+                <TextBlock Text="Light" />
+                <ColorPicker Color="{Binding Light}" IsAlphaEnabled="False" IsAlphaVisible="False" AutomationProperties.Name="Light" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+                <TextBlock Text="Dark" />
+                <ColorPicker Color="{Binding Dark}" IsAlphaEnabled="False" IsAlphaVisible="False" AutomationProperties.Name="Dark" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+                <TextBlock Text="Darkest" />
+                <ColorPicker Color="{Binding Darkest}" IsAlphaEnabled="False" IsAlphaVisible="False" AutomationProperties.Name="Darkest" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</UserControl>
