@@ -61,7 +61,7 @@ Pockit is an application created by humans for humans. This list highlights how,
 Note: JetBrains Rider was used during development that features LLM backed auto-complete by default. While dependencies and peer dependencies can't properly be checked on this scale, we've tried to steer away from overly AI-written packages and instead preferred alternatives written by actual developers.
 
 ## Special thanks
-Thanks to Analogue for their documentation, Pocket-Sync for open-sourcing their implementation (Which has been a huge help and reference for this project) and Simon Larsen for Tobu Tobu Girl.
+Thanks to Analogue for their documentation, Pocket-Sync for open-sourcing their implementation (Which has been a huge help and reference for this project) and Simon Larsen for Tobu Tobu Girl. Also a huge thanks to Raphael-Boichot for their writeup of the GameBoy Camera save format.
 
 ## License
 The source code is licensed under the [MIT License](LICENSE).
