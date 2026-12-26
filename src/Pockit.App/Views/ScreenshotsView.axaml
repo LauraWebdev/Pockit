@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<v:PictureListView xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Pockit.App.ViewModels"
              xmlns:v="using:Pockit.App.Views"
@@ -14,7 +14,7 @@
         <vm:ScreenshotsViewModel />
     </Design.DataContext>
 
-    <UserControl.DataTemplates>
+    <v:PictureListView.DataTemplates>
         <DataTemplate DataType="vm:ScreenshotGroupViewModel">
             <Grid Classes="group" Classes.selecting="{Binding $parent[UserControl].((vm:ScreenshotsViewModel)DataContext).IsSelecting}"
                   ColumnDefinitions="Auto,*">
@@ -64,7 +64,7 @@
                 </Border>
             </Grid>
         </DataTemplate>
-    </UserControl.DataTemplates>
+    </v:PictureListView.DataTemplates>
 
     <Panel>
         <ScrollViewer x:Name="List" HorizontalScrollBarVisibility="Disabled">
@@ -165,4 +165,4 @@
 
         <ContentControl x:Name="ViewerHost" IsVisible="False" />
     </Panel>
-</UserControl>
+</v:PictureListView>

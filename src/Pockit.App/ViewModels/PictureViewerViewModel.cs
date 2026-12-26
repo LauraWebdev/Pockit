@@ -27,6 +27,8 @@ public sealed record ScreenshotZoom(string Name, int Scale)
 
 public interface IPictureViewer
 {
+    object Current { get; }
+
     IRelayCommand PreviousCommand { get; }
 
     IRelayCommand NextCommand { get; }
@@ -65,6 +67,8 @@ public abstract partial class PictureViewerViewModel<T> : ViewModelBase, IPictur
             }
         }
     }
+
+    object IPictureViewer.Current => Current;
 
     public T? Selected
     {
