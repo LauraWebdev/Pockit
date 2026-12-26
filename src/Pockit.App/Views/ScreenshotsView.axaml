@@ -67,125 +67,101 @@
     </UserControl.DataTemplates>
 
     <Panel>
-        <Grid x:Name="Page" RowDefinitions="Auto,*">
+        <ScrollViewer x:Name="List" HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="36,0,36,36">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="1400" />
+                </Grid.ColumnDefinitions>
+                <StackPanel x:Name="Body">
 
-            <!-- Tabs -->
-            <TabStrip Classes="pages" SelectedIndex="{Binding SelectedTab}" Margin="24,0,36,12" IsVisible="{Binding HasCamera}"
-                      AutomationProperties.Name="Picture lists">
-                <TabStripItem AutomationProperties.Name="{Binding ScreenshotsTabText}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Text="Screenshots" VerticalAlignment="Center" />
-                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Count}" VerticalAlignment="Center" />
-                    </StackPanel>
-                </TabStripItem>
-                <TabStripItem AutomationProperties.Name="{Binding CameraTabText}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Text="Game Boy Camera" VerticalAlignment="Center" />
-                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Camera.Count}" VerticalAlignment="Center" />
-                    </StackPanel>
-                </TabStripItem>
-            </TabStrip>
+                    <!-- Search and filters -->
+                    <Grid Classes="filters" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
+                          ColumnSpacing="12" Margin="0,4,0,16" IsVisible="{Binding ShowsFilters}">
+                        <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search by game, platform or core"
+                                 AutomationProperties.Name="Search screenshots">
+                            <TextBox.InnerRightContent>
+                                <ic:SymbolIcon Symbol="Search" FontSize="16" Margin="0,0,10,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                            </TextBox.InnerRightContent>
+                        </TextBox>
+                        <WrapPanel Classes="filterBar" ItemSpacing="8" LineSpacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,8,0">
+                                <TextBlock Text="Platform" VerticalAlignment="Center" />
+                                <ComboBox MinWidth="160" ItemsSource="{Binding PlatformFilters}" SelectedItem="{Binding SelectedPlatform}"
+                                          AutomationProperties.Name="Platform" />
+                            </StackPanel>
+                            <Button ToolTip.Tip="{Binding GroupingTooltip}" AutomationProperties.Name="{Binding GroupingTooltip}"
+                                    c:ChoiceMenu.Choices="{Binding GroupOptions}" c:ChoiceMenu.Selected="{Binding SelectedGroup}">
+                                <ic:SymbolIcon Symbol="GroupList" FontSize="16" />
+                            </Button>
+                            <Button ToolTip.Tip="{Binding SortTooltip}" AutomationProperties.Name="{Binding SortTooltip}"
+                                    c:ChoiceMenu.Choices="{Binding SortOptions}" c:ChoiceMenu.Selected="{Binding SelectedSort}">
+                                <ic:SymbolIcon Symbol="ArrowSort" FontSize="16" />
+                            </Button>
+                        </WrapPanel>
+                    </Grid>
 
-            <Panel Grid.Row="1" IsVisible="{Binding IsCameraTab}">
-                <v:CameraView DataContext="{Binding Camera}" />
-            </Panel>
-
-            <ScrollViewer x:Name="List" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding IsScreenshotsTab}">
-                <Grid Margin="36,0,36,36">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" MaxWidth="1400" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel x:Name="Body">
-
-                        <!-- Search and filters -->
-                        <Grid Classes="filters" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto"
-                              ColumnSpacing="12" Margin="0,4,0,16" IsVisible="{Binding ShowsFilters}">
-                            <TextBox Classes="clearButton search" Text="{Binding SearchText}" PlaceholderText="Search by game, platform or core"
-                                     AutomationProperties.Name="Search screenshots">
-                                <TextBox.InnerRightContent>
-                                    <ic:SymbolIcon Symbol="Search" FontSize="16" Margin="0,0,10,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                   IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
-                                </TextBox.InnerRightContent>
-                            </TextBox>
-                            <WrapPanel Classes="filterBar" ItemSpacing="8" LineSpacing="8">
-                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,8,0">
-                                    <TextBlock Text="Platform" VerticalAlignment="Center" />
-                                    <ComboBox MinWidth="160" ItemsSource="{Binding PlatformFilters}" SelectedItem="{Binding SelectedPlatform}"
-                                              AutomationProperties.Name="Platform" />
+                    <!-- Selection commands -->
+                    <Border Classes="selectionBar" IsVisible="{Binding IsSelecting}">
+                        <WrapPanel ItemSpacing="4" LineSpacing="4">
+                            <v:SelectionHeaderView />
+                            <Button Classes="subtle" Command="{Binding CopySelectedCommand}" ToolTip.Tip="Copy (Ctrl+C)">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ic:SymbolIcon Symbol="Copy" FontSize="16" />
+                                    <TextBlock Text="Copy" />
                                 </StackPanel>
-                                <Button ToolTip.Tip="{Binding GroupingTooltip}" AutomationProperties.Name="{Binding GroupingTooltip}"
-                                        c:ChoiceMenu.Choices="{Binding GroupOptions}" c:ChoiceMenu.Selected="{Binding SelectedGroup}">
-                                    <ic:SymbolIcon Symbol="GroupList" FontSize="16" />
-                                </Button>
-                                <Button ToolTip.Tip="{Binding SortTooltip}" AutomationProperties.Name="{Binding SortTooltip}"
-                                        c:ChoiceMenu.Choices="{Binding SortOptions}" c:ChoiceMenu.Selected="{Binding SelectedSort}">
-                                    <ic:SymbolIcon Symbol="ArrowSort" FontSize="16" />
-                                </Button>
-                            </WrapPanel>
-                        </Grid>
+                            </Button>
+                            <Button Classes="subtle" IsEnabled="{Binding ExportSelection.HasScreenshots}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ic:SymbolIcon Symbol="Share" FontSize="16" />
+                                    <TextBlock Text="Export" />
+                                    <ic:SymbolIcon Symbol="ChevronDown" FontSize="12" />
+                                </StackPanel>
+                                <Button.Flyout>
+                                    <c:ExportMenu Placement="BottomEdgeAlignedLeft" Choices="{Binding ExportSelection}" />
+                                </Button.Flyout>
+                            </Button>
+                            <Button Classes="subtle" Command="{Binding DeleteSelectedCommand}" ToolTip.Tip="Delete (Del)">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ic:SymbolIcon Symbol="Delete" FontSize="16" />
+                                    <TextBlock Text="Delete" />
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
+                    </Border>
 
-                        <!-- Selection commands -->
-                        <Border Classes="selectionBar" IsVisible="{Binding IsSelecting}">
-                            <WrapPanel ItemSpacing="4" LineSpacing="4">
-                                <v:SelectionHeaderView />
-                                <Button Classes="subtle" Command="{Binding CopySelectedCommand}" ToolTip.Tip="Copy (Ctrl+C)">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <ic:SymbolIcon Symbol="Copy" FontSize="16" />
-                                        <TextBlock Text="Copy" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Classes="subtle" IsEnabled="{Binding ExportSelection.HasScreenshots}">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <ic:SymbolIcon Symbol="Share" FontSize="16" />
-                                        <TextBlock Text="Export" />
-                                        <ic:SymbolIcon Symbol="ChevronDown" FontSize="12" />
-                                    </StackPanel>
-                                    <Button.Flyout>
-                                        <c:ExportMenu Placement="BottomEdgeAlignedLeft" Choices="{Binding ExportSelection}" />
-                                    </Button.Flyout>
-                                </Button>
-                                <Button Classes="subtle" Command="{Binding DeleteSelectedCommand}" ToolTip.Tip="Delete (Del)">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <ic:SymbolIcon Symbol="Delete" FontSize="16" />
-                                        <TextBlock Text="Delete" />
-                                    </StackPanel>
-                                </Button>
-                            </WrapPanel>
-                        </Border>
-
-                        <!-- Message bars -->
-                        <StackPanel Spacing="8">
-                            <c:StackedInfoBar Severity="Error" Heading="{Binding ErrorTitle}" Text="{Binding ErrorMessage}"
-                                              IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
-                                              AutomationProperties.LiveSetting="Assertive" />
-                            <c:StackedInfoBar Severity="Success" Heading="{Binding Notice.Title}" Text="{Binding Notice.Message}"
-                                              IsOpen="{Binding Notice.IsOpen, Mode=TwoWay}" IsClosable="True"
-                                              AutomationProperties.LiveSetting="Polite">
-                                <c:StackedInfoBar.Actions>
-                                    <Button Content="Open folder" Command="{Binding Notice.OpenFolderCommand}" IsVisible="{Binding Notice.HasFolder}" />
-                                </c:StackedInfoBar.Actions>
-                            </c:StackedInfoBar>
-                        </StackPanel>
-
-                        <ItemsControl x:Name="Shots" ItemsSource="{Binding Items}" Margin="0,4,0,0">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <VirtualizingStackPanel />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                        </ItemsControl>
-
-                        <!-- Empty states -->
-                        <StackPanel Spacing="12" Margin="0,48" HorizontalAlignment="Center" IsVisible="{Binding IsSearchEmpty}">
-                            <TextBlock Classes="secondary" Text="No screenshots match the search and filter." HorizontalAlignment="Center" />
-                            <Button Content="Clear search and filter" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
-                        </StackPanel>
-                        <c:EmptyState Symbol="Screenshot" Title="No screenshots on this card yet" IsVisible="{Binding IsEmpty}"
-                                      Text="Screenshots you take on your Pocket show up here. They're saved in Memories/Screenshots on the card." />
+                    <!-- Message bars -->
+                    <StackPanel Spacing="8">
+                        <c:StackedInfoBar Severity="Error" Heading="{Binding ErrorTitle}" Text="{Binding ErrorMessage}"
+                                          IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                                          AutomationProperties.LiveSetting="Assertive" />
+                        <c:StackedInfoBar Severity="Success" Heading="{Binding Notice.Title}" Text="{Binding Notice.Message}"
+                                          IsOpen="{Binding Notice.IsOpen, Mode=TwoWay}" IsClosable="True"
+                                          AutomationProperties.LiveSetting="Polite">
+                            <c:StackedInfoBar.Actions>
+                                <Button Content="Open folder" Command="{Binding Notice.OpenFolderCommand}" IsVisible="{Binding Notice.HasFolder}" />
+                            </c:StackedInfoBar.Actions>
+                        </c:StackedInfoBar>
                     </StackPanel>
-                </Grid>
-            </ScrollViewer>
-        </Grid>
+
+                    <ItemsControl x:Name="Shots" ItemsSource="{Binding Items}" Margin="0,4,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+
+                    <!-- Empty states -->
+                    <StackPanel Spacing="12" Margin="0,48" HorizontalAlignment="Center" IsVisible="{Binding IsSearchEmpty}">
+                        <TextBlock Classes="secondary" Text="No screenshots match the search and filter." HorizontalAlignment="Center" />
+                        <Button Content="Clear search and filter" Command="{Binding ClearSearchCommand}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                    <c:EmptyState Symbol="Screenshot" Title="No screenshots on this card yet" IsVisible="{Binding IsEmpty}"
+                                  Text="Screenshots you take on your Pocket show up here. They're saved in Memories/Screenshots on the card." />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
 
         <ContentControl x:Name="ViewerHost" IsVisible="False" />
     </Panel>

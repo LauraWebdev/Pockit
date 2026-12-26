@@ -39,13 +39,9 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         Screenshots = screenshots;
         Screenshots.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(ScreenshotsViewModel.OpenViewer))
+            if (e.PropertyName == nameof(ScreenshotsViewModel.IsViewing))
             {
                 OnPropertyChanged(nameof(IsHeaderVisible));
-            }
-            else if (e.PropertyName == nameof(ScreenshotsViewModel.Title) && _pages.Count > 0 && _pages[0] == Screenshots)
-            {
-                Breadcrumbs[0] = Screenshots.Title;
             }
         };
         Saves = saves;
@@ -64,7 +60,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
             page.Host = this;
         }
 
-        foreach (var page in (INotifyPropertyChanged[])[Cores, Firmware, Screenshots, Screenshots.Camera, Saves.GameSaves, Saves.Memories])
+        foreach (var page in (INotifyPropertyChanged[])[Cores, Firmware, Screenshots, Saves.GameSaves, Saves.Memories])
         {
             page.PropertyChanged += (_, _) => Settings.Updates.SetCardBusy(this, IsWriting);
         }
@@ -79,8 +75,6 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         }
 
         Navigate(StartSection);
-
-        _ = Screenshots.Camera.EnsureLoadedAsync();
     }
 
     public const string StartSection = "Platforms";
@@ -109,9 +103,9 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     [NotifyPropertyChangedFor(nameof(IsHeaderVisible))]
     public partial ViewModelBase CurrentPage { get; set; }
 
-    public bool IsHeaderVisible => CurrentPage != Screenshots || Screenshots.OpenViewer is null;
+    public bool IsHeaderVisible => CurrentPage != Screenshots || !Screenshots.IsViewing;
 
-    private bool IsWriting => Cores.IsBusy || Firmware.IsDownloading || Screenshots.IsExporting || Screenshots.Camera.IsExporting || Saves.GameSaves.IsBusy || Saves.Memories.IsBusy;
+    private bool IsWriting => Cores.IsBusy || Firmware.IsDownloading || Screenshots.IsExporting || Saves.GameSaves.IsBusy || Saves.Memories.IsBusy;
 
     public PageNavigation LastNavigation { get; private set; }
 
@@ -164,7 +158,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         _pages.Clear();
         _pages.Add(page);
         Breadcrumbs.Clear();
-        Breadcrumbs.Add(page == Screenshots ? Screenshots.Title : section);
+        Breadcrumbs.Add(section);
         LastNavigation = PageNavigation.Section;
         CurrentPage = page;
 

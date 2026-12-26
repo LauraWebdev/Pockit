@@ -14,7 +14,7 @@ namespace Pockit.App.Views;
 public partial class ScreenshotsView : UserControl
 {
     private ScreenshotsViewModel? _vm;
-    private ViewModelBase? _viewer;
+    private ScreenshotViewerViewModel? _viewer;
     private CancellationTokenSource? _transition;
 
     public ScreenshotsView()
@@ -46,18 +46,16 @@ public partial class ScreenshotsView : UserControl
     {
         base.OnKeyDown(e);
         // Ignore while in inputs
-        if (e.Handled || e.Source is TextBox || _vm is null || _vm.OpenViewer is not null)
+        if (e.Handled || e.Source is TextBox || _vm is null || _vm.IsViewing)
         {
             return;
         }
 
-        ICommand? command = (e.Key, e.KeyModifiers, _vm.IsCameraTab) switch
+        ICommand? command = (e.Key, e.KeyModifiers) switch
         {
-            (Key.A, KeyModifiers.Control, false) => _vm.SelectAllCommand,
-            (Key.C, KeyModifiers.Control, false) => _vm.CopySelectedCommand,
-            (Key.Delete, KeyModifiers.None, false) => _vm.DeleteSelectedCommand,
-            (Key.A, KeyModifiers.Control, true) => _vm.Camera.SelectAllCommand,
-            (Key.C, KeyModifiers.Control, true) => _vm.Camera.CopySelectedCommand,
+            (Key.A, KeyModifiers.Control) => _vm.SelectAllCommand,
+            (Key.C, KeyModifiers.Control) => _vm.CopySelectedCommand,
+            (Key.Delete, KeyModifiers.None) => _vm.DeleteSelectedCommand,
             _ => null,
         };
 
@@ -70,7 +68,7 @@ public partial class ScreenshotsView : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(ScreenshotsViewModel.OpenViewer))
+        if (e.PropertyName == nameof(ScreenshotsViewModel.Viewer))
         {
             ShowViewer(animate: true);
         }
@@ -78,7 +76,7 @@ public partial class ScreenshotsView : UserControl
 
     private async void ShowViewer(bool animate)
     {
-        var viewer = _vm?.OpenViewer;
+        var viewer = _vm?.Viewer;
         if (viewer == _viewer)
         {
             return;
@@ -89,13 +87,13 @@ public partial class ScreenshotsView : UserControl
         _transition?.Cancel();
         _transition = new CancellationTokenSource();
 
-        Control to = viewer is null ? Page : ViewerHost;
-        (viewer is null ? ViewerHost : (Control)Page).IsVisible = false;
+        Control to = viewer is null ? List : ViewerHost;
+        (viewer is null ? ViewerHost : (Control)List).IsVisible = false;
         ViewerHost.Content = viewer;
         to.IsVisible = true;
         if (viewer is null)
         {
-            FocusTile((closed as ScreenshotViewerViewModel)?.Current ?? (object?)(closed as CameraViewerViewModel)?.Current);
+            FocusTile(closed?.Current);
         }
 
         if (animate)
@@ -105,11 +103,11 @@ public partial class ScreenshotsView : UserControl
         }
     }
 
-    private void FocusTile(object? item)
+    private void FocusTile(ScreenshotItemViewModel? item)
     {
         if (item is not null)
         {
-            Page.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.CommandParameter == item)?.Focus();
+            List.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.CommandParameter == item)?.Focus();
         }
     }
 

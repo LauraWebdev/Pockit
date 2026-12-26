@@ -180,17 +180,6 @@ public class MainViewModelTests
     }
 
     [Fact]
-    public void Navigate_ToScreenshots_NamesThePageAfterTheCameraToo()
-    {
-        var vm = Create();
-
-        vm.Navigate("Screenshots");
-
-        Assert.Equal("Screenshots", vm.Header);
-        Assert.Equal([ScreenshotsViewModel.CameraTitle], vm.Breadcrumbs);
-    }
-
-    [Fact]
     public void Navigate_ToTheSameSection_KeepsTheSearch()
     {
         var vm = Create();

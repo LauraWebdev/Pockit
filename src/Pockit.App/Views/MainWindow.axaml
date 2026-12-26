@@ -62,7 +62,7 @@
         <ui:FANavigationView.MenuItems>
             <ui:FANavigationViewItem Content="Platforms" Tag="Platforms" IsSelected="True" IconSource="{icf:SymbolIconSource Symbol=Library}" />
             <ui:FANavigationViewItem Content="Cores" Tag="Cores" IconSource="{icf:SymbolIconSource Symbol=DeveloperBoard}" />
-            <ui:FANavigationViewItem Content="{Binding Screenshots.Title}" Tag="Screenshots" IconSource="{icf:SymbolIconSource Symbol=Screenshot}" />
+            <ui:FANavigationViewItem Content="Screenshots" Tag="Screenshots" IconSource="{icf:SymbolIconSource Symbol=Screenshot}" />
             <ui:FANavigationViewItem Content="Saves" Tag="Saves" IconSource="{icf:SymbolIconSource Symbol=Save}" />
             <ui:FANavigationViewItem Content="Palettes" Tag="Palettes" IconSource="{icf:SymbolIconSource Symbol=Color}" />
             <ui:FANavigationViewItem Content="Firmware" Tag="Firmware" IconSource="{icf:SymbolIconSource Symbol=ArrowSync}" />
@@ -211,24 +211,18 @@
                         </DataTemplate>
                         <DataTemplate DataType="vm:ScreenshotsViewModel">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <ui:FAProgressRing Width="20" Height="20" IsIndeterminate="True" IsVisible="{Binding IsWorking}"
-                                                   AutomationProperties.Name="Loading screenshots" />
-                                <Button Command="{Binding LoadCommand}" ToolTip.Tip="Read the screenshots and photos again" AutomationProperties.Name="Refresh">
+                                <ui:FAProgressRing Width="20" Height="20" IsIndeterminate="True" AutomationProperties.Name="Loading screenshots">
+                                    <ui:FAProgressRing.IsVisible>
+                                        <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                            <Binding Path="IsLoading" />
+                                            <Binding Path="IsExporting" />
+                                        </MultiBinding>
+                                    </ui:FAProgressRing.IsVisible>
+                                </ui:FAProgressRing>
+                                <Button Command="{Binding LoadCommand}" ToolTip.Tip="Read the screenshots again" AutomationProperties.Name="Refresh">
                                     <ic:SymbolIcon Symbol="ArrowClockwise" FontSize="16" />
                                 </Button>
-                                <Button Classes="accent" IsEnabled="{Binding Camera.ExportAll.HasPhotos}" IsVisible="{Binding IsCameraTab}"
-                                        ToolTip.Tip="Export every Game Boy Camera photo on the card">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <ic:SymbolIcon Symbol="Share" FontSize="16" />
-                                        <TextBlock Text="Export all" />
-                                        <ic:SymbolIcon Symbol="ChevronDown" FontSize="12" />
-                                    </StackPanel>
-                                    <Button.Flyout>
-                                        <c:ExportMenu Placement="BottomEdgeAlignedRight" Choices="{Binding Camera.ExportAll}" />
-                                    </Button.Flyout>
-                                </Button>
-                                <Button Classes="accent" IsEnabled="{Binding ExportAll.HasScreenshots}" IsVisible="{Binding IsScreenshotsTab}"
-                                        ToolTip.Tip="Export every screenshot on the card">
+                                <Button Classes="accent" IsEnabled="{Binding ExportAll.HasScreenshots}" ToolTip.Tip="Export every screenshot on the card">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <ic:SymbolIcon Symbol="Share" FontSize="16" />
                                         <TextBlock Text="Export all" />

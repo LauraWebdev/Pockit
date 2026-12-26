@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -73,7 +72,7 @@ public sealed partial class ScreenshotsViewModel : SelectionPageViewModel<Screen
 
     private List<ScreenshotGroupViewModel> _groups = [];
 
-    public ScreenshotsViewModel() : this(new PocketPaths(@"E:\"), DesignServices(), new CameraViewModel())
+    public ScreenshotsViewModel() : this(new PocketPaths(@"E:\"), DesignServices())
     {
         SkipLoading();
         var now = DateTimeOffset.Now;
@@ -91,54 +90,18 @@ public sealed partial class ScreenshotsViewModel : SelectionPageViewModel<Screen
 
     /// <param name="paths">The card</param>
     /// <param name="services">Dialogs and the clipboard</param>
-    public ScreenshotsViewModel(PocketPaths paths, ScreenshotServices services) : this(paths, services, new CameraViewModel(paths, services))
-    {
-    }
-
-    private ScreenshotsViewModel(PocketPaths paths, ScreenshotServices services, CameraViewModel camera)
+    public ScreenshotsViewModel(PocketPaths paths, ScreenshotServices services)
         : base(paths.Root, new NoticeViewModel(services.OpenFolder))
     {
         Library = new ScreenshotLibrary(paths);
         Services = services;
         ExportAll = Choices(ExportAllHeading, []);
         ExportSelection = Choices(ExportSelectionHeading, []);
-        Camera = camera;
-        Camera.PropertyChanged += OnCameraPropertyChanged;
     }
 
     public ScreenshotLibrary Library { get; }
 
     public ScreenshotServices Services { get; }
-
-    // Game Boy Camera
-
-    public const string CameraTitle = "Screenshots & GB Camera";
-
-    public CameraViewModel Camera { get; }
-
-    public bool HasCamera => Camera.HasSaves;
-
-    public string Title => HasCamera ? CameraTitle : "Screenshots";
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsScreenshotsTab), nameof(IsCameraTab))]
-    public partial int SelectedTab { get; set; }
-
-    public bool IsCameraTab => HasCamera && SelectedTab == 1;
-
-    public bool IsScreenshotsTab => !IsCameraTab;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ScreenshotsTabText))]
-    public partial int Count { get; private set; }
-
-    public string ScreenshotsTabText => $"Screenshots ({Count})";
-
-    public string CameraTabText => $"Game Boy Camera ({Camera.Count})";
-
-    public ViewModelBase? OpenViewer => (ViewModelBase?)Viewer ?? Camera.Viewer;
-
-    public bool IsWorking => IsLoading || IsExporting || Camera.IsLoading || Camera.IsExporting;
 
     [ObservableProperty]
     public partial IReadOnlyList<object> Items { get; private set; } = [];
@@ -188,7 +151,7 @@ public sealed partial class ScreenshotsViewModel : SelectionPageViewModel<Screen
     // Viewer
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsViewing), nameof(OpenViewer))]
+    [NotifyPropertyChangedFor(nameof(IsViewing))]
     public partial ScreenshotViewerViewModel? Viewer { get; private set; }
 
     public bool IsViewing => Viewer is not null;
@@ -199,7 +162,7 @@ public sealed partial class ScreenshotsViewModel : SelectionPageViewModel<Screen
 
     protected override async Task ReadPageAsync()
     {
-        await Task.WhenAll(base.ReadPageAsync(), Camera.LoadAsync());
+        await base.ReadPageAsync();
         CloseViewer();
     }
 
@@ -357,11 +320,6 @@ public sealed partial class ScreenshotsViewModel : SelectionPageViewModel<Screen
 
     public bool StepBack()
     {
-        if (IsCameraTab)
-        {
-            return Camera.StepBack();
-        }
-
         if (IsViewing)
         {
             CloseViewer();
@@ -383,8 +341,6 @@ public sealed partial class ScreenshotsViewModel : SelectionPageViewModel<Screen
         ClearSelection();
         CloseViewer();
         SelectedGroup = GroupOptions[0];
-        SelectedTab = 0;
-        Camera.ResetView();
     }
 
     [RelayCommand(CanExecute = nameof(IsSelecting))]
@@ -403,42 +359,10 @@ public sealed partial class ScreenshotsViewModel : SelectionPageViewModel<Screen
 
     partial void OnAvailableWidthChanged(double value) => Layout();
 
-    partial void OnIsExportingChanged(bool value) => OnPropertyChanged(nameof(IsWorking));
-
-    protected override void OnLoadingChanged() => OnPropertyChanged(nameof(IsWorking));
-
-    private void OnCameraPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        switch (e.PropertyName)
-        {
-            case nameof(CameraViewModel.HasSaves):
-                if (!HasCamera)
-                {
-                    SelectedTab = 0;
-                }
-
-                OnPropertyChanged(nameof(HasCamera));
-                OnPropertyChanged(nameof(Title));
-                OnPropertyChanged(nameof(IsCameraTab));
-                OnPropertyChanged(nameof(IsScreenshotsTab));
-                break;
-            case nameof(CameraViewModel.Count):
-                OnPropertyChanged(nameof(CameraTabText));
-                break;
-            case nameof(CameraViewModel.Viewer):
-                OnPropertyChanged(nameof(OpenViewer));
-                break;
-            case nameof(CameraViewModel.IsLoading) or nameof(CameraViewModel.IsExporting):
-                OnPropertyChanged(nameof(IsWorking));
-                break;
-        }
-    }
-
     private ScreenshotItemViewModel Item(Screenshot screenshot) => new(screenshot) { Owner = this };
 
     protected override void Rebuild()
     {
-        Count = All.Count;
         SelectedPlatform = FilterChoices.Refill(PlatformFilters, AllPlatforms, PlatformLabel.Order(All.Select(i => i.Platform)), SelectedPlatform);
         ApplyFilter();
     }
