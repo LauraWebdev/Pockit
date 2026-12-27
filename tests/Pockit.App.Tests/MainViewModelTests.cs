@@ -8,7 +8,7 @@ public class MainViewModelTests
     private static MainViewModel Create() => new(
         new PocketFolderCheck(Path.GetTempPath(), PocketFolderProblem.None, new DeviceInfo(null, null, new FirmwareVersion(2, 5), null)),
         new SettingsViewModel(), new FirmwareViewModel(), new CoresViewModel(), new PlatformsViewModel(), new PalettesViewModel(), new ScreenshotsViewModel(),
-        new SavesViewModel());
+        new CameraViewModel(), new SavesViewModel());
 
     [Fact]
     public void BackToStart_RaisesBackToStartRequested()
@@ -177,6 +177,23 @@ public class MainViewModelTests
 
         Assert.False(vm.Screenshots.IsViewing);
         Assert.Equal(0, vm.Screenshots.SelectedCount);
+    }
+
+    [Fact]
+    public void Navigate_ToTheCamera_ClearsTheSelectionAndClosesTheViewer()
+    {
+        var vm = Create();
+        vm.Navigate("Game Boy Camera");
+        vm.Camera.OpenCommand.Execute(vm.Camera.All[0]);
+        vm.Camera.All[1].IsSelected = true;
+        Assert.False(vm.IsHeaderVisible);
+
+        vm.Navigate("Platforms");
+        vm.Navigate("Game Boy Camera");
+
+        Assert.Equal(["Game Boy Camera"], vm.Breadcrumbs);
+        Assert.True(vm.IsHeaderVisible);
+        Assert.Equal(0, vm.Camera.SelectedCount);
     }
 
     [Fact]

@@ -285,7 +285,7 @@ public sealed class FirmwareViewModelTests : IDisposable
     {
         var vm = Create();
         var main = new MainViewModel(new PocketFolderCheck(Root, PocketFolderProblem.None, new DeviceInfo(null, null, new FirmwareVersion(2, 5), null)),
-            new SettingsViewModel(), vm, new CoresViewModel(), new PlatformsViewModel(), new PalettesViewModel(), new ScreenshotsViewModel(), new SavesViewModel());
+            new SettingsViewModel(), vm, new CoresViewModel(), new PlatformsViewModel(), new PalettesViewModel(), new ScreenshotsViewModel(), new CameraViewModel(), new SavesViewModel());
         var updates = main.Settings.Updates;
         List<bool> busy = [];
         updates.PropertyChanged += (_, e) =>

@@ -21,7 +21,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
 
     public MainViewModel() : this(new PocketFolderCheck(@"E:\", PocketFolderProblem.None,
         new DeviceInfo("Analogue Pocket", "2.5", new FirmwareVersion(2, 5), null)), new SettingsViewModel(), new FirmwareViewModel(), new CoresViewModel(),
-        new PlatformsViewModel(), new PalettesViewModel(), new ScreenshotsViewModel(), new SavesViewModel())
+        new PlatformsViewModel(), new PalettesViewModel(), new ScreenshotsViewModel(), new CameraViewModel(), new SavesViewModel())
     {
         Kind = StorageKind.SdCard;
         TotalBytes = 128L * 1000 * 1000 * 1000;
@@ -29,7 +29,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     }
 
     public MainViewModel(PocketFolderCheck folder, SettingsViewModel settings, FirmwareViewModel firmware, CoresViewModel cores, PlatformsViewModel platforms,
-        PalettesViewModel palettes, ScreenshotsViewModel screenshots, SavesViewModel saves)
+        PalettesViewModel palettes, ScreenshotsViewModel screenshots, CameraViewModel camera, SavesViewModel saves)
     {
         Settings = settings;
         Firmware = firmware;
@@ -37,13 +37,18 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
         Platforms = platforms;
         Palettes = palettes;
         Screenshots = screenshots;
-        Screenshots.PropertyChanged += (_, e) =>
+        Camera = camera;
+        foreach (var page in (INotifyPropertyChanged[])[Screenshots, Camera])
         {
-            if (e.PropertyName == nameof(ScreenshotsViewModel.IsViewing))
+            page.PropertyChanged += (_, e) =>
             {
-                OnPropertyChanged(nameof(IsHeaderVisible));
-            }
-        };
+                if (e.PropertyName == nameof(ScreenshotsViewModel.IsViewing))
+                {
+                    OnPropertyChanged(nameof(IsHeaderVisible));
+                }
+            };
+        }
+
         Saves = saves;
         _sections = new Dictionary<string, ViewModelBase>
         {
@@ -53,6 +58,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
             ["Platforms"] = Platforms,
             ["Palettes"] = Palettes,
             ["Screenshots"] = Screenshots,
+            ["Game Boy Camera"] = Camera,
             ["Saves"] = Saves,
         };
         foreach (var page in _sections.Values.OfType<IHostedPage>())
@@ -60,7 +66,7 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
             page.Host = this;
         }
 
-        foreach (var page in (INotifyPropertyChanged[])[Cores, Firmware, Screenshots, Saves.GameSaves, Saves.Memories])
+        foreach (var page in (INotifyPropertyChanged[])[Cores, Firmware, Screenshots, Camera, Saves.GameSaves, Saves.Memories])
         {
             page.PropertyChanged += (_, _) => Settings.Updates.SetCardBusy(this, IsWriting);
         }
@@ -95,6 +101,8 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
 
     public ScreenshotsViewModel Screenshots { get; }
 
+    public CameraViewModel Camera { get; }
+
     public SavesViewModel Saves { get; }
 
     public ObservableCollection<string> Breadcrumbs { get; } = [];
@@ -103,9 +111,10 @@ public sealed partial class MainViewModel : ViewModelBase, IPageHost
     [NotifyPropertyChangedFor(nameof(IsHeaderVisible))]
     public partial ViewModelBase CurrentPage { get; set; }
 
-    public bool IsHeaderVisible => CurrentPage != Screenshots || !Screenshots.IsViewing;
 
-    private bool IsWriting => Cores.IsBusy || Firmware.IsDownloading || Screenshots.IsExporting || Saves.GameSaves.IsBusy || Saves.Memories.IsBusy;
+    public bool IsHeaderVisible => !(CurrentPage == Screenshots && Screenshots.IsViewing) && !(CurrentPage == Camera && Camera.IsViewing);
+
+    private bool IsWriting => Cores.IsBusy || Firmware.IsDownloading || Screenshots.IsExporting || Camera.IsExporting || Saves.GameSaves.IsBusy || Saves.Memories.IsBusy;
 
     public PageNavigation LastNavigation { get; private set; }
 

@@ -19,7 +19,7 @@ public sealed class StepBackTests : IDisposable
     {
         var main = new MainViewModel(
             new PocketFolderCheck(_env.Paths.Root, PocketFolderProblem.None, new DeviceInfo(null, null, new FirmwareVersion(2, 5), null)),
-            _env.Settings, new FirmwareViewModel(), _env.CreateCores(), _env.CreatePlatforms(), _env.CreatePalettes(), _env.CreateScreenshots(), _env.CreateSaves());
+            _env.Settings, new FirmwareViewModel(), _env.CreateCores(), _env.CreatePlatforms(), _env.CreatePalettes(), _env.CreateScreenshots(), _env.CreateCamera(), _env.CreateSaves());
         await main.Platforms.EnsureLoadedAsync();
         var detail = new PlatformDetailViewModel(main.Platforms, main.Platforms.Platforms.Single(p => p.Id == "snes"));
         await detail.LoadAsync();
@@ -95,7 +95,7 @@ public sealed class StepBackTests : IDisposable
         _env.WriteScreenshot("20261214_201000.png", 160, 144, DateTimeOffset.Now, "Pokémon Gold.gbc", "Game Boy", "spiritualized.GB");
         var main = new MainViewModel(
             new PocketFolderCheck(_env.Paths.Root, PocketFolderProblem.None, new DeviceInfo(null, null, new FirmwareVersion(2, 5), null)),
-            _env.Settings, new FirmwareViewModel(), _env.CreateCores(), _env.CreatePlatforms(), _env.CreatePalettes(), _env.CreateScreenshots(), _env.CreateSaves());
+            _env.Settings, new FirmwareViewModel(), _env.CreateCores(), _env.CreatePlatforms(), _env.CreatePalettes(), _env.CreateScreenshots(), _env.CreateCamera(), _env.CreateSaves());
         main.Navigate("Screenshots");
         var screenshots = main.Screenshots;
         await screenshots.EnsureLoadedAsync();

@@ -15,7 +15,7 @@ public sealed class UnsavedChangesTests : IDisposable
     {
         var main = new MainViewModel(
             new PocketFolderCheck(_env.Paths.Root, PocketFolderProblem.None, new DeviceInfo(null, null, new FirmwareVersion(2, 5), null)),
-            _env.Settings, new FirmwareViewModel(), _env.CreateCores(), _env.CreatePlatforms(), _env.CreatePalettes(), _env.CreateScreenshots(), _env.CreateSaves())
+            _env.Settings, new FirmwareViewModel(), _env.CreateCores(), _env.CreatePlatforms(), _env.CreatePalettes(), _env.CreateScreenshots(), _env.CreateCamera(), _env.CreateSaves())
         {
             AskToLeave = page =>
             {

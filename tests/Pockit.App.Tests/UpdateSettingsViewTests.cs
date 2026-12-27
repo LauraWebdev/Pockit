@@ -26,7 +26,7 @@ public sealed class UpdateSettingsViewTests : IDisposable
         var settings = new SettingsViewModel(new AppSettingsStore(Path.Combine(_temp.Path, "settings.json")), new AppSettings(), _ => { },
             _temp.Path, _temp.Path, _ => Task.CompletedTask, _env.Updates);
         var main = new MainViewModel(new PocketFolderCheck(_temp.Path, PocketFolderProblem.None, new DeviceInfo(null, null, new FirmwareVersion(2, 5), null)),
-            settings, new FirmwareViewModel(), new CoresViewModel(), new PlatformsViewModel(), new PalettesViewModel(), new ScreenshotsViewModel(), new SavesViewModel());
+            settings, new FirmwareViewModel(), new CoresViewModel(), new PlatformsViewModel(), new PalettesViewModel(), new ScreenshotsViewModel(), new CameraViewModel(), new SavesViewModel());
         var window = new MainWindow { DataContext = main };
         window.Show();
         main.Navigate("Settings");

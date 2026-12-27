@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<v:PictureListView xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Pockit.App.ViewModels"
              xmlns:v="using:Pockit.App.Views"
@@ -14,116 +14,120 @@
         <vm:CameraViewModel />
     </Design.DataContext>
 
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <Grid Margin="36,0,36,36">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MaxWidth="1400" />
-            </Grid.ColumnDefinitions>
-            <StackPanel>
+    <Panel>
+        <ScrollViewer x:Name="List" HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="36,0,36,36">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MaxWidth="1400" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
 
-                <!-- Palette -->
-                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,16" IsVisible="{Binding ShowsFilters}">
-                    <TextBlock Text="Palette" VerticalAlignment="Center" />
-                    <Button MinWidth="216" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Palette"
-                            ToolTip.Tip="The colors photos are shown, copied and exported in">
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                            <c:ShadeSwatch Shades="{Binding SelectedPalette.Shades}" />
-                            <TextBlock Grid.Column="1" Text="{Binding SelectedPalette.Name}" TextTrimming="CharacterEllipsis" />
-                            <ic:SymbolIcon Grid.Column="2" Symbol="ChevronDown" FontSize="12" />
-                        </Grid>
-                        <Button.Flyout>
-                            <c:PaletteMenu Placement="BottomEdgeAlignedLeft" Palettes="{Binding Palettes}" Selected="{Binding SelectedPalette}"
-                                           CustomCommand="{Binding CustomColorsCommand}" />
-                        </Button.Flyout>
-                    </Button>
-                </StackPanel>
-
-                <!-- Selection -->
-                <Border Classes="selectionBar" IsVisible="{Binding IsSelecting}">
-                    <WrapPanel ItemSpacing="4" LineSpacing="4">
-                        <v:SelectionHeaderView />
-                        <Button Classes="subtle" Command="{Binding CopySelectedCommand}" ToolTip.Tip="Copy (Ctrl+C)">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <ic:SymbolIcon Symbol="Copy" FontSize="16" />
-                                <TextBlock Text="Copy" />
-                            </StackPanel>
-                        </Button>
-                        <Button Classes="subtle" IsEnabled="{Binding ExportSelection.HasPhotos}">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <ic:SymbolIcon Symbol="Share" FontSize="16" />
-                                <TextBlock Text="Export" />
-                                <ic:SymbolIcon Symbol="ChevronDown" FontSize="12" />
-                            </StackPanel>
+                    <!-- Palette -->
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,16" IsVisible="{Binding ShowsFilters}">
+                        <TextBlock Text="Palette" VerticalAlignment="Center" />
+                        <Button MinWidth="216" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Palette"
+                                ToolTip.Tip="The colors photos are shown, copied and exported in">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                <c:ShadeSwatch Shades="{Binding SelectedPalette.Shades}" />
+                                <TextBlock Grid.Column="1" Text="{Binding SelectedPalette.Name}" TextTrimming="CharacterEllipsis" />
+                                <ic:SymbolIcon Grid.Column="2" Symbol="ChevronDown" FontSize="12" />
+                            </Grid>
                             <Button.Flyout>
-                                <c:ExportMenu Placement="BottomEdgeAlignedLeft" Choices="{Binding ExportSelection}" />
+                                <c:PaletteMenu Placement="BottomEdgeAlignedLeft" Palettes="{Binding Palettes}" Selected="{Binding SelectedPalette}"
+                                               CustomCommand="{Binding CustomColorsCommand}" />
                             </Button.Flyout>
                         </Button>
-                    </WrapPanel>
-                </Border>
+                    </StackPanel>
 
-                <!-- Message bars -->
-                <StackPanel Spacing="8">
-                    <c:StackedInfoBar Severity="Error" Heading="{Binding ErrorTitle}" Text="{Binding ErrorMessage}"
-                                      IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
-                                      AutomationProperties.LiveSetting="Assertive" />
-                    <c:StackedInfoBar Severity="Success" Heading="{Binding Notice.Title}" Text="{Binding Notice.Message}"
-                                      IsOpen="{Binding Notice.IsOpen, Mode=TwoWay}" IsClosable="True"
-                                      AutomationProperties.LiveSetting="Polite">
-                        <c:StackedInfoBar.Actions>
-                            <Button Content="Open folder" Command="{Binding Notice.OpenFolderCommand}" IsVisible="{Binding Notice.HasFolder}" />
-                        </c:StackedInfoBar.Actions>
-                    </c:StackedInfoBar>
+                    <!-- Selection -->
+                    <Border Classes="selectionBar" IsVisible="{Binding IsSelecting}">
+                        <WrapPanel ItemSpacing="4" LineSpacing="4">
+                            <v:SelectionHeaderView />
+                            <Button Classes="subtle" Command="{Binding CopySelectedCommand}" ToolTip.Tip="Copy (Ctrl+C)">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ic:SymbolIcon Symbol="Copy" FontSize="16" />
+                                    <TextBlock Text="Copy" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="subtle" IsEnabled="{Binding ExportSelection.HasPhotos}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <ic:SymbolIcon Symbol="Share" FontSize="16" />
+                                    <TextBlock Text="Export" />
+                                    <ic:SymbolIcon Symbol="ChevronDown" FontSize="12" />
+                                </StackPanel>
+                                <Button.Flyout>
+                                    <c:ExportMenu Placement="BottomEdgeAlignedLeft" Choices="{Binding ExportSelection}" />
+                                </Button.Flyout>
+                            </Button>
+                        </WrapPanel>
+                    </Border>
+
+                    <!-- Message bars -->
+                    <StackPanel Spacing="8">
+                        <c:StackedInfoBar Severity="Error" Heading="{Binding ErrorTitle}" Text="{Binding ErrorMessage}"
+                                          IsOpen="{Binding IsErrorOpen, Mode=TwoWay}" IsClosable="True"
+                                          AutomationProperties.LiveSetting="Assertive" />
+                        <c:StackedInfoBar Severity="Success" Heading="{Binding Notice.Title}" Text="{Binding Notice.Message}"
+                                          IsOpen="{Binding Notice.IsOpen, Mode=TwoWay}" IsClosable="True"
+                                          AutomationProperties.LiveSetting="Polite">
+                            <c:StackedInfoBar.Actions>
+                                <Button Content="Open folder" Command="{Binding Notice.OpenFolderCommand}" IsVisible="{Binding Notice.HasFolder}" />
+                            </c:StackedInfoBar.Actions>
+                        </c:StackedInfoBar>
+                    </StackPanel>
+
+                    <!-- Photos -->
+                    <ItemsControl ItemsSource="{Binding Groups}" Margin="0,4,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CameraGroupViewModel">
+                                <StackPanel>
+                                    <Grid Classes="group" Classes.selecting="{Binding $parent[UserControl].((vm:CameraViewModel)DataContext).IsSelecting}"
+                                          ColumnDefinitions="Auto,*">
+                                        <CheckBox IsChecked="{Binding IsChecked}" Margin="0,0,8,0" ToolTip.Tip="Select the group"
+                                                  AutomationProperties.Name="{Binding Title, StringFormat='Select {0}'}" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" VerticalAlignment="Center" />
+                                            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Items.Count}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding Items}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel ItemSpacing="12" LineSpacing="16" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:CameraPhotoViewModel">
+                                                <Grid Classes="tile" Classes.selecting="{Binding Owner.IsSelecting}" Width="132">
+                                                    <Button Classes="shot" Classes.selected="{Binding IsSelected}"
+                                                            Command="{Binding Owner.OpenCommand}" CommandParameter="{Binding}"
+                                                            AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Game}">
+                                                        <StackPanel Spacing="8">
+                                                            <Border Classes="screen" Width="132" Height="116">
+                                                                <Image Source="{Binding Picture}" Stretch="Fill" RenderOptions.BitmapInterpolationMode="None" />
+                                                            </Border>
+                                                            <TextBlock Text="{Binding Title}" Margin="2,0" TextTrimming="CharacterEllipsis" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Border Classes="pick">
+                                                        <CheckBox IsChecked="{Binding IsSelected}" ToolTip.Tip="Select"
+                                                                  AutomationProperties.Name="{Binding Title, StringFormat='Select {0}'}" />
+                                                    </Border>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <c:EmptyState Symbol="Camera" Title="No camera photos on this card yet" IsVisible="{Binding IsEmpty}"
+                                  Text="Play your Game Boy Camera or Pocket Camera cartridge on the Pocket and create a Memory, or copy a camera save to Saves on the card. The photos then show up here." />
                 </StackPanel>
+            </Grid>
+        </ScrollViewer>
 
-                <!-- Photos -->
-                <ItemsControl ItemsSource="{Binding Groups}" Margin="0,4,0,0">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:CameraGroupViewModel">
-                            <StackPanel>
-                                <Grid Classes="group" Classes.selecting="{Binding $parent[UserControl].((vm:CameraViewModel)DataContext).IsSelecting}"
-                                      ColumnDefinitions="Auto,*">
-                                    <CheckBox IsChecked="{Binding IsChecked}" Margin="0,0,8,0" ToolTip.Tip="Select the group"
-                                              AutomationProperties.Name="{Binding Title, StringFormat='Select {0}'}" />
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" VerticalAlignment="Center" />
-                                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Items.Count}" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </Grid>
-                                <ItemsControl ItemsSource="{Binding Items}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <WrapPanel ItemSpacing="12" LineSpacing="16" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:CameraPhotoViewModel">
-                                            <Grid Classes="tile" Classes.selecting="{Binding Owner.IsSelecting}" Width="132">
-                                                <Button Classes="shot" Classes.selected="{Binding IsSelected}"
-                                                        Command="{Binding Owner.OpenCommand}" CommandParameter="{Binding}"
-                                                        AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Game}">
-                                                    <StackPanel Spacing="8">
-                                                        <Border Classes="screen" Width="132" Height="116">
-                                                            <Image Source="{Binding Picture}" Stretch="Fill" RenderOptions.BitmapInterpolationMode="None" />
-                                                        </Border>
-                                                        <TextBlock Text="{Binding Title}" Margin="2,0" TextTrimming="CharacterEllipsis" />
-                                                    </StackPanel>
-                                                </Button>
-                                                <Border Classes="pick">
-                                                    <CheckBox IsChecked="{Binding IsSelected}" ToolTip.Tip="Select"
-                                                              AutomationProperties.Name="{Binding Title, StringFormat='Select {0}'}" />
-                                                </Border>
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <c:EmptyState Symbol="Camera" Title="No photos in the camera yet" IsVisible="{Binding IsEmpty}"
-                              Text="Photos you take with the Game Boy Camera show up here." />
-            </StackPanel>
-        </Grid>
-    </ScrollViewer>
-</UserControl>
+        <ContentControl x:Name="ViewerHost" IsVisible="False" />
+    </Panel>
+</v:PictureListView>
