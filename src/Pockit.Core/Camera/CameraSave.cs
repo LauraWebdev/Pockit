@@ -1,10 +1,9 @@
-using Pockit.Core.Saves;
-
 namespace Pockit.Core.Camera;
 
-/// <param name="Number">The album position, from 1</param>
+/// <param name="Number">The place in the roll</param>
 /// <param name="Shades">A shade per pixel</param>
-public sealed record CameraPhoto(int Number, byte[] Shades)
+/// <param name="File">The save it was read from</param>
+public sealed record CameraPhoto(int Number, byte[] Shades, CameraFile File)
 {
     public const int Width = 128;
     public const int Height = 112;
@@ -17,6 +16,10 @@ public static class CameraSave
 
     public const int Length = 0x20000;
 
+    public const int AlbumEnd = Album + Slots;
+
+    public const int AlbumEndLength = 6;
+
     private const int FirstPhoto = 0x2000;
     private const int SlotLength = 0x1000;
     private const int TileSize = 8;
@@ -24,14 +27,20 @@ public static class CameraSave
     private const int Album = 0x11B2;
     private const byte FreeSlot = 0xFF;
 
+    // Game Boy Camera, Game Boy Camera Gold, Pocket Camera and Hello Kitty Pocket Camera
     private static readonly string[] Games = ["Game Boy Camera", "Gameboy Camera", "Pocket Camera"];
 
-    public static bool IsCamera(SaveFile save) =>
-        save.Size >= Length && Games.Any(game => save.Game.Contains(game, StringComparison.OrdinalIgnoreCase));
+    public static bool IsNamed(string game) => Games.Any(name => game.Contains(name, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Reads the photos in the album</summary>
+    /// <summary>The album end is defined by some magic bytes</summary>
+    /// <param name="bytes">The bytes from <see cref="AlbumEnd"/></param>
+    public static bool IsAlbumEnd(ReadOnlySpan<byte> bytes) =>
+        bytes.Length >= AlbumEndLength && (bytes[..5].SequenceEqual("Magic"u8) || bytes.Slice(1, 5).SequenceEqual("Magic"u8));
+
+    /// <summary>Reads the phots in the album</summary>
+    /// <returns>A shade per pixel for each photo</returns>
     /// <exception cref="InvalidDataException">The data is too short</exception>
-    public static IReadOnlyList<CameraPhoto> Read(ReadOnlySpan<byte> data)
+    public static IReadOnlyList<byte[]> Read(ReadOnlySpan<byte> data)
     {
         if (data.Length < Length)
         {
@@ -50,15 +59,15 @@ public static class CameraSave
             }
         }
 
-        if (!data.Slice(Album + shift + Slots, 5).SequenceEqual("Magic"u8) || photos.Any(p => p.Place >= Slots) || photos.DistinctBy(p => p.Place).Count() != photos.Count)
+        if (!data.Slice(AlbumEnd + shift, 5).SequenceEqual("Magic"u8) || photos.Any(p => p.Place >= Slots) || photos.DistinctBy(p => p.Place).Count() != photos.Count)
         {
             photos = Enumerable.Range(0, Slots).Select(slot => (slot, slot)).ToList();
         }
 
-        var result = new List<CameraPhoto>(photos.Count);
+        var result = new List<byte[]>(photos.Count);
         foreach (var (_, slot) in photos.OrderBy(p => p.Place))
         {
-            result.Add(new CameraPhoto(result.Count + 1, ReadShades(data.Slice(FirstPhoto + shift + slot * SlotLength, CameraPhoto.Width * CameraPhoto.Height / 4))));
+            result.Add(ReadShades(data.Slice(FirstPhoto + shift + slot * SlotLength, CameraPhoto.Width * CameraPhoto.Height / 4)));
         }
 
         return result;

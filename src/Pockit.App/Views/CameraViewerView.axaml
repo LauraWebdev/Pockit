@@ -132,8 +132,8 @@
                     </StackPanel>
                     <StackPanel Classes="detail">
                         <TextBlock Text="Save file" />
-                        <TextBlock Text="{Binding Current.Roll.Save.FileName}" />
-                        <TextBlock Classes="secondary" Text="{Binding SaveFolder}" />
+                        <TextBlock Text="{Binding Current.Photo.File.FileName}" />
+                        <TextBlock Classes="secondary" Text="{Binding Current.Photo.File.Folder}" />
                         <TextBlock Classes="secondary" Text="{Binding FileSize}" />
                     </StackPanel>
                 </StackPanel>

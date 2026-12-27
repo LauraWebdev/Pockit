@@ -81,7 +81,7 @@
                         <DataTemplate x:DataType="vm:CameraGroupViewModel">
                             <StackPanel>
                                 <Grid Classes="group" Classes.selecting="{Binding $parent[UserControl].((vm:CameraViewModel)DataContext).IsSelecting}"
-                                      ColumnDefinitions="Auto,*" ToolTip.Tip="{Binding Path}">
+                                      ColumnDefinitions="Auto,*">
                                     <CheckBox IsChecked="{Binding IsChecked}" Margin="0,0,8,0" ToolTip.Tip="Select the group"
                                               AutomationProperties.Name="{Binding Title, StringFormat='Select {0}'}" />
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">

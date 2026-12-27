@@ -27,9 +27,7 @@ public sealed partial class CameraViewerViewModel : PictureViewerViewModel<Camer
 
     public string PixelSize => ScreenshotExportChoices.PixelText(CameraPhoto.Width, CameraPhoto.Height);
 
-    public string SaveFolder => System.IO.Path.GetDirectoryName("Saves/" + Current.Roll.Save.RelativePath)!.Replace('\\', '/');
-
-    public string FileSize => MainViewModel.FormatBytes(Current.Roll.Save.Size);
+    public string FileSize => MainViewModel.FormatBytes(Current.Photo.File.Size);
 
     public double FitWidth => CameraPhoto.Width * CameraLibrary.DisplayScale;
 
@@ -46,7 +44,6 @@ public sealed partial class CameraViewerViewModel : PictureViewerViewModel<Camer
     {
         Export = Owner.Choices(_ => ExportHeading, [Current]);
         OnPropertyChanged(nameof(Subtitle));
-        OnPropertyChanged(nameof(SaveFolder));
         OnPropertyChanged(nameof(FileSize));
     }
 

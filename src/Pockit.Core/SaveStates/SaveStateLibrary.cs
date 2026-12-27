@@ -190,7 +190,7 @@ public sealed class SaveStateLibrary(PocketPaths paths)
             aspect.Width, aspect.Height, hasPicture);
     }
 
-    private static (string Platform, int Width, int Height) Cartridge(string? system) => system?.ToUpperInvariant() switch
+    internal static (string Platform, int Width, int Height) Cartridge(string? system) => system?.ToUpperInvariant() switch
     {
         "GB" => ("Game Boy", 10, 9),
         "GBC" => ("Game Boy Color", 10, 9),

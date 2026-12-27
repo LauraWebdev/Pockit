@@ -48,7 +48,7 @@ public sealed partial class CameraPhotoViewModel(CameraViewModel owner, CameraRo
 
     public string Title => string.Create(CultureInfo.CurrentCulture, $"Photo {Photo.Number}");
 
-    public string Game => Roll.Save.Game;
+    public string Game => Roll.Game;
 
     public string Platform { get; } = platform;
 
@@ -70,9 +70,7 @@ public sealed partial class CameraPhotoViewModel(CameraViewModel owner, CameraRo
 
 public sealed class CameraGroupViewModel(CameraRoll roll, IReadOnlyList<CameraPhotoViewModel> items) : SelectionGroupViewModel<CameraPhotoViewModel>(items)
 {
-    public string Title => roll.Save.Game;
-
-    public string Path => "Saves/" + roll.Save.RelativePath;
+    public string Title => roll.Game;
 }
 
 public sealed class CameraExportChoices : ViewModelBase, IExportChoices

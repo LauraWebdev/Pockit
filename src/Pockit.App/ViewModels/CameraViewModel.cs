@@ -10,13 +10,12 @@ using Pockit.App.Services;
 using Pockit.Core.Camera;
 using Pockit.Core.Palettes;
 using Pockit.Core.Platforms;
-using Pockit.Core.Saves;
 using Pockit.Core.Screenshots;
 using Pockit.Core.Storage;
 
 namespace Pockit.App.ViewModels;
 
-/// <summary>The Game Boy Camera photos on the card</summary>
+/// <summary>The Game Boy Camera photos in the saves and cartridge Memories</summary>
 public sealed partial class CameraViewModel : SelectionPageViewModel<CameraPhotoViewModel>, IStepBack
 {
     private readonly PocketPaths _paths;
@@ -25,10 +24,11 @@ public sealed partial class CameraViewModel : SelectionPageViewModel<CameraPhoto
     public CameraViewModel() : this(new PocketPaths(@"E:\"), ScreenshotsViewModel.DesignServices())
     {
         SkipLoading();
+        var file = new CameraFile(@"E:\Memories\Save States\20261228_011137_GB_C54AC95A_Game Boy Camera.sav", "Game Boy Camera", "Memories/Save States", string.Empty, "Game Boy", DateTimeOffset.Now, CameraSave.Length);
         var photos = Enumerable.Range(1, 6)
-            .Select(n => new CameraPhoto(n, Enumerable.Range(0, CameraPhoto.Width * CameraPhoto.Height).Select(i => (byte)((i / CameraPhoto.Width / 8 + i % CameraPhoto.Width / 8 + n) % 4)).ToArray()))
+            .Select(n => new CameraPhoto(n, Enumerable.Range(0, CameraPhoto.Width * CameraPhoto.Height).Select(i => (byte)((i / CameraPhoto.Width / 8 + i % CameraPhoto.Width / 8 + n) % 4)).ToArray(), file))
             .ToList();
-        Show([new CameraRoll(new SaveFile(@"E:\Saves\gb\common\Game Boy Camera (USA, Europe).sav", "gb/common/Game Boy Camera (USA, Europe).sav", DateTimeOffset.Now, CameraSave.Length), photos)], []);
+        Show([new CameraRoll(file.Game, photos)], []);
         Rebuild();
     }
 
@@ -55,9 +55,6 @@ public sealed partial class CameraViewModel : SelectionPageViewModel<CameraPhoto
     public partial int Count { get; private set; }
 
     [ObservableProperty]
-    public partial bool HasSaves { get; private set; }
-
-    [ObservableProperty]
     public partial IReadOnlyList<CameraPalette> Palettes { get; private set; } = CameraPalette.BuiltIn;
 
     [ObservableProperty]
@@ -80,7 +77,7 @@ public sealed partial class CameraViewModel : SelectionPageViewModel<CameraPhoto
 
     public static string CountText(int count) => count == 1 ? "1 photo" : string.Create(CultureInfo.CurrentCulture, $"{count} photos");
 
-    protected override string FolderPath => Library.FolderPath;
+    protected override string FolderPath => _paths.Root;
 
     protected override IReadOnlyList<CameraGroupViewModel> SelectionGroups => Groups;
 
@@ -218,7 +215,6 @@ public sealed partial class CameraViewModel : SelectionPageViewModel<CameraPhoto
             .Where(g => g.Items.Count > 0)
             .ToList();
         Count = All.Count;
-        HasSaves = _rolls.Count > 0;
         ExportAll = Choices(ExportAllHeading, All);
         UpdateShown();
     }
@@ -250,7 +246,7 @@ public sealed partial class CameraViewModel : SelectionPageViewModel<CameraPhoto
     {
         _rolls = rolls.ToList();
         SetItems(rolls.SelectMany(roll => roll.Photos.Select(photo =>
-            new CameraPhotoViewModel(this, roll, photo, PlatformLabel.Of(platforms?.GetValueOrDefault(roll.Save.PlatformId), roll.Save.PlatformId)))));
+            new CameraPhotoViewModel(this, roll, photo, PlatformLabel.Of(photo.File.Cartridge ?? platforms?.GetValueOrDefault(photo.File.PlatformId), photo.File.PlatformId)))));
         Palettes =
         [
             .. CameraPalette.BuiltIn,
@@ -268,7 +264,7 @@ public sealed partial class CameraViewModel : SelectionPageViewModel<CameraPhoto
             var paths = new List<string>(photos.Count);
             foreach (var item in photos)
             {
-                var path = Path.Combine(folder, CameraLibrary.ExportFileName(item.Roll.Save, item.Photo));
+                var path = Path.Combine(folder, CameraLibrary.ExportFileName(item.Roll, item.Photo));
                 CameraPictures.Export(item.Photo, shades, size, path);
                 paths.Add(path);
             }

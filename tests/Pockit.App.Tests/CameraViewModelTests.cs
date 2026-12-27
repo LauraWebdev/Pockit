@@ -20,7 +20,9 @@ public sealed class CameraViewModelTests : IDisposable
         var save = CameraFiles.Save(album: [0, 1]);
         CameraFiles.Mark(save, slot: 1, shade: 3);
         _env.WriteBytes("Saves/gb/common/Game Boy Camera (USA, Europe).sav", save);
-        _env.WriteBytes("Saves/gb/common/Pocket Camera (Japan).sav", CameraFiles.Save(album: [0]));
+        var japan = CameraFiles.Save(album: [0]);
+        CameraFiles.Mark(japan, slot: 0, shade: 2);
+        _env.WriteBytes("Saves/gb/common/Pocket Camera (Japan).sav", japan);
         _env.WriteBytes("Saves/gb/common/Tetris.sav", [1, 2, 3]);
     }
 
@@ -54,7 +56,7 @@ public sealed class CameraViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Load_GroupsThePhotosBySave()
+    public async Task Load_GroupsThePhotosByGame()
     {
         _env.WritePalette("Pastel/Mint.pal", GbPalette.Classic);
 
@@ -65,6 +67,21 @@ public sealed class CameraViewModelTests : IDisposable
         Assert.Equal(3, camera.Count);
         Assert.Equal("Mint", Assert.Single(camera.Palettes, p => p.Kind == CameraPaletteKind.Card).Name);
         Assert.False(camera.IsEmpty);
+    }
+
+    [AvaloniaFact]
+    public async Task Load_AddsThePhotosOfACartridgeMemory()
+    {
+        var save = CameraFiles.Save(album: [0, 1]);
+        CameraFiles.Mark(save, slot: 1, shade: 1);
+        _env.WriteSaveState("20261228_011137_GB_C54AC95A_Game Boy Camera.sav", save, DateTimeOffset.UnixEpoch);
+
+        var camera = await LoadAsync();
+
+        // Its other photo is already in a save
+        var photo = Assert.Single(camera.Groups.Single(g => g.Title == "Game Boy Camera").Items);
+        Assert.Equal("Game Boy", photo.Platform);
+        Assert.Equal(4, camera.Count);
     }
 
     [AvaloniaFact]
@@ -124,7 +141,7 @@ public sealed class CameraViewModelTests : IDisposable
 
         var viewer = camera.Viewer!;
         Assert.Equal("Game Boy Camera (USA, Europe) · 2 of 2", viewer.Subtitle);
-        Assert.Equal("Saves/gb/common", viewer.SaveFolder);
+        Assert.Equal("Saves/gb/common", viewer.Current.Photo.File.Folder);
         viewer.NextCommand.Execute(null);
         Assert.Equal("Pocket Camera (Japan)", viewer.Current.Game);
 

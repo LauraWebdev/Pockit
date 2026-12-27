@@ -1,10 +1,11 @@
 using Pockit.Core.Camera;
-using Pockit.Core.Saves;
 
 namespace Pockit.Core.Tests.Camera;
 
 public sealed class CameraSaveTests
 {
+    private const string Memories = "Memories/Save States/";
+
     [Fact]
     public void Read_DecodesTheTiles()
     {
@@ -15,9 +16,9 @@ public sealed class CameraSaveTests
 
         var photo = Assert.Single(CameraSave.Read(save));
 
-        Assert.Equal(CameraPhoto.Width * CameraPhoto.Height, photo.Shades.Length);
-        Assert.Equal([3, 3, 1, 1, 2, 2, 0, 0], photo.Shades[..8]);
-        Assert.Equal(1, photo.Shades[10 * CameraPhoto.Width + 15]);
+        Assert.Equal(CameraPhoto.Width * CameraPhoto.Height, photo.Length);
+        Assert.Equal([3, 3, 1, 1, 2, 2, 0, 0], photo[..8]);
+        Assert.Equal(1, photo[10 * CameraPhoto.Width + 15]);
     }
 
     [Fact]
@@ -28,10 +29,7 @@ public sealed class CameraSaveTests
         CameraFiles.Mark(save, slot: 1, shade: 2);
         CameraFiles.Mark(save, slot: 2, shade: 3);
 
-        var photos = CameraSave.Read(save);
-
-        Assert.Equal([1, 2], photos.Select(p => p.Number));
-        Assert.Equal([3, 1], photos.Select(p => (int)p.Shades[0]));
+        Assert.Equal([3, 1], CameraSave.Read(save).Select(p => (int)p[0]));
     }
 
     [Fact]
@@ -43,7 +41,7 @@ public sealed class CameraSaveTests
         var photos = CameraSave.Read(save);
 
         Assert.Equal(CameraSave.Slots, photos.Count);
-        Assert.Equal(2, photos[29].Shades[0]);
+        Assert.Equal(2, photos[29][0]);
     }
 
     [Fact]
@@ -52,32 +50,57 @@ public sealed class CameraSaveTests
         var save = CameraFiles.Save(album: [0], shift: 1);
         CameraFiles.Mark(save, slot: 0, shade: 3, shift: 1);
 
-        Assert.Equal(3, Assert.Single(CameraSave.Read(save)).Shades[0]);
-    }
-
-    [Theory]
-    [InlineData("Game Boy Camera (USA, Europe).sav", CameraSave.Length, true)]
-    [InlineData("Pocket Camera (Japan) (Rev 1).sav", CameraSave.Length, true)]
-    [InlineData("Game Boy Camera Gold.sav", 32768, false)]
-    [InlineData("Tetris.sav", CameraSave.Length, false)]
-    public void IsCamera_GoesByNameAndSize(string name, int size, bool expected)
-    {
-        var save = new SaveFile(@"E:\Saves\gb\common\" + name, "gb/common/" + name, DateTimeOffset.UnixEpoch, size);
-
-        Assert.Equal(expected, CameraSave.IsCamera(save));
+        Assert.Equal(3, Assert.Single(CameraSave.Read(save))[0]);
     }
 
     [Fact]
-    public async Task LoadAll_ReadsOnlyCameraSaves()
+    public async Task LoadAll_FindsCameraSavesByNameOrAlbum()
     {
         using var card = new TempCard();
-        card.Write("Saves/gb/common/Game Boy Camera (USA, Europe).sav", CameraFiles.Save(album: [0, 1]));
+        card.Write("Saves/gb/common/Game Boy Camera Gold (USA).sav", Photos(1));
+        card.Write("Saves/gb/common/Pocket Camera (Japan) (Rev 1).sav", Photos(2));
+        card.Write("Saves/gb/common/My photos.sav", Photos(3));
         card.Write("Saves/gb/common/Tetris.sav", new byte[CameraSave.Length]);
+        card.Write("Saves/gb/common/Game Boy Camera (small).sav", new byte[32768]);
+
+        var rolls = await new CameraLibrary(card.Paths).LoadAllAsync();
+
+        Assert.Equal(["Game Boy Camera Gold (USA)", "My photos", "Pocket Camera (Japan) (Rev 1)"], rolls.Select(r => r.Game));
+        var photo = rolls[0].Photos[0];
+        Assert.Equal("Saves/gb/common", photo.File.Folder);
+        Assert.Equal("gb", photo.File.PlatformId);
+        Assert.Equal("game_boy_camera_gold_(usa)_01.png", CameraLibrary.ExportFileName(rolls[0], photo));
+    }
+
+    [Fact]
+    public async Task LoadAll_ShowsAPhotoOfSeveralMemoriesOnce()
+    {
+        using var card = new TempCard();
+        var older = card.Write(Memories + "20261220_090000_GB_C54AC95A_Game Boy Camera.sav", Photos(1, 2));
+        var newer = card.Write(Memories + "20261228_011137_GB_C54AC95A_Game Boy Camera.sav", Photos(2, 3));
+        File.SetLastWriteTimeUtc(older, new DateTime(2026, 12, 20, 9, 0, 0, DateTimeKind.Utc));
+        File.SetLastWriteTimeUtc(newer, new DateTime(2026, 12, 28, 1, 11, 37, DateTimeKind.Utc));
+        card.Write(Memories + "groucho.GB/20261224_184248_USR_00000000_Camera.sav", Photos(1));
 
         var roll = Assert.Single(await new CameraLibrary(card.Paths).LoadAllAsync());
 
-        Assert.Equal("Game Boy Camera (USA, Europe)", roll.Save.Game);
-        Assert.Equal(2, roll.Photos.Count);
-        Assert.Equal("game_boy_camera_(usa,_europe)_02.png", CameraLibrary.ExportFileName(roll.Save, roll.Photos[1]));
+        Assert.Equal("Game Boy Camera", roll.Game);
+        Assert.Equal([2, 3, 1], roll.Photos.Select(p => (int)p.Shades[0]));
+        Assert.Equal([1, 2, 3], roll.Photos.Select(p => p.Number));
+        Assert.Equal([newer, newer, older], roll.Photos.Select(p => p.File.Path));
+        Assert.Equal("Game Boy", roll.Photos[0].File.Cartridge);
+        Assert.Equal("Memories/Save States", roll.Photos[0].File.Folder);
+    }
+
+    /// <summary>A save with a photo per shade</summary>
+    private static byte[] Photos(params int[] shades)
+    {
+        var save = CameraFiles.Save(album: Enumerable.Range(0, shades.Length).Select(i => (byte)i).ToArray());
+        for (var slot = 0; slot < shades.Length; slot++)
+        {
+            CameraFiles.Mark(save, slot, shades[slot]);
+        }
+
+        return save;
     }
 }
