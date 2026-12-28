@@ -45,17 +45,17 @@ public sealed class CameraLibrary(PocketPaths paths)
                 rolls[file.Game] = photos = [];
             }
 
-            foreach (var shades in CameraSave.Read(data))
+            foreach (var (shades, kind) in CameraSave.Read(data))
             {
                 if (seen.Add(shades))
                 {
-                    photos.Add(new CameraPhoto(photos.Count + 1, shades, file));
+                    photos.Add(new CameraPhoto(0, shades, file, kind));
                 }
             }
         }
 
         return rolls.Values.Where(photos => photos.Count > 0)
-            .Select(photos => new CameraRoll(photos[0].File.Game, photos))
+            .Select(photos => new CameraRoll(photos[0].File.Game, [.. photos.OrderBy(p => p.Kind).Select((p, i) => p with { Number = i + 1 })]))
             .OrderBy(roll => roll.Game, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }

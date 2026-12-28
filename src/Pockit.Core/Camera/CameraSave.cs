@@ -1,9 +1,16 @@
 namespace Pockit.Core.Camera;
 
+public enum CameraPhotoKind
+{
+    Album,
+    Deleted,
+    GameFace,
+}
+
 /// <param name="Number">The place in the roll</param>
 /// <param name="Shades">A shade per pixel</param>
 /// <param name="File">The save it was read from</param>
-public sealed record CameraPhoto(int Number, byte[] Shades, CameraFile File)
+public sealed record CameraPhoto(int Number, byte[] Shades, CameraFile File, CameraPhotoKind Kind = CameraPhotoKind.Album)
 {
     public const int Width = 128;
     public const int Height = 112;
@@ -22,6 +29,8 @@ public static class CameraSave
 
     private const int FirstPhoto = 0x2000;
     private const int SlotLength = 0x1000;
+    private const int PhotoLength = CameraPhoto.Width * CameraPhoto.Height / 4;
+    private const int GameFace = 0x11FC;
     private const int TileSize = 8;
 
     private const int Album = 0x11B2;
@@ -40,7 +49,7 @@ public static class CameraSave
     /// <summary>Reads the phots in the album</summary>
     /// <returns>A shade per pixel for each photo</returns>
     /// <exception cref="InvalidDataException">The data is too short</exception>
-    public static IReadOnlyList<byte[]> Read(ReadOnlySpan<byte> data)
+    public static IReadOnlyList<(byte[] Shades, CameraPhotoKind Kind)> Read(ReadOnlySpan<byte> data)
     {
         if (data.Length < Length)
         {
@@ -64,13 +73,29 @@ public static class CameraSave
             photos = Enumerable.Range(0, Slots).Select(slot => (slot, slot)).ToList();
         }
 
-        var result = new List<byte[]>(photos.Count);
+        var result = new List<(byte[] Shades, CameraPhotoKind Kind)>(photos.Count);
         foreach (var (_, slot) in photos.OrderBy(p => p.Place))
         {
-            result.Add(ReadShades(data.Slice(FirstPhoto + shift + slot * SlotLength, CameraPhoto.Width * CameraPhoto.Height / 4)));
+            result.Add((ReadShades(data.Slice(FirstPhoto + shift + slot * SlotLength, PhotoLength)), CameraPhotoKind.Album));
         }
 
+        // Deleted photos are still in the save but with a "Deletion Bit" set
+        // We can still show them like normal
+        foreach (var slot in Enumerable.Range(0, Slots).Except(photos.Select(p => p.Slot)))
+        {
+            AddUsed(result, data.Slice(FirstPhoto + shift + slot * SlotLength, PhotoLength), CameraPhotoKind.Deleted);
+        }
+
+        AddUsed(result, data.Slice(GameFace + shift, PhotoLength), CameraPhotoKind.GameFace);
         return result;
+    }
+
+    private static void AddUsed(List<(byte[] Shades, CameraPhotoKind Kind)> photos, ReadOnlySpan<byte> tiles, CameraPhotoKind kind)
+    {
+        if (tiles.IndexOfAnyExcept(tiles[0]) >= 0)
+        {
+            photos.Add((ReadShades(tiles), kind));
+        }
     }
 
     private static byte[] ReadShades(ReadOnlySpan<byte> tiles)

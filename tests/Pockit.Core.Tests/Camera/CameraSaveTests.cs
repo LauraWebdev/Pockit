@@ -14,7 +14,7 @@ public sealed class CameraSaveTests
         save[0x2001] = 0b1100_1100;
         save[0x2000 + 17 * 16 + 4] = 0b0000_0001;
 
-        var photo = Assert.Single(CameraSave.Read(save));
+        var photo = Assert.Single(CameraSave.Read(save)).Shades;
 
         Assert.Equal(CameraPhoto.Width * CameraPhoto.Height, photo.Length);
         Assert.Equal([3, 3, 1, 1, 2, 2, 0, 0], photo[..8]);
@@ -26,10 +26,21 @@ public sealed class CameraSaveTests
     {
         var save = CameraFiles.Save(album: [1, 0xFF, 0]);
         CameraFiles.Mark(save, slot: 0, shade: 1);
-        CameraFiles.Mark(save, slot: 1, shade: 2);
         CameraFiles.Mark(save, slot: 2, shade: 3);
 
-        Assert.Equal([3, 1], CameraSave.Read(save).Select(p => (int)p[0]));
+        Assert.Equal([3, 1], CameraSave.Read(save).Select(p => (int)p.Shades[0]));
+    }
+
+    [Fact]
+    public void Read_AddsTheDeletedPhotosAndTheGameFace()
+    {
+        var save = CameraFiles.Save(album: [0xFF, 0]);
+        CameraFiles.Mark(save, slot: 0, shade: 1);
+        CameraFiles.Mark(save, slot: 1, shade: 2);
+        save[0x11FC] = 0x80;
+
+        Assert.Equal([(2, CameraPhotoKind.Album), (1, CameraPhotoKind.Deleted), (1, CameraPhotoKind.GameFace)],
+            CameraSave.Read(save).Select(p => ((int)p.Shades[0], p.Kind)));
     }
 
     [Fact]
@@ -41,7 +52,7 @@ public sealed class CameraSaveTests
         var photos = CameraSave.Read(save);
 
         Assert.Equal(CameraSave.Slots, photos.Count);
-        Assert.Equal(2, photos[29][0]);
+        Assert.Equal(2, photos[29].Shades[0]);
     }
 
     [Fact]
@@ -50,7 +61,7 @@ public sealed class CameraSaveTests
         var save = CameraFiles.Save(album: [0], shift: 1);
         CameraFiles.Mark(save, slot: 0, shade: 3, shift: 1);
 
-        Assert.Equal(3, Assert.Single(CameraSave.Read(save))[0]);
+        Assert.Equal(3, Assert.Single(CameraSave.Read(save)).Shades[0]);
     }
 
     [Fact]
@@ -77,7 +88,9 @@ public sealed class CameraSaveTests
     {
         using var card = new TempCard();
         var older = card.Write(Memories + "20261220_090000_GB_C54AC95A_Game Boy Camera.sav", Photos(1, 2));
-        var newer = card.Write(Memories + "20261228_011137_GB_C54AC95A_Game Boy Camera.sav", Photos(2, 3));
+        var withDeleted = Photos(2, 3);
+        withDeleted[0x2000 + 5 * 0x1000 + 2] = 0xFF;
+        var newer = card.Write(Memories + "20261228_011137_GB_C54AC95A_Game Boy Camera.sav", withDeleted);
         File.SetLastWriteTimeUtc(older, new DateTime(2026, 12, 20, 9, 0, 0, DateTimeKind.Utc));
         File.SetLastWriteTimeUtc(newer, new DateTime(2026, 12, 28, 1, 11, 37, DateTimeKind.Utc));
         card.Write(Memories + "groucho.GB/20261224_184248_USR_00000000_Camera.sav", Photos(1));
@@ -85,9 +98,10 @@ public sealed class CameraSaveTests
         var roll = Assert.Single(await new CameraLibrary(card.Paths).LoadAllAsync());
 
         Assert.Equal("Game Boy Camera", roll.Game);
-        Assert.Equal([2, 3, 1], roll.Photos.Select(p => (int)p.Shades[0]));
-        Assert.Equal([1, 2, 3], roll.Photos.Select(p => p.Number));
-        Assert.Equal([newer, newer, older], roll.Photos.Select(p => p.File.Path));
+        Assert.Equal([2, 3, 1, 0], roll.Photos.Select(p => (int)p.Shades[0]));
+        Assert.Equal([1, 2, 3, 4], roll.Photos.Select(p => p.Number));
+        Assert.Equal([newer, newer, older, newer], roll.Photos.Select(p => p.File.Path));
+        Assert.Equal(CameraPhotoKind.Deleted, roll.Photos[3].Kind);
         Assert.Equal("Game Boy", roll.Photos[0].File.Cartridge);
         Assert.Equal("Memories/Save States", roll.Photos[0].File.Folder);
     }

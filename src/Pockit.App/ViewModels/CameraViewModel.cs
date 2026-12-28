@@ -211,8 +211,7 @@ public sealed partial class CameraViewModel : SelectionPageViewModel<CameraPhoto
     protected override void Rebuild()
     {
         Groups = _rolls
-            .Select(roll => new CameraGroupViewModel(roll, All.Where(i => i.Roll == roll).ToList()))
-            .Where(g => g.Items.Count > 0)
+            .SelectMany(roll => All.Where(i => i.Roll == roll).GroupBy(i => i.Photo.Kind), (roll, items) => new CameraGroupViewModel(roll, items.Key, items.ToList()))
             .ToList();
         Count = All.Count;
         ExportAll = Choices(ExportAllHeading, All);

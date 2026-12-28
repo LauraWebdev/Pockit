@@ -105,6 +105,10 @@
                         <TextBlock Text="{Binding Current.Position}" />
                     </StackPanel>
                     <StackPanel Classes="detail">
+                        <TextBlock Text="Type" />
+                        <TextBlock Text="{Binding Current.State}" />
+                    </StackPanel>
+                    <StackPanel Classes="detail">
                         <TextBlock Text="Game" />
                         <TextBlock Text="{Binding Current.Game}" />
                     </StackPanel>

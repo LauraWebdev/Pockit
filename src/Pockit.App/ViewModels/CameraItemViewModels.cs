@@ -46,7 +46,14 @@ public sealed partial class CameraPhotoViewModel(CameraViewModel owner, CameraRo
 
     public CameraPhoto Photo { get; } = photo;
 
-    public string Title => string.Create(CultureInfo.CurrentCulture, $"Photo {Photo.Number}");
+    public string Title => Photo.Kind == CameraPhotoKind.GameFace ? "Game face" : string.Create(CultureInfo.CurrentCulture, $"Photo {Photo.Number}");
+
+    public string State => Photo.Kind switch
+    {
+        CameraPhotoKind.Deleted => "Deleted",
+        CameraPhotoKind.GameFace => "Minigame Faces",
+        _ => "In the album",
+    };
 
     public string Game => Roll.Game;
 
@@ -68,9 +75,14 @@ public sealed partial class CameraPhotoViewModel(CameraViewModel owner, CameraRo
     partial void OnIsSelectedChanged(bool value) => Owner.OnSelectionChanged();
 }
 
-public sealed class CameraGroupViewModel(CameraRoll roll, IReadOnlyList<CameraPhotoViewModel> items) : SelectionGroupViewModel<CameraPhotoViewModel>(items)
+public sealed class CameraGroupViewModel(CameraRoll roll, CameraPhotoKind kind, IReadOnlyList<CameraPhotoViewModel> items) : SelectionGroupViewModel<CameraPhotoViewModel>(items)
 {
-    public string Title => roll.Game;
+    public string Title => kind switch
+    {
+        CameraPhotoKind.Deleted => $"{roll.Game} · Deleted",
+        CameraPhotoKind.GameFace => $"{roll.Game} · Game face",
+        _ => roll.Game,
+    };
 }
 
 public sealed class CameraExportChoices : ViewModelBase, IExportChoices

@@ -72,14 +72,14 @@ public sealed class CameraViewModelTests : IDisposable
     [AvaloniaFact]
     public async Task Load_AddsThePhotosOfACartridgeMemory()
     {
-        var save = CameraFiles.Save(album: [0, 1]);
+        var save = CameraFiles.Save(album: [0, 0xFF]);
         CameraFiles.Mark(save, slot: 1, shade: 1);
         _env.WriteSaveState("20261228_011137_GB_C54AC95A_Game Boy Camera.sav", save, DateTimeOffset.UnixEpoch);
 
         var camera = await LoadAsync();
 
         // Its other photo is already in a save
-        var photo = Assert.Single(camera.Groups.Single(g => g.Title == "Game Boy Camera").Items);
+        var photo = Assert.Single(camera.Groups.Single(g => g.Title == "Game Boy Camera · Deleted").Items);
         Assert.Equal("Game Boy", photo.Platform);
         Assert.Equal(4, camera.Count);
     }
