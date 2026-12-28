@@ -11,6 +11,7 @@ public enum ScreenshotExportSize
     Double,
     Triple,
     Quadruple,
+    Decuple,
 }
 
 /// <summary>The screenshots in <c>Memories/Screenshots</c></summary>
@@ -81,6 +82,7 @@ public sealed class ScreenshotLibrary(PocketPaths paths)
         ScreenshotExportSize.Double => (screenshot.Width * 2, screenshot.Height * 2),
         ScreenshotExportSize.Triple => (screenshot.Width * 3, screenshot.Height * 3),
         ScreenshotExportSize.Quadruple => (screenshot.Width * 4, screenshot.Height * 4),
+        ScreenshotExportSize.Decuple => (screenshot.Width * 10, screenshot.Height * 10),
         _ => (screenshot.Width, screenshot.Height),
     };
 

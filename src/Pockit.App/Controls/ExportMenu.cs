@@ -40,6 +40,7 @@ public sealed class ExportMenu : MenuFlyout
         Add("2x", ScreenshotExportSize.Double);
         Add("3x", ScreenshotExportSize.Triple);
         Add("4x", ScreenshotExportSize.Quadruple);
+        Add("10x", ScreenshotExportSize.Decuple);
 
         void Add(string name, ScreenshotExportSize size)
         {

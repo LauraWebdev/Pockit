@@ -329,6 +329,7 @@ public sealed class ScreenshotsViewModelTests : IDisposable
         Assert.Equal("160x144 px", vm.ExportSelection.Pixels(ScreenshotExportSize.Original));
         Assert.Equal("1600x1440 px", vm.ExportSelection.Pixels(ScreenshotExportSize.PocketDisplay));
         Assert.Equal("640x576 px", vm.ExportSelection.Pixels(ScreenshotExportSize.Quadruple));
+        Assert.Equal("1600x1440 px", vm.ExportSelection.Pixels(ScreenshotExportSize.Decuple));
     }
 
     [AvaloniaFact]

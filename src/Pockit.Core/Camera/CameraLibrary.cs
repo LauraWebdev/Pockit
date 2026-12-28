@@ -68,6 +68,7 @@ public sealed class CameraLibrary(PocketPaths paths)
             ScreenshotExportSize.Double => 2,
             ScreenshotExportSize.Triple => 3,
             ScreenshotExportSize.Quadruple => 4,
+            ScreenshotExportSize.Decuple => 10,
             _ => 1,
         };
         return (CameraPhoto.Width * scale, CameraPhoto.Height * scale);

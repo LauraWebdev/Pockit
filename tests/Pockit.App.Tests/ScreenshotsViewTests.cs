@@ -84,7 +84,7 @@ public sealed class ScreenshotsViewTests : IDisposable
         var items = ((ExportMenu)export.Flyout).Items.OfType<MenuItem>().ToList();
         Assert.Equal(vm.ExportSelection.Heading, items[0].Header);
         Assert.False(items[0].IsEffectivelyEnabled);
-        Assert.Equal(["Original size", "Analogue Pocket display", "2x", "3x", "4x"],
+        Assert.Equal(["Original size", "Analogue Pocket display", "2x", "3x", "4x", "10x"],
             items.Skip(1).Select(i => ((DockPanel)i.Header!).Children.OfType<TextBlock>().Last().Text));
         Assert.All(items.Skip(1), i => Assert.True(i.IsEffectivelyEnabled));
     }

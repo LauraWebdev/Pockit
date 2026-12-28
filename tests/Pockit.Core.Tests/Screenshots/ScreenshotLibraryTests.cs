@@ -121,6 +121,7 @@ public sealed class ScreenshotLibraryTests : IDisposable
     [InlineData(ScreenshotExportSize.Double, 512, 448)]
     [InlineData(ScreenshotExportSize.Triple, 768, 672)]
     [InlineData(ScreenshotExportSize.Quadruple, 1024, 896)]
+    [InlineData(ScreenshotExportSize.Decuple, 2560, 2240)]
     public void ExportSize_ScalesTheSavedPixels(ScreenshotExportSize size, int width, int height)
     {
         var screenshot = new Screenshot("shot.png", DateTimeOffset.Now, 1, 256, 224, 1600, 1400, ScreenshotMetadata.Empty);
